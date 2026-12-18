@@ -25,7 +25,7 @@ html{scroll-behavior:smooth}
 body{
   font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   color:var(--cream);min-height:100vh;
-  background:var(--tex) center/cover fixed no-repeat;
+  background:var(--tex) center/100% 100% fixed no-repeat;
   background-color:#4a3d2c;-webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
 a{color:inherit}
@@ -66,7 +66,7 @@ body.menu-open .cart-fab{display:none}
 /* Views share the same top spacing, so nothing hides under the floating buttons */
 .view{padding-top:calc(clamp(96px,13vw,140px) + var(--bar-h));padding-left:clamp(18px,4vw,48px);padding-right:clamp(18px,4vw,48px)}
 
-#view-productos,#view-about,#view-contacto,#view-compra,#view-detail{padding-bottom:clamp(90px,11vw,150px)}
+#view-productos,#view-about,#view-contacto,#view-compra,#view-detail,#view-cuenta{padding-bottom:clamp(90px,11vw,150px)}
 #view-detail{padding-top:calc(clamp(72px,9vw,96px) + var(--bar-h))}
 
 /* Home: only the mark, logo, text and the button */
@@ -261,6 +261,12 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
+.nd-account{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:20px;border-top:1px solid var(--line);color:var(--cream);text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+.nd-account svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5}
+.ssec{font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin:56px 0 14px}
+.pvp{display:flex;align-items:center;gap:10px}
+.pvp img,.pvnoimg{width:46px;height:46px;object-fit:contain;flex:none}
+.pvnoimg{border:1px dashed var(--line);display:block}
 .cuenta-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:900px;margin:0 auto;text-align:left}
 @media (max-width:760px){.cuenta-grid{grid-template-columns:1fr}}
 .cuenta-grid .box{border:1px solid var(--line);padding:22px}
@@ -306,9 +312,9 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
     <a href="#productos">Productos</a>
     <a href="#contacto">Contacto</a>
     <a href="#about">About Us</a>
-    <a href="#cuenta">Mi cuenta</a>
     <button type="button" id="menuCart">Carrito</button>
   </div>
+  <a class="nd-account" href="#cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Mi cuenta</a>
 </nav>
 
 <main id="view-home">
@@ -576,7 +582,7 @@ function allProducts() {
   const list = S.productsReady ? PDOCS.slice().sort((a, b) => (a.order || 0) - (b.order || 0)) : clone(DEFAULTS.products);
   return list.map(mergeProduct);
 }
-const publicProducts = () => allProducts().filter(p => p.visible !== false);
+const publicProducts = () => allProducts().filter(p => p.visible !== false && p.presencial !== true);
 const findP = id => publicProducts().find(p => p.id === id);
 
 /* Every sale is by transfer: the price a buyer pays is the list price after both discounts */
@@ -1162,6 +1168,7 @@ function productEditorHTML(p, i) {
           <label>Descripción corta (en la colección)</label><input data-pi="${i}" data-f="desc" value="${esc(p.desc)}">
           <label>Descripción detallada (en la página de la pieza)</label><textarea data-pi="${i}" data-f="detail">${esc(p.detail || '')}</textarea>
           <div class="toggle"><label><input type="checkbox" data-pi="${i}" data-f="visible" ${p.visible !== false ? 'checked' : ''}> Visible en la tienda</label></div>
+          <div class="toggle"><label><input type="checkbox" data-pres="${i}" ${p.presencial ? 'checked' : ''}> Solo venta presencial (no aparece en la tienda online)</label></div>
           <label>Imagen (PNG sin fondo ideal)</label>
           <input type="file" accept="image/*" data-pfile="${i}">
           <label>o pegá una URL</label>
@@ -1188,7 +1195,7 @@ function productsHTML() {
     <button class="pcell ${ADMIN.sel === p.id ? 'on' : ''} ${p.visible === false ? 'off' : ''}" data-act="pick" data-id="${esc(p.id)}" type="button">
       ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<span class="nophoto"></span>'}
       <span class="pname">${esc(p.name || 'Sin nombre')}</span>
-      <span class="pmeta">${Number(p.price) ? fmt(p.price) : 'Consultar'}${p.visible === false ? ' · oculta' : ''}</span>
+      <span class="pmeta">${Number(p.price) ? fmt(p.price) : 'Consultar'}${p.presencial ? ' · presencial' : ''}${p.visible === false ? ' · oculta' : ''}</span>
     </button>`).join('');
   const i = P.findIndex(p => p.id === ADMIN.sel);
   return catBlock + `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>
@@ -1399,19 +1406,19 @@ function estadisticasHTML() {
   const metodos = {};
   P.forEach(s => { metodos[s.metodo] = (metodos[s.metodo] || 0) + (s.total || 0); });
   return `
-    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:10px">Este mes</h3>
+    <h3 class="ssec">Este mes</h3>
     <div class="stats">${stat('Ingresos del mes', money(ingMes))}${stat('Ventas del mes', ventasMes)}${stat('Ticket promedio del mes', money(ticketMes))}${stat('Pedidos por pagar', pendientes)}${stat('Pagados sin enviar', porEnviar)}</div>
-    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Histórico</h3>
+    <h3 class="ssec">Histórico</h3>
     <div class="stats">${stat('Ingresos totales', money(ingTot))}${stat('Ventas totales', ventasTot)}${stat('Ticket promedio', money(ticket))}${stat('Ticket online', money(ticketOn))}${stat('Ticket presencial', money(ticketPr))}</div>
-    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Clientes</h3>
+    <h3 class="ssec">Clientes</h3>
     <div class="stats">${stat('Cuentas creadas', C.length)}${stat('Clientes que volvieron', recurrentes)}${stat('Descuento de fidelidad dado', money(descFid))}${stat('Pedidos con cupón', cupones)}${stat('Descuento por cupones', money(descCupones))}</div>
-    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Ingresos últimos 6 meses</h3>
+    <h3 class="ssec">Ingresos últimos 6 meses</h3>
     <div class="bars">${meses.map(m => `<div class="bar"><i style="height:${Math.round(m.val / maxV * 100)}%"></i><span>${m.d.toLocaleDateString('es-AR', { month: 'short' })}<br>${money(m.val)}</span></div>`).join('')}</div>
-    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Más vendidas (unidades)</h3>
+    <h3 class="ssec">Más vendidas (unidades)</h3>
     <div class="tablewrap"><table class="tbl"><tbody>${top.map(([n, q]) => `<tr><td>${esc(n)}</td><td style="text-align:right">${q}</td></tr>`).join('') || '<tr><td>Todavía no hay ventas.</td></tr>'}</tbody></table></div>
-    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Envíos (pedidos pagados)</h3>
+    <h3 class="ssec">Envíos (pedidos pagados)</h3>
     <div class="stats">${stat('Retiro en CABA', envios.retiro)}${stat('Envío a CABA', envios.caba)}${stat('Envío a coordinar', envios.coordinar)}</div>
-    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Ventas presenciales por medio de pago</h3>
+    <h3 class="ssec">Ventas presenciales por medio de pago</h3>
     <div class="tablewrap"><table class="tbl"><tbody>${Object.entries(metodos).map(([k, v]) => `<tr><td>${esc(k)}</td><td style="text-align:right">${money(v)}</td></tr>`).join('') || '<tr><td>Todavía no hay ventas presenciales.</td></tr>'}</tbody></table></div>`;
 }
 
@@ -1426,7 +1433,7 @@ function presencialHTML() {
   const P = ADMIN.draft.products;
   const rows = P.map(p => {
     const l = pv.lineas[p.id] || { qty: 0, unit: defaultUnit(p.id) };
-    return `<div class="pvrow"><span>${esc(p.name)}</span>
+    return `<div class="pvrow"><span class="pvp">${p.img ? `<img src="${esc(p.img)}" alt="">` : '<i class="pvnoimg"></i>'}<span>${esc(p.name)}</span></span>
       <input type="number" min="0" data-pv="qty" data-pid="${esc(p.id)}" value="${l.qty}" aria-label="Cantidad">
       <input type="number" min="0" data-pv="unit" data-pid="${esc(p.id)}" value="${l.unit}" aria-label="Precio unitario"></div>`;
   }).join('');
@@ -1445,7 +1452,7 @@ function presencialHTML() {
   </div>
   <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:26px">Ventas cargadas</h3>
   ${sales.length ? sales.slice(0, 60).map(s => `<div class="pvsale"><b>${esc(s.id)}</b> · ${fechaC(s.fecha)} · ${money(s.total)} · ${esc(s.metodo)}${s.evento ? ' · ' + esc(s.evento) : ''}${s.cliente && s.cliente.email ? ' · ' + esc(s.cliente.email) : ''}
-    <div class="pbtns"><button class="btn" data-pvact="imprimir" data-id="${esc(s.id)}" type="button">Imprimir ticket</button>${s.cliente && s.cliente.email ? `<button class="btn" data-pvact="mail" data-id="${esc(s.id)}" type="button">Enviar al mail</button>` : ''}</div></div>`).join('') : '<p class="kv">Todavía no hay ventas cargadas.</p>'}`;
+    <div class="pbtns"><button class="btn" data-pvact="imprimir" data-id="${esc(s.id)}" type="button">Imprimir ticket</button><button class="btn" data-pvact="del" data-id="${esc(s.id)}" type="button">${ADMIN.confirmId === 'pv' + s.id ? 'Confirmar eliminar' : 'Eliminar venta'}</button>${s.cliente && s.cliente.email ? `<button class="btn" data-pvact="mail" data-id="${esc(s.id)}" type="button">Enviar al mail</button>` : ''}</div></div>`).join('') : '<p class="kv">Todavía no hay ventas cargadas.</p>'}`;
 }
 function ticketHTML(s) {
   return `<div class="tk"><div class="tk-h">ïnna</div>${s.evento ? `<div style="text-align:center">${esc(s.evento)}</div>` : ''}
@@ -1533,6 +1540,11 @@ adminRoot.addEventListener('click', e => {
     const s = (ADMIN.presencial || []).find(x => x.id === pvb.dataset.id);
     if (a === 'imprimir' && s) return imprimirTicket(s);
     if (a === 'mail') return mailTicket(pvb.dataset.id);
+    if (a === 'del') {
+      const id = pvb.dataset.id;
+      if (ADMIN.confirmId === 'pv' + id) { ADMIN.confirmId = null; return saveList('presencial', (ADMIN.presencial || []).filter(x => x.id !== id)); }
+      ADMIN.confirmId = 'pv' + id; renderTab(); return;
+    }
     return;
   }
   const b = e.target.closest('[data-act]');
@@ -1613,6 +1625,7 @@ adminRoot.addEventListener('change', async e => {
   if (t.dataset.pi !== undefined && t.dataset.f === 'category') { ADMIN.draft.products[Number(t.dataset.pi)].category = t.value; return; }
   if (t.type === 'checkbox' && t.dataset.sbool) { ADMIN.draft.site[t.dataset.sbool] = t.checked; return; }
   if (t.type === 'checkbox' && t.dataset.fid) { ADMIN.draft.site.fidelidad[t.dataset.fid] = t.checked; return; }
+  if (t.type === 'checkbox' && t.dataset.pres !== undefined) { ADMIN.draft.products[Number(t.dataset.pres)].presencial = t.checked; return; }
   if (t.type === 'checkbox' && t.dataset.pi !== undefined) {
     ADMIN.draft.products[Number(t.dataset.pi)].visible = t.checked; return;
   }
@@ -1646,7 +1659,7 @@ async function saveAll() {
       id: p.id, name: p.name || '', desc: p.desc || '', detail: p.detail || '',
       price: Number(p.price) || 0, discount: Math.min(95, Math.max(0, Number(p.discount) || 0)),
       transferDiscount: Math.min(95, Math.max(0, Number(p.transferDiscount) || 0)),
-      promo: p.promo || '', img: p.img || '', visible: p.visible !== false, order: i, category: p.category || ''
+      promo: p.promo || '', img: p.img || '', visible: p.visible !== false, presencial: !!p.presencial, order: i, category: p.category || ''
     }));
     const r = await authFetch('/api/content', {
       method: 'PUT', headers: { 'content-type': 'application/json' },
@@ -1668,7 +1681,7 @@ function guardarSesionCliente(token) { CLI_TOKEN = token; try { localStorage.set
 function salirCliente() { CLI_TOKEN = null; try { localStorage.removeItem('inna-cliente'); } catch (e) {} }
 function cuentaFormsHTML() {
   return `<div class="cuenta-grid">
-    <div class="box"><h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Crear cuenta</h3>
+    <div class="box"><h3 class="ssec">Crear cuenta</h3>
       <p class="kv">Usá el mail con el que comprás.</p>
       <label for="r-email">Mail</label><input id="r-email" type="email" autocomplete="email">
       <div class="pbtns"><button class="btn solid" data-cact="codigo" type="button">Enviarme código</button></div>
@@ -1680,7 +1693,7 @@ function cuentaFormsHTML() {
       </div>
       <p class="msg" id="r-msg"></p>
     </div>
-    <div class="box"><h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Ingresar</h3>
+    <div class="box"><h3 class="ssec">Ingresar</h3>
       <label for="l-email">Mail</label><input id="l-email" type="email" autocomplete="email">
       <label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password">
       <div class="pbtns"><button class="btn solid" data-cact="login" type="button">Ingresar</button></div>

@@ -161,7 +161,7 @@ async function createOrder(request, env) {
   const items = [];
   for (const it of Array.isArray(b.items) ? b.items : []) {
     const qty = Math.min(20, Math.max(1, parseInt(it && it.qty, 10) || 0));
-    const p = products.find(x => x.id === (it && it.id) && x.visible !== false);
+    const p = products.find(x => x.id === (it && it.id) && x.visible !== false && !x.presencial);
     if (!p || !qty) continue;
     const list = Number(p.price) || 0;
     if (!list) return json({ error: `"${p.name}" no tiene precio: escribinos para comprarla` }, 400);
