@@ -33,6 +33,11 @@ input,textarea,select{font:inherit}
 .cart-fab{position:fixed;top:20px;right:clamp(16px,4vw,40px);z-index:60;background:none;border:1px solid var(--cream);color:var(--cream);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .cart-fab:hover{background:var(--cream);color:var(--ink)}
 
+/* While a drawer is open, only its own close control stays visible */
+body.cart-open .burger,body.cart-open .cart-fab{display:none}
+body.menu-open .cart-fab{display:none}
+.view-products{padding-top:clamp(100px,13vw,130px)}
+
 /* Shared scrim for both side drawers */
 .scrim{position:fixed;inset:0;background:rgba(10,8,6,.55);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
 .scrim.on{opacity:1;pointer-events:auto}
@@ -176,11 +181,17 @@ footer a{color:var(--cream)}
     <a class="cta" id="t-cta" href="#productos"></a>
   </section>
 
-  <section class="sec" id="productos">
-    <div class="sec-head"><span id="t-ptitle"></span><span id="t-psub"></span></div>
-    <div class="grid" id="grid"></div>
-  </section>
+<footer>
+  <img class="mono" data-img="mono" src="assets/mono.png" alt="">
+  <div id="t-footer"></div>
+  <div><a id="a-insta" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></div>
+</footer>
 </main>
+
+<section class="sec view-products" id="view-productos" hidden>
+  <div class="sec-head"><span id="t-ptitle"></span><span id="t-psub"></span></div>
+  <div class="grid" id="grid"></div>
+</section>
 
 <section class="detail" id="view-detail" hidden>
   <a class="back" href="#productos">← Volver a la colección</a>
@@ -209,11 +220,6 @@ footer a{color:var(--cream)}
   <div id="adm-root"></div>
 </section>
 
-<footer>
-  <img class="mono" data-img="mono" src="assets/mono.png" alt="">
-  <div id="t-footer"></div>
-  <div><a id="a-insta" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></div>
-</footer>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Carrito">
@@ -416,6 +422,7 @@ const menuEl = $('#navdrawer'), burger = $('#burger');
 const scrim = $('#scrim'), cartEl = $('#drawer');
 function setMenu(on) {
   if (on) toggleCart(false);
+  document.body.classList.toggle('menu-open', on);
   menuEl.classList.toggle('on', on);
   burger.classList.toggle('open', on);
   burger.setAttribute('aria-expanded', String(on));
@@ -423,6 +430,7 @@ function setMenu(on) {
 }
 function toggleCart(on) {
   if (on) setMenu(false);
+  document.body.classList.toggle('cart-open', on);
   cartEl.classList.toggle('on', on);
   scrim.classList.toggle('on', on || menuEl.classList.contains('on'));
 }
@@ -438,6 +446,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); 
 /* Views, by hash: #inicio, #productos, #producto/<id>, #about, #admin */
 function show(view) {
   $('#view-home').hidden = view !== 'home';
+  $('#view-productos').hidden = view !== 'productos';
   $('#view-detail').hidden = view !== 'detail';
   $('#view-about').hidden = view !== 'about';
   $('#view-admin').hidden = view !== 'admin';
@@ -463,9 +472,13 @@ function route() {
     window.scrollTo(0, 0);
     return;
   }
+  if (h === '#productos') {
+    show('productos');
+    window.scrollTo(0, 0);
+    return;
+  }
   show('home');
-  if (h === '#productos') document.getElementById('productos').scrollIntoView();
-  else window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 
