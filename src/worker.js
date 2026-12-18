@@ -1,0 +1,111 @@
+// Worker de la tienda _inna: sirve el sitio estático (carpeta public) y la API del panel.
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+const b64u = buf => {
+  let s = '';
+  for (const x of new Uint8Array(buf)) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const hmacKey = secret => crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+
+async function sign(payload, secret) {
+  const body = b64u(enc.encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(body));
+  return body + '.' + b64u(sig);
+}
+
+async function verify(token, secret) {
+  if (!secret || typeof token !== 'string') return false;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return false;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), fromB64u(sig), enc.encode(body));
+    if (!ok) return false;
+    const payload = JSON.parse(dec.decode(fromB64u(body)));
+    return typeof payload.exp === 'number' && payload.exp > Date.now();
+  } catch (e) {
+    return false;
+  }
+}
+
+function safeEqual(a, b) {
+  const x = enc.encode(a), y = enc.encode(b);
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+});
+const bearer = req => {
+  const h = req.headers.get('authorization') || '';
+  return h.startsWith('Bearer ') ? h.slice(7) : '';
+};
+
+async function login(request, env) {
+  if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) {
+    return json({ error: 'Falta configurar ADMIN_PASSWORD y SESSION_SECRET' }, 500);
+  }
+  const body = await request.json().catch(() => ({}));
+  if (typeof body.password !== 'string' || !safeEqual(body.password, env.ADMIN_PASSWORD)) {
+    return json({ error: 'Contraseña incorrecta' }, 401);
+  }
+  const token = await sign({ exp: Date.now() + 12 * 60 * 60 * 1000 }, env.SESSION_SECRET);
+  return json({ token });
+}
+
+async function getContent(env) {
+  const raw = await env.INNA_KV.get('content');
+  if (!raw) return json({ site: null, products: null });
+  return json(JSON.parse(raw));
+}
+
+async function putContent(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body.site !== 'object' || !Array.isArray(body.products)) {
+    return json({ error: 'Datos inválidos' }, 400);
+  }
+  await env.INNA_KV.put('content', JSON.stringify({ site: body.site, products: body.products }));
+  return json({ ok: true });
+}
+
+async function upload(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const form = await request.formData().catch(() => null);
+  const file = form && form.get('file');
+  if (!file || typeof file === 'string' || !file.type.startsWith('image/')) return json({ error: 'Subí una imagen' }, 400);
+  if (file.size > 8 * 1024 * 1024) return json({ error: 'La imagen supera los 8 MB' }, 400);
+  const safe = (file.name || 'imagen').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const key = `${crypto.randomUUID()}-${safe}`;
+  await env.INNA_IMG.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  return json({ url: `/img/${encodeURIComponent(key)}` });
+}
+
+async function image(key, env) {
+  const obj = await env.INNA_IMG.get(decodeURIComponent(key));
+  if (!obj) return new Response('No encontrada', { status: 404 });
+  return new Response(obj.body, {
+    headers: {
+      'content-type': obj.httpMetadata?.contentType || 'application/octet-stream',
+      'cache-control': 'public, max-age=31536000, immutable'
+    }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    const m = request.method;
+    if (pathname === '/api/login' && m === 'POST') return login(request, env);
+    if (pathname === '/api/content' && m === 'GET') return getContent(env);
+    if (pathname === '/api/content' && m === 'PUT') return putContent(request, env);
+    if (pathname === '/api/upload' && m === 'POST') return upload(request, env);
+    if (pathname.startsWith('/img/') && m === 'GET') return image(pathname.slice(5), env);
+    return json({ error: 'No encontrado' }, 404);
+  }
+};
