@@ -235,6 +235,8 @@ async function createOrder(request, env) {
 
 /* ---------- Mails (EmailJS) ---------- */
 const BRAND = { bg: '#1c1915', cream: '#F3E8CF', muted: 'rgba(243,232,207,.74)', line: 'rgba(243,232,207,.24)' };
+const INK = '#1c1915';
+const RULE = 'rgba(28,25,21,.22)';
 const money = n => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-AR');
 const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -243,54 +245,55 @@ const MAIL_BG = {
   rosa: { file: 'mail-textura-rosa.jpg', color: '#9f6b61' }
 };
 
-function mailShell(origin, title, body, bgKey) {
-  const bg = MAIL_BG[bgKey] || MAIL_BG.original;
-  const url = `${origin}/assets/${bg.file}`;
-  const C = BRAND.cream;
-  // Mismo fondo y texto que la página. data-ogsb / data-ogsc son los atributos que respetan los clientes que invierten colores
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>:root{color-scheme:light dark}@media (prefers-color-scheme: dark){.mail-txt,.mail-txt *{color:${C} !important}.mail-bg{background-color:${bg.color} !important}}</style><title>${title}</title></head>
-<body bgcolor="${bg.color}" data-ogsb="${bg.color}" data-ogsc="${C}" style="margin:0;padding:0;background-color:${bg.color};color:${C};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="mail-bg" bgcolor="${bg.color}" data-ogsb="${bg.color}" data-ogsc="${C}" background="${url}" style="background-color:${bg.color};background-image:url(${url});background-repeat:repeat;background-size:603px auto;padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${C};">
+function mailShell(origin, title, body) {
+  // Mail sin fondo: blanco liso, texto oscuro y logo circular (el de texto es gris claro y no se lee sobre blanco)
+  const logo = `${origin}/assets/logo-circle.png`;
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${title}</title></head>
+<body bgcolor="#ffffff" style="margin:0;padding:0;background-color:#ffffff;color:${INK};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff;padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${INK};">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-<tr><td align="center" style="color:${BRAND.cream};padding-bottom:28px;"><img src="${origin}/assets/wordmark.png" alt="ïnna" width="220" style="display:block;border:0;"></td></tr>
-<tr><td style="color:${BRAND.cream};border-top:1px solid ${BRAND.line};padding-top:26px;font-size:14px;line-height:1.7;color:${BRAND.cream};">
-<h1 style="color:${BRAND.cream};font-weight:500;font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px;">${title}</h1>
-<font class="mail-txt" color="${BRAND.cream}" style="color:${BRAND.cream}">${body}</font>
+<tr><td align="center" style="padding-bottom:28px;color:${INK};"><img src="${logo}" alt="ïnna" width="96" style="display:block;border:0;"></td></tr>
+<tr><td style="color:${INK};border-top:1px solid ${RULE};padding-top:26px;font-size:14px;line-height:1.7;">
+<h1 style="color:${INK};font-weight:500;font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px;">${title}</h1>
+<font class="mail-txt" color="${INK}" style="color:${INK}">${body}</font>
 </td></tr>
-<tr><td align="center" style="color:${BRAND.cream};padding-top:34px;border-top:1px solid ${BRAND.line};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${BRAND.cream};">ïnna · Piezas únicas hechas a mano</td></tr>
+<tr><td align="center" style="color:${INK};padding-top:34px;border-top:1px solid ${RULE};">
+<div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${INK};">ïnna · Piezas únicas hechas a mano</div>
+<div style="font-size:13px;font-style:italic;margin-top:12px;color:${INK};">Con cariño, Inés y Juana</div>
+</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
 function summaryHtml(o) {
-  const items = o.items.map(i => `<tr><td style="color:${BRAND.cream};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('');
-  const desc = o.descuento ? `<tr><td style="color:${BRAND.cream};padding:6px 0;">Cupón ${escH(o.cupon)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">− ${money(o.descuento)}</td></tr>` : '';
+  const items = o.items.map(i => `<tr><td style="color:${INK};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${INK};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('');
+  const desc = o.descuento ? `<tr><td style="color:${INK};padding:6px 0;">Cupón ${escH(o.cupon)}</td><td align="right" style="color:${INK};padding:6px 0;">− ${money(o.descuento)}</td></tr>` : '';
   const envio = o.envioPendiente ? 'a coordinar' : (o.envioCosto ? money(o.envioCosto) : 'gratis');
-  const fid = o.fidelidadMonto ? `<tr><td style="color:${BRAND.cream};padding:6px 0;">Fidelidad ${escH(o.fidelidadPct)}%</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">− ${money(o.fidelidadMonto)}</td></tr>` : '';
+  const fid = o.fidelidadMonto ? `<tr><td style="color:${INK};padding:6px 0;">Fidelidad ${escH(o.fidelidadPct)}%</td><td align="right" style="color:${INK};padding:6px 0;">− ${money(o.fidelidadMonto)}</td></tr>` : '';
   const total = o.envioPendiente ? money(o.subtotal - (o.descuento || 0) - (o.fidelidadMonto || 0)) + ' + envío' : money(o.total);
-  return `<table role="presentation" width="100%" style="font-size:13px;color:${BRAND.cream};">${items}${desc}${fid}
-<tr><td style="color:${BRAND.cream};padding:6px 0;">Envío · ${escH(o.envioLabel)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">${envio}</td></tr>
-<tr><td style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">Total</td><td align="right" style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">${total}</td></tr></table>`;
+  return `<table role="presentation" width="100%" style="font-size:13px;color:${INK};">${items}${desc}${fid}
+<tr><td style="color:${INK};padding:6px 0;">Envío · ${escH(o.envioLabel)}</td><td align="right" style="color:${INK};padding:6px 0;">${envio}</td></tr>
+<tr><td style="color:${INK};padding:12px 0 0;border-top:1px solid ${RULE};font-weight:700;">Total</td><td align="right" style="color:${INK};padding:12px 0 0;border-top:1px solid ${RULE};font-weight:700;">${total}</td></tr></table>`;
 }
 
 function transferHtml(t) {
   const rows = [['Titular', t.titular], ['CUIT', t.cuit], ['Banco', t.banco], ['CBU', t.cbu], ['Alias', t.alias]]
     .filter(([, v]) => v).map(([k, v]) => `<div><b>${k}:</b> ${escH(v)}</div>`).join('');
-  const note = t.instrucciones ? `<div style="color:${BRAND.cream};color:${BRAND.cream};margin-top:10px;">${escH(t.instrucciones)}</div>` : '';
-  return `<div style="color:${BRAND.cream};border:1px solid ${BRAND.cream};padding:16px;margin:18px 0;font-size:13px;line-height:1.9;">${rows}${note}</div>`;
+  const note = t.instrucciones ? `<div style="color:${INK};color:${INK};margin-top:10px;">${escH(t.instrucciones)}</div>` : '';
+  return `<div style="color:${INK};border:1px solid ${INK};padding:16px;margin:18px 0;font-size:13px;line-height:1.9;">${rows}${note}</div>`;
 }
 
-const pedidoBody = (o, site) => `<p style="color:${BRAND.cream};color:${BRAND.cream};">Hola ${escH(o.buyer.nombre)}, recibimos tu pedido <b>${escH(o.id)}</b>.</p>
+const pedidoBody = (o, site) => `<p style="color:${INK};color:${INK};">Hola ${escH(o.buyer.nombre)}, recibimos tu pedido <b>${escH(o.id)}</b>.</p>
 ${summaryHtml(o)}
-<p style="color:${BRAND.cream};margin-top:22px;">Para confirmarlo, pagá por transferencia:</p>
+<p style="color:${INK};margin-top:22px;">Para confirmarlo, pagá por transferencia:</p>
 ${transferHtml(site.transfer || {})}
-<p style="color:${BRAND.cream};color:${BRAND.cream};font-size:12px;">Tu pedido no está confirmado hasta que realices la transferencia y envíes el comprobante por WhatsApp.</p>`;
+<p style="color:${INK};color:${INK};font-size:12px;">Tu pedido no está confirmado hasta que realices la transferencia y envíes el comprobante por WhatsApp.</p>`;
 
-const pagoBody = o => `<p style="color:${BRAND.cream};color:${BRAND.cream};">Hola ${escH(o.buyer.nombre)}, recibimos tu pago del pedido <b>${escH(o.id)}</b>. Ya lo estamos preparando.</p>${summaryHtml(o)}`;
+const pagoBody = o => `<p style="color:${INK};color:${INK};">Hola ${escH(o.buyer.nombre)}, recibimos tu pago del pedido <b>${escH(o.id)}</b>. Ya lo estamos preparando.</p>${summaryHtml(o)}`;
 
 const enviadoBody = o => o.envio === 'retiro'
-  ? `<p style="color:${BRAND.cream};color:${BRAND.cream};">Hola ${escH(o.buyer.nombre)}, tu pedido <b>${escH(o.id)}</b> ya fue entregado. ¡Gracias por tu compra!</p>`
-  : `<p style="color:${BRAND.cream};color:${BRAND.cream};">Hola ${escH(o.buyer.nombre)}, tu pedido <b>${escH(o.id)}</b> ya salió. ¡Gracias por tu compra!</p>${summaryHtml(o)}`;
+  ? `<p style="color:${INK};color:${INK};">Hola ${escH(o.buyer.nombre)}, tu pedido <b>${escH(o.id)}</b> ya fue entregado. ¡Gracias por tu compra!</p>`
+  : `<p style="color:${INK};color:${INK};">Hola ${escH(o.buyer.nombre)}, tu pedido <b>${escH(o.id)}</b> ya salió. ¡Gracias por tu compra!</p>${summaryHtml(o)}`;
 
 /* Sending through EmailJS (server side, with the private key). Errors are only logged, never block an order */
 async function sendMail(env, to, subject, html) {
@@ -484,10 +487,10 @@ async function clientesList(request, env) {
 /* Ticket de venta presencial: se imprime desde el panel o se manda al mail de la clienta */
 const ticketBody = s => `<p>${s.evento ? 'Gracias por tu compra en ' + escH(s.evento) + '.' : 'Gracias por tu compra.'}</p>
 <p><b>Ticket ${escH(s.id)}</b> · ${escH(new Date(s.fecha).toLocaleDateString('es-AR'))}</p>
-<table role="presentation" width="100%" style="font-size:13px;color:${BRAND.cream};">
-${(s.items || []).map(i => `<tr><td style="color:${BRAND.cream};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('')}
-${s.descuento ? `<tr><td style="color:${BRAND.cream};padding:6px 0;">Descuento ${escH(s.metodo)} ${escH(s.descuentoPct)}%</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">− ${money(s.descuento)}</td></tr>` : ''}
-<tr><td style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">Total</td><td align="right" style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">${money(s.total)}</td></tr></table>
+<table role="presentation" width="100%" style="font-size:13px;color:${INK};">
+${(s.items || []).map(i => `<tr><td style="color:${INK};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${INK};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('')}
+${s.descuento ? `<tr><td style="color:${INK};padding:6px 0;">Descuento ${escH(s.metodo)} ${escH(s.descuentoPct)}%</td><td align="right" style="color:${INK};padding:6px 0;">− ${money(s.descuento)}</td></tr>` : ''}
+<tr><td style="color:${INK};padding:12px 0 0;border-top:1px solid ${RULE};font-weight:700;">Total</td><td align="right" style="color:${INK};padding:12px 0 0;border-top:1px solid ${RULE};font-weight:700;">${money(s.total)}</td></tr></table>
 <p>Pago: ${escH(s.metodo)}.</p>`;
 
 async function presencialMail(request, env) {
