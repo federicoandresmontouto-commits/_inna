@@ -267,6 +267,7 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .pvp{display:flex;align-items:center;gap:10px}
 .pvp img,.pvnoimg{width:46px;height:46px;object-fit:contain;flex:none}
 .pvnoimg{border:1px dashed var(--line);display:block}
+.mprow{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;margin-top:8px}
 .cuenta-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:900px;margin:0 auto;text-align:left}
 @media (max-width:760px){.cuenta-grid{grid-template-columns:1fr}}
 .cuenta-grid .box{border:1px solid var(--line);padding:22px}
@@ -503,6 +504,7 @@ const DEFAULTS = {
     cupones: [],
     categorias: [],
     fidelidad: { activo: false, compras: 5, porcentaje: 10 },
+    metodosPresencial: [{ id: 'efectivo', nombre: 'Efectivo', descuento: 0 }, { id: 'transferencia', nombre: 'Transferencia', descuento: 0 }, { id: 'tarjeta', nombre: 'Tarjeta', descuento: 0 }],
     storeOpen: true,
     closedMsg: 'Estamos de vacaciones. Volvemos pronto.',
     footerText: '© 2026 _inna · Todos los derechos reservados',
@@ -1086,7 +1088,7 @@ function renderAdmin() {
     </div>
     ${sec === 'tienda' ? `<div class="tabs">${TIENDA_TABS.map(k => `<button class="btn ${ADMIN.tab === k ? 'on' : ''}" data-tab="${k}" type="button">${ADMIN_TABS[k].label}</button>`).join('')}</div>` : ''}
     <div id="tabbody"></div>
-    ${['tienda', 'productos', 'apagar'].includes(sec) ? `<div class="sticky-save">
+    ${['tienda', 'productos', 'apagar', 'presencial'].includes(sec) ? `<div class="sticky-save">
       <button class="btn solid" data-act="save" type="button">Guardar cambios</button>
       <button class="btn" data-act="discard" type="button">Descartar</button>
       <span class="msg" id="adm-msg"></span>
@@ -1424,12 +1426,33 @@ function estadisticasHTML() {
 
 /* ---------- Venta presencial (ferias) ---------- */
 const defaultUnit = id => { const p = ADMIN.draft.products.find(x => x.id === id); return p ? Math.round((Number(p.price) || 0) * (1 - (Number(p.discount) || 0) / 100)) : 0; };
-function pvTotal() {
-  const pv = ADMIN.pv;
-  return Object.entries(pv.lineas).reduce((a, [id, l]) => a + (l.qty > 0 ? l.qty * l.unit : 0), 0);
+function pvSubtotal() {
+  return Object.values(ADMIN.pv.lineas).reduce((a, l) => a + (l.qty > 0 ? l.qty * l.unit : 0), 0);
+}
+function pvMetodo() {
+  const M = ADMIN.draft.site.metodosPresencial || [];
+  return M.find(m => m.id === ADMIN.pv.metodo) || { id: ADMIN.pv.metodo, nombre: ADMIN.pv.metodo, descuento: 0 };
+}
+function pvDescuento() { return Math.round(pvSubtotal() * (Number(pvMetodo().descuento) || 0) / 100); }
+function pvTotal() { return pvSubtotal() - pvDescuento(); }
+function updatePvTotal() {
+  const s = $('#pv-sub'), d = $('#pv-desc'), t = $('#pv-total');
+  if (s) s.textContent = money(pvSubtotal());
+  if (d) d.textContent = money(pvDescuento());
+  if (t) t.textContent = money(pvTotal());
+}
+function metodosHTML() {
+  const M = ADMIN.draft.site.metodosPresencial || (ADMIN.draft.site.metodosPresencial = []);
+  return `<div class="box"><p class="kv">Medios de pago de la venta presencial. Si un medio tiene descuento, se aplica solo a las ventas que cargues con ese medio.</p>
+    ${M.map((m, i) => `<div class="mprow"><input data-mpn="${i}" value="${esc(m.nombre)}" aria-label="Nombre del medio">
+      <input type="number" min="0" max="95" data-mpd="${i}" value="${Number(m.descuento) || 0}" aria-label="Descuento %">
+      <div class="pbtns" style="margin:0"><button class="btn" data-act="mpdel" data-i="${i}" type="button">${ADMIN.confirmId === 'mp' + m.id ? 'Confirmar' : 'Quitar'}</button></div></div>`).join('')}
+    <div class="pbtns"><button class="btn" data-act="mpadd" type="button">+ Agregar medio de pago</button></div></div>`;
 }
 function presencialHTML() {
   const pv = ADMIN.pv || (ADMIN.pv = { evento: '', metodo: 'efectivo', nombre: '', email: '', nota: '', lineas: {} });
+  const M = ADMIN.draft.site.metodosPresencial || [];
+  if (M.length && !M.some(m => m.id === pv.metodo)) pv.metodo = M[0].id;
   const P = ADMIN.draft.products;
   const rows = P.map(p => {
     const l = pv.lineas[p.id] || { qty: 0, unit: defaultUnit(p.id) };
@@ -1438,13 +1461,15 @@ function presencialHTML() {
       <input type="number" min="0" data-pv="unit" data-pid="${esc(p.id)}" value="${l.unit}" aria-label="Precio unitario"></div>`;
   }).join('');
   const sales = (ADMIN.presencial || []).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  return `<div class="box"><p class="kv">Cargá las piezas vendidas. El precio sale de cada pieza y lo podés cambiar para esta venta.</p>
+  return `${metodosHTML()}
+  <div class="box"><p class="kv">Cargá las piezas vendidas. El precio sale de cada pieza y lo podés cambiar para esta venta.</p>
     <label>Feria o evento</label><input data-pvf="evento" value="${esc(pv.evento)}" placeholder="Ej: Feria de diseño, octubre">
     <div class="pvrow" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)"><span>Pieza</span><span>Cant.</span><span>Precio</span></div>
     ${rows || '<p class="kv">No hay piezas cargadas.</p>'}
-    <p style="margin-top:14px">Total: <b id="pv-total">${money(pvTotal())}</b></p>
+    <p style="margin-top:14px">Subtotal: <b id="pv-sub">${money(pvSubtotal())}</b> · Descuento: <b id="pv-desc">${money(pvDescuento())}</b></p>
+    <p>Total: <b id="pv-total">${money(pvTotal())}</b></p>
     <label>Medio de pago</label>
-    <select data-pvf="metodo">${['efectivo', 'transferencia', 'tarjeta', 'otro'].map(m => `<option value="${m}" ${pv.metodo === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+    <select data-pvf="metodo">${M.map(m => `<option value="${esc(m.id)}" ${pv.metodo === m.id ? 'selected' : ''}>${esc(m.nombre)}${Number(m.descuento) ? ` (−${Number(m.descuento)}%)` : ''}</option>`).join('')}</select>
     <label>Nombre de la clienta (opcional)</label><input data-pvf="nombre" value="${esc(pv.nombre)}">
     <label>Mail de la clienta (opcional, para mandarle el ticket)</label><input data-pvf="email" type="email" value="${esc(pv.email)}">
     <label>Nota (opcional)</label><input data-pvf="nota" value="${esc(pv.nota)}">
@@ -1458,6 +1483,7 @@ function ticketHTML(s) {
   return `<div class="tk"><div class="tk-h">ïnna</div>${s.evento ? `<div style="text-align:center">${esc(s.evento)}</div>` : ''}
     <div>Ticket ${esc(s.id)} · ${fechaC(s.fecha)}</div><hr>
     ${(s.items || []).map(i => `<div class="tk-r"><span>${i.qty} × ${esc(i.name)}</span><span>${money(i.unit * i.qty)}</span></div>`).join('')}
+    ${s.descuento ? `<div class="tk-r"><span>Descuento ${esc(s.metodo)} ${s.descuentoPct}%</span><span>− ${money(s.descuento)}</span></div>` : ''}
     <hr><div class="tk-r tk-t"><span>Total</span><span>${money(s.total)}</span></div>
     <div>Pago: ${esc(s.metodo)}</div>${s.cliente && s.cliente.nombre ? `<div>Cliente: ${esc(s.cliente.nombre)}</div>` : ''}
     <div class="tk-f">Gracias por tu compra</div></div>`;
@@ -1477,7 +1503,8 @@ async function registrarVenta() {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Revisá el mail de la clienta'); return; }
   const sale = {
     id: 'P' + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), evento: pv.evento.trim(), items,
-    total: items.reduce((a, i) => a + i.qty * i.unit, 0), metodo: pv.metodo,
+    subtotal: pvSubtotal(), descuento: pvDescuento(), descuentoPct: Number(pvMetodo().descuento) || 0,
+    total: pvTotal(), metodo: pvMetodo().nombre || pv.metodo, metodoId: pvMetodo().id || pv.metodo,
     cliente: { nombre: pv.nombre.trim(), email }, nota: pv.nota.trim()
   };
   await saveList('presencial', [sale, ...(ADMIN.presencial || [])]);
@@ -1557,6 +1584,12 @@ adminRoot.addEventListener('click', e => {
     if (ADMIN.confirmId === key) { C.splice(i, 1); ADMIN.confirmId = null; } else ADMIN.confirmId = key;
     renderTab(); return;
   }
+  if (act === 'mpadd') { ADMIN.draft.site.metodosPresencial.push({ id: 'm' + Date.now().toString(36), nombre: 'Nuevo medio', descuento: 0 }); renderTab(); return; }
+  if (act === 'mpdel') {
+    const M = ADMIN.draft.site.metodosPresencial, key = 'mp' + M[i].id;
+    if (ADMIN.confirmId === key) { M.splice(i, 1); ADMIN.confirmId = null; } else ADMIN.confirmId = key;
+    renderTab(); return;
+  }
   if (act === 'catadd') { ADMIN.draft.site.categorias.push({ id: 'c' + Date.now().toString(36), name: 'Nueva categoría' }); renderTab(); return; }
   if (act === 'catup' && i > 0) { const C = ADMIN.draft.site.categorias; [C[i - 1], C[i]] = [C[i], C[i - 1]]; renderTab(); return; }
   if (act === 'catdown' && i < ADMIN.draft.site.categorias.length - 1) { const C = ADMIN.draft.site.categorias; [C[i], C[i + 1]] = [C[i + 1], C[i]]; renderTab(); return; }
@@ -1593,14 +1626,16 @@ adminRoot.addEventListener('input', e => {
   if (!ADMIN.draft) return;
   if (t.dataset.cupi !== undefined) { setCup(t); return; }
   if (t.dataset.ci !== undefined) { ADMIN.draft.site.categorias[Number(t.dataset.ci)].name = t.value; return; }
+  if (t.dataset.mpn !== undefined) { ADMIN.draft.site.metodosPresencial[Number(t.dataset.mpn)].nombre = t.value; return; }
+  if (t.dataset.mpd !== undefined) { ADMIN.draft.site.metodosPresencial[Number(t.dataset.mpd)].descuento = Number(t.value) || 0; updatePvTotal(); return; }
   if (t.dataset.pv && ADMIN.pv) {
     const id = t.dataset.pid;
     const l = ADMIN.pv.lineas[id] || (ADMIN.pv.lineas[id] = { qty: 0, unit: defaultUnit(id) });
     if (t.dataset.pv === 'qty') l.qty = Number(t.value) || 0; else l.unit = Number(t.value) || 0;
-    const tot = $('#pv-total'); if (tot) tot.textContent = money(pvTotal());
+    updatePvTotal();
     return;
   }
-  if (t.dataset.pvf && ADMIN.pv) { ADMIN.pv[t.dataset.pvf] = t.value; return; }
+  if (t.dataset.pvf && ADMIN.pv) { ADMIN.pv[t.dataset.pvf] = t.value; if (t.dataset.pvf === 'metodo') updatePvTotal(); return; }
   if (t.dataset.fidn) { ADMIN.draft.site.fidelidad[t.dataset.fidn] = Number(t.value) || 0; return; }
   if (t.dataset.site) setPath(ADMIN.draft.site, t.dataset.site, t.value);
   if (t.dataset.snum) ADMIN.draft.site[t.dataset.snum] = Number(t.value) || 0;

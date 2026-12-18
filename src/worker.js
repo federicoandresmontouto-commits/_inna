@@ -461,6 +461,7 @@ const ticketBody = s => `<p>${s.evento ? 'Gracias por tu compra en ' + escH(s.ev
 <p><b>Ticket ${escH(s.id)}</b> · ${escH(new Date(s.fecha).toLocaleDateString('es-AR'))}</p>
 <table role="presentation" width="100%" style="font-size:13px;color:${BRAND.cream};">
 ${(s.items || []).map(i => `<tr><td style="color:${BRAND.cream};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('')}
+${s.descuento ? `<tr><td style="color:${BRAND.cream};padding:6px 0;">Descuento ${escH(s.metodo)} ${escH(s.descuentoPct)}%</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">− ${money(s.descuento)}</td></tr>` : ''}
 <tr><td style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">Total</td><td align="right" style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">${money(s.total)}</td></tr></table>
 <p>Pago: ${escH(s.metodo)}.</p>`;
 
