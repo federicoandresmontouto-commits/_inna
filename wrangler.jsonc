@@ -5,12 +5,20 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/img/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/img/*"
+    ]
   },
   "kv_namespaces": [
     {
       "binding": "INNA_KV",
       "id": "91301497fcdf48ef8c09f3d7a9f413bd"
     }
-  ]
+  ],
+  "vars": {
+    "EMAILJS_SERVICE_ID": "service_rh3vck4",
+    "EMAILJS_TEMPLATE_ID": "template_de9dryn",
+    "EMAILJS_PUBLIC_KEY": "m6BSN3sHAvYD88Grg"
+  }
 }

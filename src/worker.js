@@ -188,7 +188,78 @@ async function createOrder(request, env) {
   const list = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
   list.unshift(order);
   await env.INNA_KV.put('orders', JSON.stringify(list.slice(0, 500)));
+  await sendMail(env, buyer.email, 'Gracias por tu pedido ' + order.id, mailShell(new URL(request.url).origin, 'Gracias por tu pedido', pedidoBody(order, site)));
   return json({ ok: true, id: order.id, subtotal, descuento, cupon, envioCosto, total: order.total, envioPendiente: order.envioPendiente });
+}
+
+
+/* ---------- Mails (EmailJS) ---------- */
+const BRAND = { bg: '#1c1915', cream: '#F3E8CF', muted: 'rgba(243,232,207,.74)', line: 'rgba(243,232,207,.24)' };
+const money = n => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function mailShell(origin, title, body) {
+  return `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:${BRAND.bg};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.bg};padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${BRAND.cream};">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+<tr><td align="center" style="padding-bottom:28px;"><img src="${origin}/assets/wordmark.png" alt="ïnna" width="220" style="display:block;border:0;"></td></tr>
+<tr><td style="border-top:1px solid ${BRAND.line};padding-top:26px;font-size:14px;line-height:1.7;color:${BRAND.cream};">
+<h1 style="font-weight:500;font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px;">${title}</h1>
+${body}
+</td></tr>
+<tr><td align="center" style="padding-top:34px;border-top:1px solid ${BRAND.line};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${BRAND.muted};">ïnna · Piezas únicas hechas a mano</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function summaryHtml(o) {
+  const items = o.items.map(i => `<tr><td style="padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('');
+  const desc = o.descuento ? `<tr><td style="padding:6px 0;">Cupón ${escH(o.cupon)}</td><td align="right" style="padding:6px 0;">− ${money(o.descuento)}</td></tr>` : '';
+  const envio = o.envioPendiente ? 'a coordinar' : (o.envioCosto ? money(o.envioCosto) : 'gratis');
+  const total = o.envioPendiente ? money(o.subtotal - (o.descuento || 0)) + ' + envío' : money(o.total);
+  return `<table role="presentation" width="100%" style="font-size:13px;color:${BRAND.cream};">${items}${desc}
+<tr><td style="padding:6px 0;">Envío · ${escH(o.envioLabel)}</td><td align="right" style="padding:6px 0;">${envio}</td></tr>
+<tr><td style="padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">Total</td><td align="right" style="padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">${total}</td></tr></table>`;
+}
+
+function transferHtml(t) {
+  const rows = [['Titular', t.titular], ['CUIT', t.cuit], ['Banco', t.banco], ['CBU', t.cbu], ['Alias', t.alias]]
+    .filter(([, v]) => v).map(([k, v]) => `<div><b>${k}:</b> ${escH(v)}</div>`).join('');
+  const note = t.instrucciones ? `<div style="color:${BRAND.muted};margin-top:10px;">${escH(t.instrucciones)}</div>` : '';
+  return `<div style="border:1px solid ${BRAND.cream};padding:16px;margin:18px 0;font-size:13px;line-height:1.9;">${rows}${note}</div>`;
+}
+
+const pedidoBody = (o, site) => `<p>Hola ${escH(o.buyer.nombre)}, recibimos tu pedido <b>${escH(o.id)}</b>.</p>
+${summaryHtml(o)}
+<p style="margin-top:22px;">Para confirmarlo, pagá por transferencia:</p>
+${transferHtml(site.transfer || {})}
+<p style="color:${BRAND.muted};font-size:12px;">Confirmamos tu compra cuando recibamos el pago.</p>`;
+
+const pagoBody = o => `<p>Hola ${escH(o.buyer.nombre)}, recibimos tu pago del pedido <b>${escH(o.id)}</b>. Ya lo estamos preparando.</p>${summaryHtml(o)}`;
+
+const enviadoBody = o => o.envio === 'retiro'
+  ? `<p>Hola ${escH(o.buyer.nombre)}, tu pedido <b>${escH(o.id)}</b> ya fue entregado. ¡Gracias por tu compra!</p>`
+  : `<p>Hola ${escH(o.buyer.nombre)}, tu pedido <b>${escH(o.id)}</b> ya salió. ¡Gracias por tu compra!</p>${summaryHtml(o)}`;
+
+/* Sending through EmailJS (server side, with the private key). Errors are only logged, never block an order */
+async function sendMail(env, to, subject, html) {
+  if (!env.EMAILJS_SERVICE_ID || !env.EMAILJS_TEMPLATE_ID || !env.EMAILJS_PUBLIC_KEY || !env.EMAILJS_PRIVATE_KEY || !to) return;
+  try {
+    const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        service_id: env.EMAILJS_SERVICE_ID,
+        template_id: env.EMAILJS_TEMPLATE_ID,
+        user_id: env.EMAILJS_PUBLIC_KEY,
+        accessToken: env.EMAILJS_PRIVATE_KEY,
+        template_params: { to_email: to, subject, html }
+      })
+    });
+    if (!r.ok) console.log('mail error', r.status, await r.text());
+  } catch (e) {
+    console.log('mail exception', e.message);
+  }
 }
 
 /* Admin lists (orders and messages): read and replace, behind the password token */
@@ -200,6 +271,25 @@ async function saveAdmin(key, request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
   const body = await request.json().catch(() => null);
   if (!Array.isArray(body)) return json({ error: 'Datos inválidos' }, 400);
+  if (key === 'orders') {
+    const prev = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
+    const before = new Map(prev.map(o => [o.id, o.estado]));
+    const origin = new URL(request.url).origin;
+    await env.INNA_KV.put(key, JSON.stringify(body.slice(0, 500)));
+    for (const o of body) {
+      const old = before.get(o.id);
+      if (old === undefined || old === o.estado || !o.buyer || !o.buyer.email) continue;
+      if (o.estado === 'pagado') {
+        await sendMail(env, o.buyer.email, 'Pago confirmado · ' + o.id, mailShell(origin, 'Pago confirmado', pagoBody(o)));
+      }
+      if (o.estado === 'enviado') {
+        const retiro = o.envio === 'retiro';
+        await sendMail(env, o.buyer.email, (retiro ? 'Pedido entregado · ' : 'Pedido enviado · ') + o.id,
+          mailShell(origin, retiro ? 'Pedido entregado' : 'Pedido enviado', enviadoBody(o)));
+      }
+    }
+    return json({ ok: true });
+  }
   await env.INNA_KV.put(key, JSON.stringify(body.slice(0, 500)));
   return json({ ok: true });
 }

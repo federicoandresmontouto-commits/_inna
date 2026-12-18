@@ -1037,7 +1037,7 @@ function ordersHTML() {
       : `<div class="kv">Envío: <b>${o.envioCosto ? fmt(o.envioCosto) : 'gratis'}</b></div>`;
     return `
     <div class="card-admin ${o.estado === 'pendiente' ? 'pendiente' : ''}">
-      <b>${esc(o.id)}</b><span class="status">${ESTADO[o.estado] || o.estado}</span>
+      <b>${esc(o.id)}</b><span class="status">${o.estado === 'enviado' && o.envio === 'retiro' ? 'Entregado' : (ESTADO[o.estado] || o.estado)}</span>
       <small> · ${new Date(o.fecha).toLocaleString('es-AR')}</small>
       <div class="kv"><b>${esc(b.nombre)} ${esc(b.apellido)}</b> · ${esc(b.email)} · ${esc(b.telefono)}</div>
       <div class="kv">${dir}${b.notas ? ` · Nota: ${esc(b.notas)}` : ''}</div>
@@ -1048,7 +1048,7 @@ function ordersHTML() {
       <div class="kv">Total: <b>${o.envioPendiente ? money(o.subtotal - (o.descuento || 0)) + ' + envío' : money(o.total)}</b></div>
       <div class="pbtns">
         ${o.estado === 'pendiente' ? `<button class="btn solid" data-oact="pagar" data-oid="${esc(o.id)}" type="button">Confirmar pago</button>` : ''}
-        ${o.estado === 'pagado' ? `<button class="btn" data-oact="enviar" data-oid="${esc(o.id)}" type="button">Marcar enviado</button>` : ''}
+        ${o.estado === 'pagado' ? `<button class="btn" data-oact="enviar" data-oid="${esc(o.id)}" type="button">${o.envio === 'retiro' ? 'Marcar entregado' : 'Marcar enviado'}</button>` : ''}
         <button class="btn" data-oact="del" data-oid="${esc(o.id)}" type="button">${ADMIN.confirmId === o.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
       </div>
     </div>`;
