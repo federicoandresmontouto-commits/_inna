@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--cream:#F3E8CF;--ink:#1c1915;--muted:rgba(243,232,207,.74);--line:rgba(243,232,207,.24);--tex:url("assets/textura.jpg")}
+:root{--cream:#F3E8CF;--ink:#1c1915;--muted:rgba(243,232,207,.74);--line:rgba(243,232,207,.24);--tex:url("assets/textura.jpg");--bar-h:0px}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
@@ -24,32 +24,40 @@ a{color:inherit}
 button{font:inherit}
 input,textarea,select{font:inherit}
 
+/* Announcement bar: moving banner on top, editable from the admin */
+.announce{position:fixed;top:0;left:0;right:0;height:var(--bar-h);z-index:70;background:var(--cream);color:var(--ink);overflow:hidden;display:flex;align-items:center}
+.announce-track{display:flex;width:max-content;white-space:nowrap;animation:marquee 26s linear infinite;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.announce-track span{padding-right:70px}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
 /* Floating controls: menu button (left) and cart (right) */
-.burger{position:fixed;top:22px;left:clamp(16px,4vw,40px);z-index:60;width:34px;height:34px;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0}
+.burger{position:fixed;top:calc(22px + var(--bar-h));left:clamp(16px,4vw,40px);z-index:60;width:34px;height:34px;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0}
 .burger span{display:block;width:30px;height:1.5px;background:var(--cream);transition:transform .35s ease,opacity .25s ease}
 .burger.open span:nth-child(1){transform:translateY(8.5px) rotate(45deg)}
 .burger.open span:nth-child(2){opacity:0}
 .burger.open span:nth-child(3){transform:translateY(-8.5px) rotate(-45deg)}
-.cart-fab{position:fixed;top:20px;right:clamp(16px,4vw,40px);z-index:60;background:none;border:1px solid var(--cream);color:var(--cream);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.cart-fab{position:fixed;top:calc(20px + var(--bar-h));right:clamp(16px,4vw,40px);z-index:60;background:none;border:1px solid var(--cream);color:var(--cream);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .cart-fab:hover{background:var(--cream);color:var(--ink)}
 
 /* While a drawer is open, only its own close control stays visible */
 body.cart-open .burger,body.cart-open .cart-fab{display:none}
 body.menu-open .cart-fab{display:none}
-.view-products{padding-top:clamp(100px,13vw,130px)}
 
 /* Shared scrim for both side drawers */
 .scrim{position:fixed;inset:0;background:rgba(10,8,6,.55);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
 .scrim.on{opacity:1;pointer-events:auto}
 
 /* Side menu: slides in from the left, like the cart from the right */
-.navdrawer{position:fixed;top:0;left:0;height:100%;width:min(340px,86%);background:var(--ink);color:var(--cream);transform:translateX(-102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:96px 28px 40px}
+.navdrawer{position:fixed;top:var(--bar-h);left:0;height:calc(100% - var(--bar-h));width:min(340px,86%);background:var(--ink);color:var(--cream);transform:translateX(-102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:96px 28px 40px}
 .navdrawer.on{transform:none}
 .nd-links a,.nd-links button{display:block;width:100%;text-align:left;padding:18px 0;border:none;border-bottom:1px solid var(--line);background:none;color:var(--cream);text-decoration:none;font-size:14px;letter-spacing:.22em;text-transform:uppercase;cursor:pointer}
 .nd-links a:hover,.nd-links button:hover{text-decoration:underline;text-underline-offset:8px}
 
-/* Hero: the first screen is only the logo, the collection starts below */
-.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px 20px 50px}
+/* Views share the same top spacing, so nothing hides under the floating buttons */
+.view{padding-top:calc(clamp(96px,13vw,140px) + var(--bar-h));padding-left:clamp(18px,4vw,48px);padding-right:clamp(18px,4vw,48px)}
+
+/* Home: only the mark, logo, text and the button */
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(90px + var(--bar-h)) 20px 50px}
 .mono{width:clamp(120px,15vw,180px);display:block;margin:0 auto 14px}
 .wordmark{width:clamp(250px,46vw,500px);display:block;margin:0 auto}
 .lead{max-width:560px;margin:22px auto 0;font-size:13px;line-height:1.85;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -57,10 +65,13 @@ body.menu-open .cart-fab{display:none}
 .cta{display:inline-block;margin-top:34px;padding:14px 26px;border:1px solid var(--cream);color:var(--cream);text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:none;cursor:pointer}
 .cta:hover{background:var(--cream);color:var(--ink)}
 
-/* Collection */
-.sec{padding:clamp(40px,7vw,90px) clamp(18px,4vw,48px)}
-.sec-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px 20px;border-top:1px solid var(--line);padding-top:18px;margin-bottom:clamp(28px,4vw,50px);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
-.sec-head span+span{color:var(--muted)}
+/* Collection page header */
+.coll-head{max-width:1280px;margin:0 auto clamp(36px,5vw,60px);text-align:center}
+.coll-head h2{font-weight:500;font-size:clamp(26px,4vw,44px);letter-spacing:.14em;text-transform:uppercase}
+.coll-head .sub{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+.coll-head .intro{max-width:560px;margin:22px auto 0;font-size:13px;line-height:1.85;letter-spacing:.06em;color:var(--muted)}
+
+/* Products */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:clamp(40px,5vw,64px) clamp(18px,3vw,44px);max-width:1280px;margin:0 auto}
 .card{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
 .card.in{opacity:1;transform:none}
@@ -71,27 +82,30 @@ body.menu-open .cart-fab{display:none}
 .card:hover .card-img img{filter:drop-shadow(0 30px 26px rgba(0,0,0,.55))}
 .card h3{font-weight:500;font-size:14px;letter-spacing:.14em;text-transform:uppercase;margin-top:12px}
 .card p{font-size:12px;color:var(--muted);letter-spacing:.04em;margin-top:6px;line-height:1.6}
-.row{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px}
+.row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;gap:12px}
+.price-box{font-size:13px;letter-spacing:.06em;line-height:1.7}
 .price{font-size:14px;letter-spacing:.06em}
-.add{background:none;color:var(--cream);border:1px solid var(--cream);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.price-old{color:var(--muted);text-decoration:line-through;margin-right:8px;font-size:12px}
+.tag{display:inline-block;border:1px solid var(--cream);padding:3px 7px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-left:6px}
+.add{background:none;color:var(--cream);border:1px solid var(--cream);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .add:hover,.add.done{background:var(--cream);color:var(--ink)}
 
 /* Product detail */
-.detail{min-height:100vh;padding:clamp(100px,13vw,140px) clamp(20px,5vw,60px) 80px;max-width:1100px;margin:0 auto}
+.detail{min-height:70vh;max-width:1100px;margin:0 auto}
 .back{display:inline-block;margin-bottom:30px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-decoration:none}
 .back:hover{color:var(--cream)}
 .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,60px);align-items:center}
 .detail-img{height:min(60vh,520px);display:flex;align-items:center;justify-content:center}
 .detail-img img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 30px 26px rgba(0,0,0,.5))}
 .detail h1{font-weight:500;font-size:clamp(20px,3vw,30px);letter-spacing:.14em;text-transform:uppercase;line-height:1.4}
-.detail .price{display:block;margin-top:14px;font-size:16px}
+.detail .price-box{margin-top:14px}
 .d-desc{white-space:pre-line;font-size:13px;line-height:1.9;color:var(--muted);margin:20px 0 28px}
 .d-add{background:var(--cream);color:var(--ink);border:1px solid var(--cream);padding:15px 24px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .d-add:hover{background:none;color:var(--cream)}
 @media(max-width:760px){.detail-grid{grid-template-columns:1fr}}
 
 /* About */
-.about-view{min-height:100vh;padding:clamp(100px,13vw,150px) clamp(20px,5vw,60px) 80px;max-width:1000px;margin:0 auto}
+.about-view{max-width:1000px;margin:0 auto;min-height:70vh}
 .about-view h1{font-weight:500;font-size:clamp(28px,5vw,56px);letter-spacing:.12em;text-transform:uppercase;margin-bottom:44px}
 .about-mark{display:block;width:210px;margin:0 0 40px}
 .about-grid{max-width:640px}
@@ -99,16 +113,35 @@ body.menu-open .cart-fab{display:none}
 .about-grid p+p{color:var(--muted)}
 @media(max-width:760px){.about-mark{width:120px}}
 
+/* Contact and checkout forms */
+.form{max-width:600px;margin:0 auto;display:grid;gap:4px}
+.form h3{font-weight:500;font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin:30px 0 4px;padding-top:18px;border-top:1px solid var(--line)}
+.field label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.field input,.field textarea{width:100%;background:rgba(20,16,12,.55);border:1px solid var(--line);color:var(--cream);padding:12px;font-size:13px}
+.field textarea{min-height:120px;resize:vertical}
+.name-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-actions{margin-top:22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:14px;border:1px solid var(--line);margin-top:10px;cursor:pointer;font-size:13px;line-height:1.5}
+.opt.on{border-color:var(--cream)}
+.opt input{margin-top:3px}
+.opt small{display:block;color:var(--muted);font-size:11px;margin-top:4px;letter-spacing:.04em}
+.transfer-box{border:1px solid var(--cream);padding:18px;margin-top:10px;font-size:13px;line-height:1.9}
+.transfer-box p{white-space:pre-line;color:var(--muted);font-size:12px;margin-top:10px}
+.sum{border-top:1px solid var(--line);padding-top:14px;font-size:13px}
+.sum div{display:flex;justify-content:space-between;padding:4px 0;letter-spacing:.04em}
+.sum .big{font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin-top:6px}
+@media(max-width:620px){.name-row{grid-template-columns:1fr}}
+
 .reveal{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s ease}
 .reveal.in{opacity:1;transform:none}
 
-/* Footer */
+/* Footer: shown on every public page */
 footer{border-top:1px solid var(--line);padding:50px 20px 60px;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);line-height:2}
 footer .mono{width:64px;margin-bottom:14px}
 footer a{color:var(--cream)}
 
 /* Cart drawer (right) */
-.drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:var(--ink);color:var(--cream);transform:translateX(102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.drawer{position:fixed;top:var(--bar-h);right:0;height:calc(100% - var(--bar-h));width:min(420px,100%);background:var(--ink);color:var(--cream);transform:translateX(102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-left:1px solid var(--line)}
 .drawer.on{transform:none}
 .dr-head{display:flex;justify-content:space-between;align-items:center;padding:20px 22px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 .dr-close{background:none;border:none;color:var(--cream);font-size:22px;cursor:pointer;line-height:1}
@@ -124,12 +157,12 @@ footer a{color:var(--cream)}
 .empty{color:var(--muted);font-size:12px;letter-spacing:.06em;padding:30px 0;text-transform:uppercase;line-height:1.7}
 .dr-foot{padding:20px 22px 26px;border-top:1px solid var(--line)}
 .total{display:flex;justify-content:space-between;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
-.note{font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:16px;white-space:pre-line}
+.note{font-size:11px;color:var(--muted);line-height:1.6;margin:10px 0 16px;white-space:pre-line}
 .checkout{display:block;text-align:center;background:var(--cream);color:var(--ink);padding:15px;text-decoration:none;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
 .checkout[aria-disabled="true"]{opacity:.4;pointer-events:none}
 
 /* Admin */
-.adm{max-width:960px;margin:0 auto;padding:110px clamp(18px,4vw,40px) 0;min-height:100vh}
+.adm{max-width:960px;margin:0 auto;padding:calc(110px + var(--bar-h)) clamp(18px,4vw,40px) 0;min-height:70vh}
 .adm h1{font-weight:500;font-size:clamp(24px,4vw,40px);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
 .adm label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
 .adm input:not([type=checkbox]):not([type=file]):not([type=radio]),.adm textarea,.adm select{width:100%;background:rgba(20,16,12,.55);border:1px solid var(--line);color:var(--cream);padding:11px 12px;font-size:13px}
@@ -139,12 +172,15 @@ footer a{color:var(--cream)}
 .btn{background:none;border:1px solid var(--cream);color:var(--cream);padding:11px 16px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .btn:hover,.btn.solid,.btn.on{background:var(--cream);color:var(--ink)}
 .btn.solid:hover{background:none;color:var(--cream)}
-.tabs{display:flex;gap:10px;margin:24px 0;overflow-x:auto;padding-bottom:6px}
+.btn:disabled{opacity:.4;cursor:default}
+.groups{display:flex;gap:10px;margin-top:24px}
+.tabs{display:flex;gap:10px;margin:14px 0 24px;overflow-x:auto;padding-bottom:6px}
 .tabs .btn{white-space:nowrap}
 .box{border-top:1px solid var(--line);padding:18px 0}
 .prod{display:grid;grid-template-columns:90px 1fr;gap:16px;border:1px solid var(--line);padding:14px;margin-bottom:14px}
 .thumb{width:90px;height:70px;object-fit:contain;background:rgba(20,16,12,.4)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .pbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .img-field{display:grid;grid-template-columns:90px 1fr;gap:14px;align-items:start}
 .bgopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
@@ -152,14 +188,23 @@ footer a{color:var(--cream)}
 .bgopt.on{border-color:var(--cream);box-shadow:0 0 0 1px var(--cream)}
 .bgopt img{width:100%;height:110px;object-fit:cover;display:block;margin-bottom:8px}
 .bgopt span{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.card-admin{border:1px solid var(--line);padding:16px;margin-bottom:14px}
+.card-admin.unread,.card-admin.pendiente{border-color:var(--cream)}
+.card-admin p{font-size:13px;line-height:1.7;white-space:pre-line;margin:8px 0}
+.card-admin small{font-size:11px;color:var(--muted);letter-spacing:.06em}
+.kv{font-size:12px;line-height:1.8;color:var(--muted);margin-top:6px}
+.kv b{color:var(--cream);font-weight:500}
+.status{display:inline-block;border:1px solid var(--cream);padding:3px 8px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-left:8px}
 .sticky-save{position:sticky;bottom:0;background:var(--ink);padding:16px 0;margin-top:28px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);z-index:5}
 .msg{font-size:12px;letter-spacing:.06em;margin-left:8px}
-@media(max-width:620px){.grid2{grid-template-columns:1fr}.img-field{grid-template-columns:1fr}.bgopts{grid-template-columns:1fr}}
+@media(max-width:620px){.grid2,.grid3{grid-template-columns:1fr}.img-field{grid-template-columns:1fr}.bgopts{grid-template-columns:1fr}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+
+<div class="announce" id="announce" hidden><div class="announce-track" id="announce-track"></div></div>
 
 <button class="burger" id="burger" type="button" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
 <button class="cart-fab" id="openCart" type="button">Carrito (<span id="count">0</span>)</button>
@@ -168,6 +213,7 @@ footer a{color:var(--cream)}
   <div class="nd-links">
     <a href="#inicio">Inicio</a>
     <a href="#productos">Productos</a>
+    <a href="#contacto">Contacto</a>
     <a href="#about">About Us</a>
     <button type="button" id="menuCart">Carrito</button>
   </div>
@@ -180,33 +226,31 @@ footer a{color:var(--cream)}
     <p class="lead" id="t-lead"></p>
     <a class="cta" id="t-cta" href="#productos"></a>
   </section>
-
-<footer>
-  <img class="mono" data-img="mono" src="assets/mono.png" alt="">
-  <div id="t-footer"></div>
-  <div><a id="a-insta" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></div>
-</footer>
 </main>
 
-<section class="sec view-products" id="view-productos" hidden>
-  <div class="sec-head"><span id="t-ptitle"></span><span id="t-psub"></span></div>
+<section class="view" id="view-productos" hidden>
+  <div class="coll-head">
+    <h2 id="t-ptitle"></h2>
+    <div class="sub" id="t-psub"></div>
+    <p class="intro" id="t-pintro"></p>
+  </div>
   <div class="grid" id="grid"></div>
 </section>
 
-<section class="detail" id="view-detail" hidden>
+<section class="view detail" id="view-detail" hidden>
   <a class="back" href="#productos">← Volver a la colección</a>
   <div class="detail-grid">
     <div class="detail-img" id="d-img"></div>
     <div>
       <h1 id="d-name"></h1>
-      <span class="price" id="d-price"></span>
+      <div class="price-box" id="d-price"></div>
       <p class="d-desc" id="d-desc"></p>
       <button class="d-add" id="d-add" type="button">Agregar al carrito</button>
     </div>
   </div>
 </section>
 
-<section class="about-view" id="view-about" hidden>
+<section class="view about-view" id="view-about" hidden>
   <img class="about-mark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna">
   <h1 id="t-about-title"></h1>
   <div class="about-grid">
@@ -215,11 +259,76 @@ footer a{color:var(--cream)}
   </div>
 </section>
 
-<section class="adm" id="view-admin" hidden>
+<section class="view" id="view-contacto" hidden>
+  <div class="coll-head">
+    <h2 id="t-ctitle"></h2>
+    <p class="intro" id="t-cintro"></p>
+  </div>
+  <form class="form" id="contact-form" novalidate>
+    <div class="name-row">
+      <div class="field"><label for="c-nombre">Nombre</label><input id="c-nombre" name="nombre" autocomplete="given-name"></div>
+      <div class="field"><label for="c-apellido">Apellido</label><input id="c-apellido" name="apellido" autocomplete="family-name"></div>
+    </div>
+    <div class="field"><label for="c-email">Mail</label><input id="c-email" name="email" type="email" autocomplete="email"></div>
+    <div class="field"><label for="c-mensaje">Mensaje</label><textarea id="c-mensaje" name="mensaje"></textarea></div>
+    <div class="form-actions">
+      <button class="btn solid" id="c-send" type="submit">Enviar</button>
+      <span class="msg" id="c-msg"></span>
+    </div>
+  </form>
+</section>
+
+<section class="view" id="view-compra" hidden>
+  <div class="coll-head">
+    <h2>Finalizar compra</h2>
+    <p class="intro">Pagás por transferencia. Confirmamos tu pedido cuando recibimos el pago.</p>
+  </div>
+  <div id="c-empty" hidden><p class="lead">Tu carrito está vacío.</p><p style="text-align:center;margin-top:20px"><a class="cta" href="#productos">Ver la colección</a></p></div>
+  <div id="c-done" hidden></div>
+  <form class="form" id="buy-form" novalidate>
+    <div class="sum" id="c-resumen"></div>
+
+    <h3>Tus datos</h3>
+    <div class="name-row">
+      <div class="field"><label for="b-nombre">Nombre</label><input id="b-nombre" autocomplete="given-name"></div>
+      <div class="field"><label for="b-apellido">Apellido</label><input id="b-apellido" autocomplete="family-name"></div>
+    </div>
+    <div class="name-row">
+      <div class="field"><label for="b-email">Mail</label><input id="b-email" type="email" autocomplete="email"></div>
+      <div class="field"><label for="b-telefono">Teléfono</label><input id="b-telefono" type="tel" autocomplete="tel"></div>
+    </div>
+
+    <h3>Envío</h3>
+    <div id="envio-opts"></div>
+    <div id="direccion-box">
+      <div class="field"><label for="b-direccion">Dirección</label><input id="b-direccion" autocomplete="street-address"></div>
+      <div class="name-row">
+        <div class="field"><label for="b-cp">Código postal</label><input id="b-cp" autocomplete="postal-code"></div>
+        <div class="field"><label for="b-provincia">Provincia</label><input id="b-provincia" autocomplete="address-level1"></div>
+      </div>
+    </div>
+    <div class="field"><label for="b-notas">Notas (opcional)</label><textarea id="b-notas"></textarea></div>
+
+    <h3>Pago por transferencia</h3>
+    <div class="transfer-box" id="transfer-box"></div>
+
+    <div class="form-actions">
+      <button class="btn solid" id="buy-send" type="submit">Confirmar pedido</button>
+      <span class="msg" id="buy-msg"></span>
+    </div>
+  </form>
+</section>
+
+<section class="view adm" id="view-admin" hidden>
   <h1>Administrador</h1>
   <div id="adm-root"></div>
 </section>
 
+<footer id="site-footer">
+  <img class="mono" data-img="mono" src="assets/mono.png" alt="">
+  <div id="t-footer"></div>
+  <div><a id="a-insta" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></div>
+</footer>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Carrito">
@@ -228,7 +337,7 @@ footer a{color:var(--cream)}
   <div class="dr-foot">
     <div class="total"><span>Total</span><span id="total">A confirmar</span></div>
     <p class="note" id="t-note"></p>
-    <a class="checkout" id="checkout" aria-disabled="true" href="#" target="_blank" rel="noopener"></a>
+    <a class="checkout" id="checkout" aria-disabled="true" href="#compra"></a>
   </div>
 </aside>
 
@@ -242,14 +351,23 @@ const DEFAULTS = {
     heroLead: 'Piezas únicas\nhechas a mano',
     ctaText: 'Ver la colección',
     productsTitle: 'Colección',
-    productsSub: '',
+    productsSub: 'Piezas únicas hechas a mano',
+    productsIntro: 'Accesorios de cuero que exploran colores, texturas y combinaciones, pensados para salir de lo convencional.',
     aboutTitle: 'About Us',
     aboutP1: 'INNA es un proyecto de accesorios de cuero hechos a mano, definido por la exploración de colores, texturas y combinaciones.',
     aboutP2: 'Cada pieza está pensada para salir de lo convencional y darle un toque distinto a lo cotidiano, con atención al material y a los detalles. Diseños con identidad propia, para usar todos los días y combinar a tu manera.',
+    contactTitle: 'Contacto',
+    contactIntro: 'Escribinos y te respondemos a la brevedad.',
+    contactSent: '¡Gracias! Recibimos tu mensaje.',
+    announceOn: false,
+    announceText: '25% de descuento pagando con transferencia',
     cartEmpty: 'Todavía no agregaste piezas.',
-    cartNote: 'Confirmamos precio, disponibilidad y envío por WhatsApp antes de cobrar.',
-    checkoutText: 'Finalizar pedido por WhatsApp',
-    whatsapp: '5490000000000',
+    cartNote: 'Pagás por transferencia. Confirmamos tu pedido cuando recibimos el pago.',
+    envioRetiroLabel: 'Retiro en CABA · gratis',
+    envioCabaLabel: 'Envío a CABA',
+    envioCabaPrice: 8000,
+    envioCoordinarLabel: 'Envío a coordinar (el precio depende del código postal)',
+    transfer: { titular: '', cuit: '', banco: '', cbu: '', alias: '', instrucciones: 'Hacé la transferencia por el total indicado y confirmá el pedido. Confirmamos tu compra cuando recibamos el pago.' },
     footerText: '© 2026 _inna · Todos los derechos reservados',
     instagram: 'https://www.instagram.com/',
     bg: 'original',
@@ -257,37 +375,56 @@ const DEFAULTS = {
     images: { wordmark: 'assets/wordmark.png', mono: 'assets/mono.png' }
   },
   products: [
-    {id:'p1', img:'assets/p1.png', name:'Clutch Gamuza Camel', desc:'Cuero gamuza · apliques bronce · color a elección', detail:'Pieza hecha a mano en cuero gamuza con apliques de bronce. Cada una es única: pueden variar ligeramente la textura y el tono. Consultá por color y disponibilidad.', price:0, visible:true},
-    {id:'p2', img:'assets/p2.png', name:'Clutch Gamuza Gris', desc:'Cuero gamuza · apliques bronce · color a elección', detail:'Pieza hecha a mano en cuero gamuza con apliques de bronce. Cada una es única: pueden variar ligeramente la textura y el tono. Consultá por color y disponibilidad.', price:0, visible:true},
-    {id:'p3', img:'assets/p3.png', name:'Billetera Relieve Plata', desc:'Cuero con relieve · broche plateado · trenzado en tela', detail:'Billetera de cuero con relieve, broche plateado y trenzado en tela. Hecha a mano, pensada para usar todos los días. Consultá por color y disponibilidad.', price:0, visible:true},
-    {id:'p4', img:'assets/p4.png', name:'Billetera Relieve Amazonita', desc:'Cuero con relieve · cierre piedra amazonita', detail:'Billetera de cuero con relieve y cierre con piedra amazonita. Hecha a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
-    {id:'p5', img:'assets/p5.png', name:'Clutch Flecos', desc:'Cuero con flecos · detalle cosido en tela', detail:'Clutch de cuero con flecos y detalle cosido en tela. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
-    {id:'p6', img:'assets/p6.png', name:'Sobre Piedra Roja', desc:'Cuero · cierre piedra roja', detail:'Sobre de cuero con cierre de piedra roja. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
-    {id:'p7', img:'assets/p7.png', name:'Cartera Apliques Rojo', desc:'Cuero rojo · apliques bronce', detail:'Cartera de cuero rojo con apliques de bronce. Hecha a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
-    {id:'p8', img:'assets/p8.png', name:'Sobre Piedra Ámbar', desc:'Cuero · cierre piedra ámbar', detail:'Sobre de cuero con cierre de piedra ámbar. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
-    {id:'p9', img:'assets/p9.png', name:'Clutch Trenzado Rojo', desc:'Cuero rojo · trenzado en tela · apliques bronce', detail:'Clutch de cuero rojo con trenzado en tela y apliques de bronce. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true}
+    {id:'p1', img:'assets/p1.png', name:'Clutch Gamuza Camel', desc:'Cuero gamuza · apliques bronce · color a elección', detail:'Pieza hecha a mano en cuero gamuza con apliques de bronce. Cada una es única: pueden variar ligeramente la textura y el tono. Consultá por color y disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p2', img:'assets/p2.png', name:'Clutch Gamuza Gris', desc:'Cuero gamuza · apliques bronce · color a elección', detail:'Pieza hecha a mano en cuero gamuza con apliques de bronce. Cada una es única: pueden variar ligeramente la textura y el tono. Consultá por color y disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p3', img:'assets/p3.png', name:'Billetera Relieve Plata', desc:'Cuero con relieve · broche plateado · trenzado en tela', detail:'Billetera de cuero con relieve, broche plateado y trenzado en tela. Hecha a mano, pensada para usar todos los días. Consultá por color y disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p4', img:'assets/p4.png', name:'Billetera Relieve Amazonita', desc:'Cuero con relieve · cierre piedra amazonita', detail:'Billetera de cuero con relieve y cierre con piedra amazonita. Hecha a mano, cada pieza es única. Consultá por disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p5', img:'assets/p5.png', name:'Clutch Flecos', desc:'Cuero con flecos · detalle cosido en tela', detail:'Clutch de cuero con flecos y detalle cosido en tela. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p6', img:'assets/p6.png', name:'Sobre Piedra Roja', desc:'Cuero · cierre piedra roja', detail:'Sobre de cuero con cierre de piedra roja. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p7', img:'assets/p7.png', name:'Cartera Apliques Rojo', desc:'Cuero rojo · apliques bronce', detail:'Cartera de cuero rojo con apliques de bronce. Hecha a mano, cada pieza es única. Consultá por disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p8', img:'assets/p8.png', name:'Sobre Piedra Ámbar', desc:'Cuero · cierre piedra ámbar', detail:'Sobre de cuero con cierre de piedra ámbar. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true},
+    {id:'p9', img:'assets/p9.png', name:'Clutch Trenzado Rojo', desc:'Cuero rojo · trenzado en tela · apliques bronce', detail:'Clutch de cuero rojo con trenzado en tela y apliques de bronce. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, discount:0, transferDiscount:0, promo:'', visible:true}
   ]
 };
+
+/* Admin: two groups, each with its own tabs */
+const ADMIN_GROUPS = {
+  tienda: { label: 'Tienda', tabs: ['inicio','anuncio','productos','carrito','transferencia','about','contacto','generales'] },
+  compras: { label: 'Compras', tabs: ['pedidos','mensajes'] }
+};
 const ADMIN_TABS = {
-  inicio:    { label: 'Inicio', fields: [['heroLead','Texto debajo del logo',true],['ctaText','Botón "ver la colección"'],['productsTitle','Título de la colección'],['productsSub','Subtítulo de la colección']], images: [['wordmark','Logo ïnna'],['mono','Moño']] },
-  productos: { label: 'Productos' },
-  carrito:   { label: 'Carrito', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de pedir',true],['checkoutText','Botón de pedido'],['whatsapp','WhatsApp (con código de país, sin +)']] },
-  about:     { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
-  generales: { label: 'Generales', fields: [['footerText','Pie de página'],['instagram','Link de Instagram']], bg: true }
+  inicio:        { label: 'Inicio', fields: [['heroLead','Texto debajo del logo',true],['ctaText','Botón "ver la colección"'],['productsTitle','Título de la colección'],['productsSub','Subtítulo de la colección'],['productsIntro','Frase de la marca en la colección',true]], images: [['wordmark','Logo ïnna'],['mono','Moño']] },
+  anuncio:       { label: 'Anuncio', announce: true },
+  productos:     { label: 'Productos' },
+  carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
+  transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
+  about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
+  contacto:      { label: 'Contacto', fields: [['contactTitle','Título'],['contactIntro','Texto de presentación',true],['contactSent','Mensaje al enviar']] },
+  generales:     { label: 'Generales', fields: [['footerText','Pie de página'],['instagram','Link de Instagram']], bg: true },
+  pedidos:       { label: 'Pedidos', orders: true },
+  mensajes:      { label: 'Mensajes', messages: true }
 };
 
 const $ = s => document.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => n ? '$ ' + Number(n).toLocaleString('es-AR') : 'Consultar';
-const mergeSite = s => ({ ...DEFAULTS.site, ...s, images: { ...DEFAULTS.site.images, ...((s && s.images) || {}) } });
+const fmt = n => n ? '$ ' + Math.round(Number(n)).toLocaleString('es-AR') : 'Consultar';
+const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+const setPath = (o, p, v) => { const ks = p.split('.'); let t = o; ks.slice(0, -1).forEach(k => { t[k] = t[k] || {}; t = t[k]; }); t[ks[ks.length - 1]] = v; };
+const mergeSite = s => ({
+  ...DEFAULTS.site, ...s,
+  images: { ...DEFAULTS.site.images, ...((s && s.images) || {}) },
+  transfer: { ...DEFAULTS.site.transfer, ...((s && s.transfer) || {}) }
+});
+const mergeProduct = p => ({ discount: 0, transferDiscount: 0, promo: '', visible: true, ...p });
 const bgSrc = () => (BGS[S.bg] || BGS.original).src;
 
 let S = clone(DEFAULTS.site);
 let PDOCS = [];
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('inna-token'); } catch (e) {}
-const ADMIN = { tab: 'inicio', draft: null, confirmId: null };
+const ADMIN = { group: 'tienda', tab: 'inicio', draft: null, confirmId: null, msgs: null, orders: null };
+let compraDone = false;
 
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem('inna-cart') || '{}') || {}; } catch (e) { cart = {}; }
@@ -295,27 +432,55 @@ const saveCart = () => { try { localStorage.setItem('inna-cart', JSON.stringify(
 
 /* Products: once the admin saves, the stored list is the source; before that, the defaults */
 function allProducts() {
-  if (S.productsReady) return PDOCS.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
-  return clone(DEFAULTS.products);
+  const list = S.productsReady ? PDOCS.slice().sort((a, b) => (a.order || 0) - (b.order || 0)) : clone(DEFAULTS.products);
+  return list.map(mergeProduct);
 }
 const publicProducts = () => allProducts().filter(p => p.visible !== false);
 const findP = id => publicProducts().find(p => p.id === id);
+
+/* Every sale is by transfer: the price a buyer pays is the list price after both discounts */
+const payPrice = p => Math.round(Math.round((Number(p.price) || 0) * (1 - (Number(p.discount) || 0) / 100)) * (1 - (Number(p.transferDiscount) || 0) / 100));
+const cartTotal = () => Object.entries(cart).reduce((s, [id, q]) => s + (findP(id) ? payPrice(findP(id)) * q : 0), 0);
 const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
-const total = () => Object.entries(cart).reduce((s, [id, q]) => s + (findP(id) ? findP(id).price * q : 0), 0);
+
+function priceBlock(p) {
+  const base = Number(p.price) || 0;
+  if (!base) return '<span class="price">Consultar</span>';
+  const pay = payPrice(p);
+  const off = Math.round((1 - pay / base) * 100);
+  if (off <= 0) return `<span class="price">${fmt(base)}</span>${p.promo ? `<span class="tag">${esc(p.promo)}</span>` : ''}`;
+  return `<span class="price-old">${fmt(base)}</span><span class="price">${fmt(pay)}</span><span class="tag">−${off}%</span>${p.promo ? `<span class="tag">${esc(p.promo)}</span>` : ''}`;
+}
 
 /* Public rendering */
+function renderAnnounce() {
+  const on = !!S.announceOn && !!S.announceText;
+  $('#announce').hidden = !on;
+  document.documentElement.style.setProperty('--bar-h', on ? '34px' : '0px');
+  if (on) {
+    const one = `<span>${esc(S.announceText)}</span>`;
+    $('#announce-track').innerHTML = one + one;
+  }
+}
+
 function renderSite() {
   $('#t-lead').textContent = S.heroLead;
   $('#t-cta').textContent = S.ctaText;
   $('#t-ptitle').textContent = S.productsTitle;
   $('#t-psub').textContent = S.productsSub;
+  $('#t-pintro').textContent = S.productsIntro;
   $('#t-about-title').textContent = S.aboutTitle;
   $('#t-about1').textContent = S.aboutP1;
   $('#t-about2').textContent = S.aboutP2;
+  $('#t-ctitle').textContent = S.contactTitle;
+  $('#t-cintro').textContent = S.contactIntro;
   $('#t-footer').textContent = S.footerText;
   $('#a-insta').href = S.instagram;
+  $('#t-note').textContent = S.cartNote;
+  $('#checkout').textContent = 'Finalizar compra';
   document.querySelectorAll('[data-img]').forEach(el => { el.src = S.images[el.dataset.img] || DEFAULTS.site.images[el.dataset.img]; });
   document.documentElement.style.setProperty('--tex', `url("${bgSrc()}")`);
+  renderAnnounce();
 }
 
 function renderGrid() {
@@ -327,20 +492,20 @@ function renderGrid() {
         <h3>${esc(p.name)}</h3>
       </a>
       <p>${esc(p.desc)}</p>
-      <div class="row"><span class="price">${fmt(p.price)}</span>
-        <button class="add" data-id="${esc(p.id)}" type="button">Agregar</button></div>
+      <div class="row">
+        <div class="price-box">${priceBlock(p)}</div>
+        <button class="add" data-id="${esc(p.id)}" type="button">Agregar</button>
+      </div>
     </article>`).join('') || '<p class="lead">Próximamente nuevas piezas.</p>';
   reveal(document.querySelectorAll('#grid .card'));
 }
 
-let detailId = null;
 function renderDetail(id) {
-  detailId = id;
   const p = findP(id);
   if (!p) {
     $('#d-img').innerHTML = '';
     $('#d-name').textContent = 'Pieza no disponible';
-    $('#d-price').textContent = '';
+    $('#d-price').innerHTML = '';
     $('#d-desc').textContent = 'Esta pieza ya no está en la colección.';
     $('#d-add').hidden = true;
     return;
@@ -348,9 +513,8 @@ function renderDetail(id) {
   $('#d-add').hidden = false;
   $('#d-img').innerHTML = p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}">` : '';
   $('#d-name').textContent = p.name;
-  $('#d-price').textContent = fmt(p.price);
+  $('#d-price').innerHTML = priceBlock(p);
   $('#d-desc').textContent = p.detail || p.desc;
-  $('#d-add').textContent = 'Agregar al carrito';
   $('#d-add').dataset.id = p.id;
 }
 
@@ -361,7 +525,7 @@ function renderCart() {
     const p = findP(id);
     return `<div class="item">
       ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<div></div>'}
-      <div><b>${esc(p.name)}</b><small>${fmt(p.price)}</small>
+      <div><b>${esc(p.name)}</b><small>${fmt(payPrice(p))} por transferencia</small>
         <div class="qty">
           <button data-act="dec" data-id="${esc(id)}" type="button">−</button>
           <span>${cart[id]}</span>
@@ -370,14 +534,9 @@ function renderCart() {
         <button class="rm" data-act="rm" data-id="${esc(id)}" type="button">Quitar</button>
       </div></div>`;
   }).join('') : `<p class="empty">${esc(S.cartEmpty)}</p>`;
-  const t = total();
+  const t = cartTotal();
   $('#total').textContent = t ? fmt(t) : 'A confirmar';
-  $('#t-note').textContent = S.cartNote;
-  $('#checkout').textContent = S.checkoutText;
-  const lines = ids.map(id => `• ${cart[id]} x ${findP(id).name}`);
-  const msg = `Hola! Quiero hacer este pedido en _inna:\n${lines.join('\n')}\nTotal: ${t ? fmt(t) : 'a confirmar'}`;
   const co = $('#checkout');
-  co.href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`;
   co.setAttribute('aria-disabled', ids.length ? 'false' : 'true');
   saveCart();
 }
@@ -441,15 +600,19 @@ $('#menuCart').onclick = () => toggleCart(true);
 $('#closeCart').onclick = () => toggleCart(false);
 scrim.onclick = closeAll;
 menuEl.addEventListener('click', e => { if (e.target.tagName === 'A') closeAll(); });
+cartEl.addEventListener('click', e => { if (e.target.closest('#checkout') && e.target.closest('[aria-disabled="true"]')) e.preventDefault(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
-/* Views, by hash: #inicio, #productos, #producto/<id>, #about, #admin */
+/* Views, by hash: #inicio, #productos, #producto/<id>, #about, #contacto, #compra, #admin */
 function show(view) {
   $('#view-home').hidden = view !== 'home';
   $('#view-productos').hidden = view !== 'productos';
   $('#view-detail').hidden = view !== 'detail';
   $('#view-about').hidden = view !== 'about';
+  $('#view-contacto').hidden = view !== 'contacto';
+  $('#view-compra').hidden = view !== 'compra';
   $('#view-admin').hidden = view !== 'admin';
+  $('#site-footer').hidden = view === 'admin';
 }
 function route() {
   const h = location.hash || '#inicio';
@@ -460,20 +623,18 @@ function route() {
     window.scrollTo(0, 0);
     return;
   }
+  if (h === '#productos') { show('productos'); window.scrollTo(0, 0); return; }
   if (h === '#about') {
     show('about');
     reveal(document.querySelectorAll('#view-about .about-grid'));
     window.scrollTo(0, 0);
     return;
   }
+  if (h === '#contacto') { show('contacto'); window.scrollTo(0, 0); return; }
+  if (h === '#compra') { show('compra'); renderCompra(); window.scrollTo(0, 0); return; }
   if (h === '#admin') {
     show('admin');
     renderAdmin();
-    window.scrollTo(0, 0);
-    return;
-  }
-  if (h === '#productos') {
-    show('productos');
     window.scrollTo(0, 0);
     return;
   }
@@ -481,6 +642,138 @@ function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+
+/* Contact form */
+$('#contact-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#c-msg'), btn = $('#c-send');
+  const data = {
+    nombre: $('#c-nombre').value, apellido: $('#c-apellido').value,
+    email: $('#c-email').value, mensaje: $('#c-mensaje').value
+  };
+  if (!data.nombre.trim() || !data.apellido.trim() || !data.mensaje.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+    msg.textContent = 'Completá todos los campos con un mail válido';
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = 'Enviando…';
+  try {
+    const r = await fetch('/api/contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
+    e.target.reset();
+    msg.textContent = S.contactSent;
+  } catch (err) {
+    msg.textContent = err.message === 'Failed to fetch' ? 'Sin conexión, probá de nuevo' : (err.message || 'No se pudo enviar');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- Checkout ---------- */
+const SHIP_KEYS = ['retiro', 'caba', 'coordinar'];
+function shipCost(kind) { return kind === 'caba' ? (Number(S.envioCabaPrice) || 0) : 0; }
+function shipLabel(kind) {
+  return kind === 'retiro' ? S.envioRetiroLabel : kind === 'caba' ? `${S.envioCabaLabel} · ${fmt(S.envioCabaPrice)}` : S.envioCoordinarLabel;
+}
+function selectedShip() {
+  const el = document.querySelector('input[name="envio"]:checked');
+  return el ? el.value : null;
+}
+
+function transferHTML() {
+  const t = S.transfer;
+  const rows = [['Titular', t.titular], ['CUIT', t.cuit], ['Banco', t.banco], ['CBU', t.cbu], ['Alias', t.alias]]
+    .filter(([, v]) => v).map(([k, v]) => `<div><b>${k}:</b> ${esc(v)}</div>`).join('');
+  return (rows || '<div>Los datos de transferencia se publican en breve.</div>') + (t.instrucciones ? `<p>${esc(t.instrucciones)}</p>` : '');
+}
+
+function renderCompra() {
+  const ids = Object.keys(cart).filter(id => cart[id] > 0 && findP(id));
+  const hasItems = ids.length > 0;
+  $('#c-empty').hidden = hasItems || compraDone;
+  $('#c-done').hidden = !compraDone;
+  $('#buy-form').hidden = !hasItems || compraDone;
+  if (!hasItems || compraDone) return;
+
+  const sub = cartTotal();
+  const lines = ids.map(id => {
+    const p = findP(id);
+    return `<div><span>${cart[id]} × ${esc(p.name)}</span><span>${fmt(payPrice(p) * cart[id])}</span></div>`;
+  }).join('');
+  const current = selectedShip();
+  const ship = current && current !== 'coordinar' ? shipCost(current) : 0;
+  const shipText = !current ? 'a elegir' : current === 'coordinar' ? 'a coordinar' : fmt(ship) === 'Consultar' ? 'gratis' : (ship ? fmt(ship) : 'gratis');
+  $('#c-resumen').innerHTML = `${lines}
+    <div><span>Envío</span><span>${shipText}</span></div>
+    <div class="big"><span>Total</span><span>${fmt(sub + ship) === 'Consultar' ? 'A confirmar' : fmt(sub + ship)}</span></div>`;
+
+  const bx = $('#envio-opts');
+  if (!bx.dataset.built) {
+    bx.dataset.built = '1';
+    bx.innerHTML = SHIP_KEYS.map(k => `
+      <label class="opt"><input type="radio" name="envio" value="${k}"><span>${esc(shipLabel(k))}</span></label>`).join('');
+    bx.addEventListener('change', () => { syncShip(); renderCompra(); });
+  }
+  $('#transfer-box').innerHTML = transferHTML();
+  syncShip();
+}
+
+function syncShip() {
+  const v = selectedShip();
+  document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.querySelector('input').checked));
+  $('#direccion-box').hidden = v === 'retiro';
+}
+
+async function sendOrder(e) {
+  e.preventDefault();
+  const msg = $('#buy-msg'), btn = $('#buy-send');
+  const envio = selectedShip();
+  const buyer = {
+    nombre: $('#b-nombre').value, apellido: $('#b-apellido').value, email: $('#b-email').value,
+    telefono: $('#b-telefono').value, direccion: $('#b-direccion').value, cp: $('#b-cp').value,
+    provincia: $('#b-provincia').value, notas: $('#b-notas').value
+  };
+  if (!envio) { msg.textContent = 'Elegí una forma de envío'; return; }
+  if (!buyer.nombre.trim() || !buyer.apellido.trim() || !buyer.telefono.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email.trim())) {
+    msg.textContent = 'Completá nombre, apellido, mail y teléfono';
+    return;
+  }
+  if (envio !== 'retiro' && (!buyer.direccion.trim() || !buyer.cp.trim() || !buyer.provincia.trim())) {
+    msg.textContent = 'Para envío completá dirección, código postal y provincia';
+    return;
+  }
+  const items = Object.keys(cart).filter(id => cart[id] > 0).map(id => ({ id, qty: cart[id] }));
+  btn.disabled = true;
+  msg.textContent = 'Enviando pedido…';
+  try {
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items, buyer, envio }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo enviar el pedido');
+    cart = {};
+    saveCart();
+    renderCart();
+    compraDone = true;
+    $('#c-done').innerHTML = `
+      <div class="sum">
+        <div><span>Pedido</span><span>${esc(d.id)}</span></div>
+        <div><span>Subtotal</span><span>${fmt(d.subtotal)}</span></div>
+        <div><span>Envío</span><span>${d.envioPendiente ? 'a coordinar' : (d.envioCosto ? fmt(d.envioCosto) : 'gratis')}</span></div>
+        <div class="big"><span>Total</span><span>${d.envioPendiente ? fmt(d.subtotal) + ' + envío' : fmt(d.total)}</span></div>
+      </div>
+      <h3>Pagá por transferencia</h3>
+      <div class="transfer-box">${transferHTML()}</div>
+      <p class="note">Guardá el número de pedido. Confirmamos tu compra cuando recibamos el pago.</p>`;
+    $('#buy-form').hidden = true;
+    renderCompra();
+    window.scrollTo(0, 0);
+  } catch (err) {
+    msg.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('#buy-form').addEventListener('submit', sendOrder);
 
 /* ---------- Admin ---------- */
 function resetDraft() {
@@ -511,7 +804,7 @@ async function login() {
 function logout() {
   TOKEN = null;
   try { sessionStorage.removeItem('inna-token'); } catch (e) {}
-  ADMIN.draft = null;
+  ADMIN.draft = null; ADMIN.msgs = null; ADMIN.orders = null;
   renderAdmin();
 }
 
@@ -525,14 +818,21 @@ function renderAdmin() {
   const root = $('#adm-root');
   if (!TOKEN) { renderGate(); return; }
   if (!ADMIN.draft) resetDraft();
+  const pendingOrders = ADMIN.orders ? ADMIN.orders.filter(o => o.estado === 'pendiente').length : 0;
+  const unread = ADMIN.msgs ? ADMIN.msgs.filter(m => !m.leido).length : 0;
+  const group = ADMIN_GROUPS[ADMIN.group];
+  if (!group.tabs.includes(ADMIN.tab)) ADMIN.tab = group.tabs[0];
+  const tabBadge = k => (k === 'pedidos' && pendingOrders ? ` (${pendingOrders})` : k === 'mensajes' && unread ? ` (${unread})` : '');
   root.innerHTML = `
-    <div class="tabs">
-      ${Object.entries(ADMIN_TABS).map(([k, t]) =>
-        `<button class="btn ${ADMIN.tab === k ? 'on' : ''}" data-tab="${k}" type="button">${t.label}</button>`).join('')}
+    <div class="groups">
+      ${Object.entries(ADMIN_GROUPS).map(([k, g]) => `<button class="btn ${ADMIN.group === k ? 'on' : ''}" data-group="${k}" type="button">${g.label}${k === 'compras' && pendingOrders ? ` (${pendingOrders})` : ''}</button>`).join('')}
       <button class="btn" data-act="logout" type="button">Salir</button>
     </div>
+    <div class="tabs">
+      ${group.tabs.map(k => `<button class="btn ${ADMIN.tab === k ? 'on' : ''}" data-tab="${k}" type="button">${ADMIN_TABS[k].label}${tabBadge(k)}</button>`).join('')}
+    </div>
     <div id="tabbody"></div>
-    <div class="sticky-save">
+    <div class="sticky-save" id="savebar" ${ADMIN.group === 'compras' ? 'hidden' : ''}>
       <button class="btn solid" data-act="save" type="button">Guardar cambios</button>
       <button class="btn" data-act="discard" type="button">Descartar</button>
       <span class="msg" id="adm-msg"></span>
@@ -571,6 +871,24 @@ function bgField() {
     </div></div>`;
 }
 
+function announceField() {
+  const d = ADMIN.draft.site;
+  return `
+    <div class="box">
+      <div class="toggle"><label><input type="checkbox" data-sbool="announceOn" ${d.announceOn ? 'checked' : ''}> Mostrar anuncio arriba de todo</label></div>
+      <label for="f-announceText">Texto del anuncio (se mueve como cartel)</label>
+      <input id="f-announceText" data-site="announceText" value="${esc(d.announceText)}">
+    </div>`;
+}
+
+function envioPriceField() {
+  return `<div class="box">
+    <label for="f-envioCabaPrice">Precio del envío a CABA ($)</label>
+    <input id="f-envioCabaPrice" type="number" min="0" data-snum="envioCabaPrice" value="${Number(ADMIN.draft.site.envioCabaPrice) || 0}">
+    <p class="kv">El retiro en CABA es gratis. El envío a coordinar no tiene precio fijo: lo cargás en Compras cuando lo sepas.</p>
+  </div>`;
+}
+
 function productsHTML() {
   const P = ADMIN.draft.products;
   return `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>` +
@@ -581,6 +899,11 @@ function productsHTML() {
           <div class="grid2">
             <div><label>Nombre</label><input data-pi="${i}" data-f="name" value="${esc(p.name)}"></div>
             <div><label>Precio (0 = consultar)</label><input type="number" min="0" data-pi="${i}" data-f="price" value="${Number(p.price) || 0}"></div>
+          </div>
+          <div class="grid3">
+            <div><label>Descuento %</label><input type="number" min="0" max="95" data-pi="${i}" data-f="discount" value="${Number(p.discount) || 0}"></div>
+            <div><label>Extra por transferencia %</label><input type="number" min="0" max="95" data-pi="${i}" data-f="transferDiscount" value="${Number(p.transferDiscount) || 0}"></div>
+            <div><label>Etiqueta (ej. Oferta)</label><input data-pi="${i}" data-f="promo" value="${esc(p.promo || '')}"></div>
           </div>
           <label>Descripción corta (en la colección)</label><input data-pi="${i}" data-f="desc" value="${esc(p.desc)}">
           <label>Descripción detallada (en la página de la pieza)</label><textarea data-pi="${i}" data-f="detail">${esc(p.detail || '')}</textarea>
@@ -598,14 +921,84 @@ function productsHTML() {
       </div>`).join('') || '<p class="lead">No hay piezas cargadas.</p>';
 }
 
+const ESTADO = { pendiente: 'Pendiente de pago', pagado: 'Pago confirmado', enviado: 'Enviado' };
+function ordersHTML() {
+  if (!ADMIN.orders) return '<p class="lead">Cargando pedidos…</p>';
+  if (!ADMIN.orders.length) return '<p class="lead">Todavía no llegó ningún pedido.</p>';
+  return ADMIN.orders.map(o => {
+    const b = o.buyer;
+    const dir = o.envio === 'retiro' ? 'Retira en CABA' : `${esc(b.direccion)}, CP ${esc(b.cp)}, ${esc(b.provincia)}`;
+    const ship = o.envioPendiente
+      ? `<div class="kv">Envío a coordinar: <input type="number" min="0" data-ocost="${esc(o.id)}" value="" placeholder="Costo $" style="width:160px;display:inline-block"></div>`
+      : `<div class="kv">Envío: <b>${o.envioCosto ? fmt(o.envioCosto) : 'gratis'}</b></div>`;
+    return `
+    <div class="card-admin ${o.estado === 'pendiente' ? 'pendiente' : ''}">
+      <b>${esc(o.id)}</b><span class="status">${ESTADO[o.estado] || o.estado}</span>
+      <small> · ${new Date(o.fecha).toLocaleString('es-AR')}</small>
+      <div class="kv"><b>${esc(b.nombre)} ${esc(b.apellido)}</b> · ${esc(b.email)} · ${esc(b.telefono)}</div>
+      <div class="kv">${dir}${b.notas ? ` · Nota: ${esc(b.notas)}` : ''}</div>
+      <div class="kv">${esc(o.envioLabel)}</div>
+      <div class="kv">${o.items.map(i => `${i.qty} × ${esc(i.name)} (${fmt(i.unit * i.qty)})`).join('<br>')}</div>
+      <div class="kv">Subtotal: <b>${fmt(o.subtotal)}</b></div>
+      ${ship}
+      <div class="kv">Total: <b>${o.envioPendiente ? fmt(o.subtotal) + ' + envío' : fmt(o.total)}</b></div>
+      <div class="pbtns">
+        ${o.estado === 'pendiente' ? `<button class="btn solid" data-oact="pagar" data-oid="${esc(o.id)}" type="button">Confirmar pago</button>` : ''}
+        ${o.estado === 'pagado' ? `<button class="btn" data-oact="enviar" data-oid="${esc(o.id)}" type="button">Marcar enviado</button>` : ''}
+        <button class="btn" data-oact="del" data-oid="${esc(o.id)}" type="button">${ADMIN.confirmId === o.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function messagesHTML() {
+  if (!ADMIN.msgs) return '<p class="lead">Cargando mensajes…</p>';
+  if (!ADMIN.msgs.length) return '<p class="lead">Todavía no llegó ningún mensaje.</p>';
+  return ADMIN.msgs.map(m => `
+    <div class="card-admin ${m.leido ? '' : 'unread'}">
+      <b>${esc(m.nombre)} ${esc(m.apellido)}</b>
+      <small> · ${esc(m.email)} · ${new Date(m.fecha).toLocaleString('es-AR')}</small>
+      <p>${esc(m.mensaje)}</p>
+      <div class="pbtns">
+        ${m.leido ? '' : `<button class="btn" data-mact="read" data-mid="${esc(m.id)}" type="button">Marcar leído</button>`}
+        <button class="btn" data-mact="del" data-mid="${esc(m.id)}" type="button">${ADMIN.confirmId === m.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
+      </div>
+    </div>`).join('');
+}
+
+async function loadList(kind) {
+  try {
+    const r = await authFetch(kind === 'orders' ? '/api/orders' : '/api/messages');
+    if (!r.ok) throw new Error('No se pudo cargar la lista');
+    ADMIN[kind === 'orders' ? 'orders' : 'msgs'] = await r.json();
+  } catch (e) {
+    ADMIN[kind === 'orders' ? 'orders' : 'msgs'] = [];
+    amsg(e.message);
+  }
+  renderAdmin();
+}
+
+async function saveList(kind, list) {
+  try {
+    const r = await authFetch(kind === 'orders' ? '/api/orders' : '/api/messages', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) });
+    if (!r.ok) throw new Error('No se pudo actualizar');
+    ADMIN[kind === 'orders' ? 'orders' : 'msgs'] = list;
+    renderAdmin();
+  } catch (e) { alert(e.message); }
+}
+
 function renderTab() {
   const b = $('#tabbody');
   if (!b) return;
   const d = ADMIN.draft, t = ADMIN_TABS[ADMIN.tab];
+  if (t.orders) { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
+  if (t.messages) { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
   if (ADMIN.tab === 'productos') { b.innerHTML = productsHTML(); return; }
   let html = '';
+  if (t.announce) html += announceField();
   if (t.bg) html += bgField();
-  html += (t.fields || []).map(f => textField(f, d.site[f[0]])).join('');
+  html += (t.fields || []).map(f => textField(f, getPath(d.site, f[0]))).join('');
+  if (t.envioPrice) html += envioPriceField();
   if (t.images) html += t.images.map(([k, l]) => imageField(k, l)).join('');
   b.innerHTML = html;
 }
@@ -623,10 +1016,31 @@ async function uploadFile(file) {
 
 const adminRoot = $('#adm-root');
 adminRoot.addEventListener('click', e => {
+  const grp = e.target.closest('[data-group]');
+  if (grp) { ADMIN.group = grp.dataset.group; ADMIN.tab = ADMIN_GROUPS[ADMIN.group].tabs[0]; renderAdmin(); return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) { ADMIN.tab = tab.dataset.tab; renderAdmin(); return; }
   const bg = e.target.closest('[data-bg]');
   if (bg && ADMIN.draft) { ADMIN.draft.site.bg = bg.dataset.bg; renderTab(); return; }
+  const mb = e.target.closest('[data-mact]');
+  if (mb && ADMIN.msgs) {
+    const id = mb.dataset.mid;
+    if (mb.dataset.mact === 'read') saveList('messages', ADMIN.msgs.map(m => m.id === id ? { ...m, leido: true } : m));
+    else if (ADMIN.confirmId === id) { ADMIN.confirmId = null; saveList('messages', ADMIN.msgs.filter(m => m.id !== id)); }
+    else { ADMIN.confirmId = id; renderTab(); }
+    return;
+  }
+  const ob = e.target.closest('[data-oact]');
+  if (ob && ADMIN.orders) {
+    const id = ob.dataset.oid, act = ob.dataset.oact;
+    if (act === 'pagar') saveList('orders', ADMIN.orders.map(o => o.id === id ? { ...o, estado: 'pagado' } : o));
+    if (act === 'enviar') saveList('orders', ADMIN.orders.map(o => o.id === id ? { ...o, estado: 'enviado' } : o));
+    if (act === 'del') {
+      if (ADMIN.confirmId === id) { ADMIN.confirmId = null; saveList('orders', ADMIN.orders.filter(o => o.id !== id)); }
+      else { ADMIN.confirmId = id; renderTab(); }
+    }
+    return;
+  }
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act, i = Number(b.dataset.i);
@@ -636,7 +1050,7 @@ adminRoot.addEventListener('click', e => {
   if (act === 'discard') { resetDraft(); renderAdmin(); return; }
   if (act === 'save') return saveAll();
   if (act === 'add') {
-    P.push({ id: 'n' + Date.now().toString(36), name: 'Nueva pieza', desc: '', detail: '', price: 0, img: '', visible: true });
+    P.push({ id: 'n' + Date.now().toString(36), name: 'Nueva pieza', desc: '', detail: '', price: 0, discount: 0, transferDiscount: 0, promo: '', img: '', visible: true });
     renderTab(); return;
   }
   if (act === 'up' && i > 0) { [P[i - 1], P[i]] = [P[i], P[i - 1]]; renderTab(); return; }
@@ -652,17 +1066,26 @@ adminRoot.addEventListener('click', e => {
 adminRoot.addEventListener('input', e => {
   const t = e.target;
   if (!ADMIN.draft) return;
-  if (t.dataset.site) ADMIN.draft.site[t.dataset.site] = t.value;
+  if (t.dataset.site) setPath(ADMIN.draft.site, t.dataset.site, t.value);
+  if (t.dataset.snum) ADMIN.draft.site[t.dataset.snum] = Number(t.value) || 0;
   if (t.dataset.imgurl) ADMIN.draft.site.images[t.dataset.imgurl] = t.value;
   if (t.dataset.pi !== undefined && t.dataset.f) {
     const p = ADMIN.draft.products[Number(t.dataset.pi)];
-    p[t.dataset.f] = t.dataset.f === 'price' ? (Number(t.value) || 0) : t.value;
+    const numeric = ['price', 'discount', 'transferDiscount'];
+    p[t.dataset.f] = numeric.includes(t.dataset.f) ? (Number(t.value) || 0) : t.value;
   }
 });
 
 adminRoot.addEventListener('change', async e => {
   const t = e.target;
+  if (t.dataset.ocost !== undefined && ADMIN.orders) {
+    const id = t.dataset.ocost, costo = Number(t.value) || 0;
+    saveList('orders', ADMIN.orders.map(o => o.id === id
+      ? { ...o, envioCosto: costo, envioPendiente: false, total: o.subtotal + costo } : o));
+    return;
+  }
   if (!ADMIN.draft) return;
+  if (t.type === 'checkbox' && t.dataset.sbool) { ADMIN.draft.site[t.dataset.sbool] = t.checked; return; }
   if (t.type === 'checkbox' && t.dataset.pi !== undefined) {
     ADMIN.draft.products[Number(t.dataset.pi)].visible = t.checked; return;
   }
@@ -683,7 +1106,9 @@ async function saveAll() {
     const site = { ...ADMIN.draft.site, productsReady: true };
     const products = ADMIN.draft.products.map((p, i) => ({
       id: p.id, name: p.name || '', desc: p.desc || '', detail: p.detail || '',
-      price: Number(p.price) || 0, img: p.img || '', visible: p.visible !== false, order: i
+      price: Number(p.price) || 0, discount: Math.min(95, Math.max(0, Number(p.discount) || 0)),
+      transferDiscount: Math.min(95, Math.max(0, Number(p.transferDiscount) || 0)),
+      promo: p.promo || '', img: p.img || '', visible: p.visible !== false, order: i
     }));
     const r = await authFetch('/api/content', {
       method: 'PUT', headers: { 'content-type': 'application/json' },
@@ -693,7 +1118,7 @@ async function saveAll() {
     S = mergeSite(site);
     PDOCS = products;
     renderSite(); renderGrid(); renderCart();
-    if (location.hash.startsWith('#producto/')) renderDetail(detailId);
+    if (location.hash.startsWith('#producto/')) renderDetail(decodeURIComponent(location.hash.slice(10)));
     amsg('Guardado ✓');
   } catch (err) { amsg(err.message); }
 }
@@ -710,7 +1135,7 @@ route();
     if (c.site) S = mergeSite(c.site);
     if (c.products) PDOCS = c.products;
     renderSite(); renderGrid(); renderCart();
-    route();
+    if (location.hash.startsWith('#producto/')) renderDetail(decodeURIComponent(location.hash.slice(10)));
   } catch (e) { /* sin conexión: quedan los valores por defecto */ }
 })();
 </script>

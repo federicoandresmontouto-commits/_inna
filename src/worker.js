@@ -45,6 +45,8 @@ const bearer = req => {
   const h = req.headers.get('authorization') || '';
   return h.startsWith('Bearer ') ? h.slice(7) : '';
 };
+const clean = (v, max) => String(v ?? '').trim().slice(0, max);
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 async function login(request, env) {
   if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) {
@@ -97,6 +99,100 @@ async function image(key, env) {
   });
 }
 
+/* Contact form: anyone can send, only the admin can read */
+async function contact(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b !== 'object') return json({ error: 'Datos inválidos' }, 400);
+  const nombre = clean(b.nombre, 80);
+  const apellido = clean(b.apellido, 80);
+  const email = clean(b.email, 120);
+  const mensaje = clean(b.mensaje, 2000);
+  if (!nombre || !apellido || !mensaje || !emailOk(email)) {
+    return json({ error: 'Completá todos los campos con un mail válido' }, 400);
+  }
+  const list = JSON.parse((await env.INNA_KV.get('messages')) || '[]');
+  list.unshift({ id: crypto.randomUUID(), fecha: new Date().toISOString(), nombre, apellido, email, mensaje, leido: false });
+  await env.INNA_KV.put('messages', JSON.stringify(list.slice(0, 300)));
+  return json({ ok: true });
+}
+
+/* Orders: the server recalculates prices from the saved catalog, so the browser cannot change them */
+async function createOrder(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b !== 'object') return json({ error: 'Datos inválidos' }, 400);
+
+  const content = JSON.parse((await env.INNA_KV.get('content')) || 'null') || {};
+  const site = content.site || {};
+  const products = Array.isArray(content.products) ? content.products : [];
+
+  const bu = b.buyer || {};
+  const buyer = {
+    nombre: clean(bu.nombre, 80), apellido: clean(bu.apellido, 80), email: clean(bu.email, 120),
+    telefono: clean(bu.telefono, 40), direccion: clean(bu.direccion, 160), cp: clean(bu.cp, 10),
+    provincia: clean(bu.provincia, 60), notas: clean(bu.notas, 500)
+  };
+  if (!buyer.nombre || !buyer.apellido || !emailOk(buyer.email) || !buyer.telefono) {
+    return json({ error: 'Completá nombre, apellido, mail y teléfono' }, 400);
+  }
+
+  const envio = b.envio;
+  const labels = {
+    retiro: site.envioRetiroLabel || 'Retiro en CABA · gratis',
+    caba: site.envioCabaLabel || 'Envío a CABA',
+    coordinar: site.envioCoordinarLabel || 'Envío a coordinar'
+  };
+  if (!labels[envio]) return json({ error: 'Elegí una forma de envío' }, 400);
+  if (envio !== 'retiro' && (!buyer.direccion || !buyer.cp || !buyer.provincia)) {
+    return json({ error: 'Para envío completá dirección, código postal y provincia' }, 400);
+  }
+
+  const items = [];
+  for (const it of Array.isArray(b.items) ? b.items : []) {
+    const qty = Math.min(20, Math.max(1, parseInt(it && it.qty, 10) || 0));
+    const p = products.find(x => x.id === (it && it.id) && x.visible !== false);
+    if (!p || !qty) continue;
+    const list = Number(p.price) || 0;
+    if (!list) return json({ error: `"${p.name}" no tiene precio: escribinos para comprarla` }, 400);
+    const afterDisc = Math.round(list * (1 - (Number(p.discount) || 0) / 100));
+    const unit = Math.round(afterDisc * (1 - (Number(p.transferDiscount) || 0) / 100));
+    items.push({ id: p.id, name: p.name, qty, unit });
+  }
+  if (!items.length) return json({ error: 'Tu carrito está vacío' }, 400);
+
+  const subtotal = items.reduce((s, i) => s + i.unit * i.qty, 0);
+  const envioCosto = envio === 'caba' ? (Number(site.envioCabaPrice) || 0) : 0;
+  const order = {
+    id: 'IN' + Date.now().toString(36).toUpperCase() + crypto.randomUUID().slice(0, 4).toUpperCase(),
+    fecha: new Date().toISOString(),
+    estado: 'pendiente',
+    buyer,
+    envio,
+    envioLabel: labels[envio],
+    envioCosto,
+    envioPendiente: envio === 'coordinar',
+    items,
+    subtotal,
+    total: subtotal + envioCosto
+  };
+  const list = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
+  list.unshift(order);
+  await env.INNA_KV.put('orders', JSON.stringify(list.slice(0, 500)));
+  return json({ ok: true, id: order.id, subtotal, envioCosto, total: order.total, envioPendiente: order.envioPendiente });
+}
+
+/* Admin lists (orders and messages): read and replace, behind the password token */
+async function listAdmin(key, request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  return json(JSON.parse((await env.INNA_KV.get(key)) || '[]'));
+}
+async function saveAdmin(key, request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const body = await request.json().catch(() => null);
+  if (!Array.isArray(body)) return json({ error: 'Datos inválidos' }, 400);
+  await env.INNA_KV.put(key, JSON.stringify(body.slice(0, 500)));
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -105,6 +201,12 @@ export default {
     if (pathname === '/api/content' && m === 'GET') return getContent(env);
     if (pathname === '/api/content' && m === 'PUT') return putContent(request, env);
     if (pathname === '/api/upload' && m === 'POST') return upload(request, env);
+    if (pathname === '/api/contact' && m === 'POST') return contact(request, env);
+    if (pathname === '/api/orders' && m === 'POST') return createOrder(request, env);
+    if (pathname === '/api/orders' && m === 'GET') return listAdmin('orders', request, env);
+    if (pathname === '/api/orders' && m === 'PUT') return saveAdmin('orders', request, env);
+    if (pathname === '/api/messages' && m === 'GET') return listAdmin('messages', request, env);
+    if (pathname === '/api/messages' && m === 'PUT') return saveAdmin('messages', request, env);
     if (pathname.startsWith('/img/') && m === 'GET') return image(pathname.slice(5), env);
     return json({ error: 'No encontrado' }, 404);
   }
