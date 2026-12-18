@@ -66,7 +66,7 @@ body.menu-open .cart-fab{display:none}
 /* Views share the same top spacing, so nothing hides under the floating buttons */
 .view{padding-top:calc(clamp(96px,13vw,140px) + var(--bar-h));padding-left:clamp(18px,4vw,48px);padding-right:clamp(18px,4vw,48px)}
 
-#view-productos,#view-about,#view-contacto,#view-compra,#view-detail,#view-cuenta{padding-bottom:clamp(90px,11vw,150px)}
+#view-productos,#view-about,#view-contacto,#view-compra,#view-detail,#view-cuenta,#view-fidelizacion{padding-bottom:clamp(90px,11vw,150px)}
 #view-detail{padding-top:calc(clamp(72px,9vw,96px) + var(--bar-h))}
 
 /* Home: only the mark, logo, text and the button */
@@ -268,6 +268,10 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .pvp img,.pvnoimg{width:46px;height:46px;object-fit:contain;flex:none}
 .pvnoimg{border:1px dashed var(--line);display:block}
 .mprow{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;margin-top:8px}
+#tabbody > .box:first-child{border-top:0;padding-top:0}
+.cuenta-grid h3{margin:0 0 14px}
+.flink{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
+.fid-text{max-width:640px;margin:0 auto;text-align:center;font-size:14px;line-height:1.9;color:var(--cream);white-space:pre-line}
 .cuenta-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:900px;margin:0 auto;text-align:left}
 @media (max-width:760px){.cuenta-grid{grid-template-columns:1fr}}
 .cuenta-grid .box{border:1px solid var(--line);padding:22px}
@@ -386,15 +390,23 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
   </div>
 </section>
 
+<section class="view" id="view-fidelizacion" hidden>
+  <div class="coll-head">
+    <h2 id="t-ftitle"></h2>
+  </div>
+  <div class="fid-text" id="t-ftext"></div>
+</section>
+
 <section class="view" id="view-cuenta" hidden>
   <div class="coll-head">
     <h2>Mi cuenta</h2>
-    <p class="intro">Creá tu cuenta con el mail que usás para comprar: vas a ver tus compras y tus descuentos.</p>
+    <p class="intro">Creá tu cuenta con el mail que usás para comprar: vas a ver tus compras. Así podés acceder al programa de <a class="flink" href="#fidelizacion">fidelización</a> de ïnna.</p>
   </div>
   <div id="cuenta-box"></div>
 </section>
 
 <section class="hero" id="view-cerrada" hidden>
+  <img class="mono" data-img="mono" src="assets/mono.png" alt="">
   <img class="wordmark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna">
   <p class="lead" id="t-closed"></p>
   <p class="lead countdown-box" id="countdown" hidden></p>
@@ -503,7 +515,9 @@ const DEFAULTS = {
     transfer: { titular: '', cuit: '', banco: '', cbu: '', alias: '', instrucciones: 'Hacé la transferencia por el total indicado y confirmá el pedido. Confirmamos tu compra cuando recibamos el pago.' },
     cupones: [],
     categorias: [],
-    fidelidad: { activo: false, compras: 5, porcentaje: 10 },
+    fidelidad: { activo: false, compras: 5, porcentaje: 30 },
+    fidelidadTitulo: 'Programa de fidelización',
+    fidelidadTexto: 'Cada compra cuenta. Si comprás más de {compras} veces con tu cuenta, te damos un {porcentaje}% de descuento en tu próxima compra.\nSe aplica solo al pagar con el mismo mail de tu cuenta y se usa una vez. Después, cada {cada} compras vuelve a ganarlo.',
     metodosPresencial: [{ id: 'efectivo', nombre: 'Efectivo', descuento: 0 }, { id: 'transferencia', nombre: 'Transferencia', descuento: 0 }, { id: 'tarjeta', nombre: 'Tarjeta', descuento: 0 }],
     storeOpen: true,
     closedMsg: 'Estamos de vacaciones. Volvemos pronto.',
@@ -540,7 +554,7 @@ const ADMIN_TABS = {
   productos:     { label: 'Productos' },
   carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
   cupones: { label: 'Cupones', coupons: true },
-  fidelidad: { label: 'Fidelidad', fidelidad: true },
+  fidelidad: { label: 'Fidelización', fidelidad: true },
   apagar: { label: 'Apagar tienda', closed: true },
   transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
   about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
@@ -844,6 +858,7 @@ function show(view) {
   $('#view-admin').hidden = view !== 'admin';
   $('#view-cerrada').hidden = view !== 'cerrada';
   $('#view-cuenta').hidden = view !== 'cuenta';
+  $('#view-fidelizacion').hidden = view !== 'fidelizacion';
   const isAdmin = view === 'admin';
   document.title = isAdmin ? 'Ïnna · Administrador' : 'Ïnna';
   document.body.classList.toggle('is-admin', isAdmin);
@@ -871,6 +886,7 @@ function route() {
   }
   if (h === '#contacto') { show('contacto'); window.scrollTo(0, 0); return; }
   if (h === '#cuenta') { show('cuenta'); renderCuenta(); window.scrollTo(0, 0); return; }
+  if (h === '#fidelizacion') { show('fidelizacion'); renderFidelizacion(); window.scrollTo(0, 0); return; }
   if (h === '#compra') { show('compra'); renderCompra(); window.scrollTo(0, 0); return; }
   if (h === '#admin') {
     show('admin');
@@ -1529,7 +1545,11 @@ function fidelidadHTML() {
     <label for="f-fidc">Compras necesarias para el descuento (más de…)</label>
     <input id="f-fidc" type="number" min="1" data-fidn="compras" value="${f.compras}">
     <label for="f-fidp">Descuento para la próxima compra (%)</label>
-    <input id="f-fidp" type="number" min="0" max="95" data-fidn="porcentaje" value="${f.porcentaje}">`;
+    <input id="f-fidp" type="number" min="0" max="95" data-fidn="porcentaje" value="${f.porcentaje}">
+    <label for="f-fidt">Título de la página de fidelización</label>
+    <input id="f-fidt" data-site="fidelidadTitulo" value="${esc(ADMIN.draft.site.fidelidadTitulo || '')}">
+    <label for="f-fidtx">Texto de la página (podés usar {porcentaje}, {compras} y {cada})</label>
+    <textarea id="f-fidtx" data-site="fidelidadTexto">${esc(ADMIN.draft.site.fidelidadTexto || '')}</textarea>`;
 }
 
 const adminRoot = $('#adm-root');
@@ -1709,6 +1729,18 @@ async function saveAll() {
   } catch (err) { amsg(err.message); }
 }
 
+
+/* ---------- Página de fidelización (texto editable desde el admin) ---------- */
+function renderFidelizacion() {
+  const f = S.fidelidad || {};
+  const compras = Number(f.compras) || 5;
+  const txt = String(S.fidelidadTexto || '')
+    .replace(/\{porcentaje\}/g, f.porcentaje ?? 0)
+    .replace(/\{compras\}/g, compras)
+    .replace(/\{cada\}/g, compras + 1);
+  $('#t-ftitle').textContent = S.fidelidadTitulo || 'Programa de fidelización';
+  $('#t-ftext').textContent = txt;
+}
 
 /* ---------- Cuenta de clientas ---------- */
 const custFetch = (url, opts = {}) => fetch(url, { ...opts, headers: { 'content-type': 'application/json', ...(CLI_TOKEN ? { authorization: 'Bearer ' + CLI_TOKEN } : {}) } });

@@ -70,7 +70,7 @@ async function getContent(request, env) {
   const site = data.site || {};
   if (storeIsClosed(site) && !(await verify(bearer(request), env.SESSION_SECRET))) {
     return json({
-      site: { storeOpen: false, closedMsg: site.closedMsg, reopenAt: site.reopenAt, bg: site.bg, images: site.images, footerText: site.footerText, instagram: site.instagram, productsReady: true },
+      site: { storeOpen: false, closedMsg: site.closedMsg, reopenAt: site.reopenAt, bg: site.bg, images: site.images, footerText: site.footerText, instagram: site.instagram, whatsapp: site.whatsapp, productsReady: true },
       products: []
     });
   }
