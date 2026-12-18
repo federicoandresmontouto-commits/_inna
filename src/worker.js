@@ -217,15 +217,14 @@ const MAIL_BG = {
 
 function mailShell(origin, title, body, bgKey) {
   const bg = MAIL_BG[bgKey] || MAIL_BG.original;
-  const url = `${origin}/assets/${bg.file}`;
-  return `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background-color:${bg.color};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" background="${url}" style="background-color:${bg.color};background-image:url(${url});background-repeat:repeat;background-size:640px auto;padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${BRAND.cream};">
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head><body bgcolor="${bg.color}" style="margin:0;padding:0;background-color:${bg.color};color:${BRAND.cream};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${bg.color}" style="background-color:${bg.color};padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${BRAND.cream};">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td align="center" style="color:${BRAND.cream};padding-bottom:28px;"><img src="${origin}/assets/wordmark.png" alt="ïnna" width="220" style="display:block;border:0;"></td></tr>
 <tr><td style="color:${BRAND.cream};border-top:1px solid ${BRAND.line};padding-top:26px;font-size:14px;line-height:1.7;color:${BRAND.cream};">
 <h1 style="color:${BRAND.cream};font-weight:500;font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px;">${title}</h1>
-${body}
+<font color="${BRAND.cream}">${body}</font>
 </td></tr>
 <tr><td align="center" style="color:${BRAND.cream};padding-top:34px;border-top:1px solid ${BRAND.line};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${BRAND.cream};">ïnna · Piezas únicas hechas a mano</td></tr>
 </table></td></tr></table></body></html>`;
