@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="assets/favicon.png" type="image/png">
-<title>_inna — Accesorios de cuero hechos a mano</title>
+<title>Ïnna</title>
 <meta name="description" content="Accesorios de cuero hechos a mano de la marca INNA: clutches, billeteras y sobres en gamuza, cuero con relieve y apliques de bronce.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +28,8 @@ input,textarea,select{font:inherit}
 .announce{position:fixed;top:0;left:0;right:0;height:var(--bar-h);z-index:70;background:var(--ink);color:var(--cream);border-bottom:1px solid var(--line);overflow:hidden;display:flex;align-items:center}
 .announce-track{display:flex;width:max-content;white-space:nowrap;animation:marquee 26s linear infinite;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
 .announce-track span{padding-right:70px}
+.announce-track.static{width:100%;justify-content:center;animation:none}
+.announce-track.static span{padding-right:0}
 @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* Floating controls: menu button (left) and cart (right) */
@@ -56,7 +58,7 @@ body.menu-open .cart-fab{display:none}
 /* Views share the same top spacing, so nothing hides under the floating buttons */
 .view{padding-top:calc(clamp(96px,13vw,140px) + var(--bar-h));padding-left:clamp(18px,4vw,48px);padding-right:clamp(18px,4vw,48px)}
 
-#view-productos{padding-bottom:clamp(90px,11vw,150px)}
+#view-productos,#view-about,#view-contacto{padding-bottom:clamp(90px,11vw,150px)}
 
 /* Home: only the mark, logo, text and the button */
 .hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(90px + var(--bar-h)) 20px 50px}
@@ -141,6 +143,11 @@ body.menu-open .cart-fab{display:none}
 footer{border-top:1px solid var(--line);padding:50px 20px 60px;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);line-height:2}
 footer .mono{width:64px;margin-bottom:14px}
 footer a{color:var(--cream)}
+
+.social{display:flex;justify-content:center;gap:26px;margin-top:6px}
+.social a{color:var(--cream);width:26px;height:26px;display:block;opacity:.9;transition:opacity .25s}
+.social a:hover{opacity:1}
+.social svg{width:100%;height:100%;display:block}
 
 /* Cart drawer (right) */
 .drawer{position:fixed;top:var(--bar-h);right:0;height:calc(100% - var(--bar-h));width:min(420px,100%);background:var(--ink);color:var(--cream);transform:translateX(102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-left:1px solid var(--line)}
@@ -336,7 +343,10 @@ footer a{color:var(--cream)}
 <footer id="site-footer">
   <img class="mono" data-img="mono" src="assets/mono.png" alt="">
   <div id="t-footer"></div>
-  <div><a id="a-insta" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></div>
+  <div class="social">
+    <a id="a-insta" href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></a>
+    <a id="a-wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.6 20.4l1.1-3.9A8.5 8.5 0 1 1 8 19.3z"/><path fill="currentColor" stroke="none" d="M9.1 7.9c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.5-.1.7l-.6.8c.5 1 1.3 1.9 2.3 2.4l.8-.7c.2-.2.5-.2.7-.1l1.8.8c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.9-.5.4-1.2.6-1.9.4-2.6-.7-4.5-2.6-5.2-5.1-.2-.7 0-1.4.5-2z"/></svg></a>
+  </div>
 </footer>
 
 <div class="scrim" id="scrim"></div>
@@ -372,6 +382,7 @@ const DEFAULTS = {
     contactIntro: 'Escribinos y te respondemos a la brevedad.',
     contactSent: '¡Gracias! Recibimos tu mensaje.',
     announceOn: false,
+    announceMode: 'movimiento',
     announceText: '25% de descuento pagando con transferencia',
     cartEmpty: 'Todavía no agregaste piezas.',
     cartNote: 'Pagás por transferencia. Confirmamos tu pedido cuando recibimos el pago.',
@@ -383,6 +394,7 @@ const DEFAULTS = {
     cupones: [],
     footerText: '© 2026 _inna · Todos los derechos reservados',
     instagram: 'https://www.instagram.com/',
+    whatsapp: '',
     bg: 'original',
     productsReady: false,
     images: { wordmark: 'assets/wordmark.png', mono: 'assets/mono.png' }
@@ -414,7 +426,7 @@ const ADMIN_TABS = {
   transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
   about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
   contacto:      { label: 'Contacto', fields: [['contactTitle','Título'],['contactIntro','Texto de presentación',true],['contactSent','Mensaje al enviar']] },
-  generales:     { label: 'Generales', fields: [['footerText','Pie de página'],['instagram','Link de Instagram']], bg: true },
+  generales:     { label: 'Generales', fields: [['footerText','Pie de página'],['instagram','Link de Instagram'],['whatsapp','Número de WhatsApp (con código de país, ej. 5491112345678)']], bg: true },
   pedidos:       { label: 'Pedidos', orders: true },
   mensajes:      { label: 'Mensajes', messages: true }
 };
@@ -481,11 +493,23 @@ function renderAnnounce() {
   const on = !!S.announceOn && !!S.announceText;
   $('#announce').hidden = !on;
   document.documentElement.style.setProperty('--bar-h', on ? '34px' : '0px');
-  if (on) {
-    const one = `<span>${esc(S.announceText)}</span>`;
-    $('#announce-track').innerHTML = one + one;
+  if (!on) return;
+  const track = $('#announce-track');
+  const one = `<span>${esc(S.announceText)}</span>`;
+  if (S.announceMode === 'fijo') {
+    track.classList.add('static');
+    track.style.animationDuration = '';
+    track.innerHTML = one;
+    return;
   }
+  track.classList.remove('static');
+  track.innerHTML = one;
+  const w = track.firstElementChild.offsetWidth || 1;
+  const n = Math.max(2, Math.ceil(window.innerWidth / w) + 1);
+  track.innerHTML = one.repeat(n * 2);
+  track.style.animationDuration = (n * w / 55).toFixed(1) + 's';
 }
+addEventListener('resize', () => { clearTimeout(renderAnnounce.t); renderAnnounce.t = setTimeout(renderAnnounce, 150); });
 
 function renderSite() {
   $('#t-lead').textContent = S.heroLead;
@@ -499,7 +523,13 @@ function renderSite() {
   $('#t-ctitle').textContent = S.contactTitle;
   $('#t-cintro').textContent = S.contactIntro;
   $('#t-footer').textContent = S.footerText;
-  $('#a-insta').href = S.instagram;
+  const ig = $('#a-insta');
+  ig.href = S.instagram || '#';
+  ig.hidden = !S.instagram;
+  const wnum = String(S.whatsapp || '').replace(/\D/g, '');
+  const wa = $('#a-wa');
+  wa.href = wnum ? 'https://wa.me/' + wnum : '#';
+  wa.hidden = !wnum;
   $('#t-note').textContent = S.cartNote;
   $('#checkout').textContent = 'Finalizar compra';
   document.querySelectorAll('[data-img]').forEach(el => { el.src = S.images[el.dataset.img] || DEFAULTS.site.images[el.dataset.img]; });
@@ -936,7 +966,9 @@ function announceField() {
   return `
     <div class="box">
       <div class="toggle"><label><input type="checkbox" data-sbool="announceOn" ${d.announceOn ? 'checked' : ''}> Mostrar anuncio arriba de todo</label></div>
-      <label for="f-announceText">Texto del anuncio (se mueve como cartel)</label>
+      <label for="f-announceMode">Comportamiento</label>
+      <select id="f-announceMode" data-site="announceMode"><option value="movimiento" ${d.announceMode !== 'fijo' ? 'selected' : ''}>Se mueve (cartel)</option><option value="fijo" ${d.announceMode === 'fijo' ? 'selected' : ''}>Fijo (no se mueve)</option></select>
+      <label for="f-announceText">Texto del anuncio</label>
       <input id="f-announceText" data-site="announceText" value="${esc(d.announceText)}">
     </div>`;
 }
