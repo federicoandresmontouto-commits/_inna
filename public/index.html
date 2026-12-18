@@ -155,6 +155,13 @@ footer a{color:var(--cream)}
 .contact-alt .social{margin-top:18px}
 .contact-alt .social a{width:34px;height:34px}
 
+/* Admin: no menu, cart or announcement bar */
+body.is-admin{--bar-h:0px}
+body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-admin .navdrawer,body.is-admin .drawer,body.is-admin .scrim{display:none!important}
+.support{margin-top:18px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);line-height:1.8}
+.support a{display:inline-block;width:30px;height:30px;margin-top:10px;color:var(--cream)}
+.support img{width:100%;height:100%;display:block;object-fit:contain}
+
 /* Cart drawer (right) */
 .drawer{position:fixed;top:var(--bar-h);right:0;height:calc(100% - var(--bar-h));width:min(420px,100%);background:var(--ink);color:var(--cream);transform:translateX(102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-left:1px solid var(--line)}
 .drawer.on{transform:none}
@@ -310,8 +317,8 @@ footer a{color:var(--cream)}
 
 <section class="view" id="view-compra" hidden>
   <div class="coll-head">
-    <h2>Finalizar compra</h2>
-    <p class="intro">Pagás por transferencia. Confirmamos tu pedido cuando recibimos el pago.</p>
+    <h2 id="compra-title">Finalizar compra</h2>
+    <p class="intro" id="compra-intro">Pagás por transferencia. Confirmamos tu pedido cuando recibimos el pago.</p>
   </div>
   <div id="c-empty" hidden><p class="lead">Tu carrito está vacío.</p><p style="text-align:center;margin-top:20px"><a class="cta" href="#productos">Ver la colección</a></p></div>
   <div id="c-done" hidden></div>
@@ -360,6 +367,10 @@ footer a{color:var(--cream)}
   <div class="social">
     <a data-soc="ig" href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram"><img src="assets/ig-logo.png" alt=""></a>
     <a data-soc="wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" hidden><img src="assets/wa-logo.png" alt=""></a>
+  </div>
+  <div class="support" id="support-box" hidden>
+    Contacto con soporte<br>
+    <a href="https://wa.me/5491155878715?text=Hola%2C%20necesito%20soporte%20con%20la%20tienda." target="_blank" rel="noopener" aria-label="Contacto con soporte por WhatsApp"><img src="assets/wa-logo.png" alt=""></a>
   </div>
 </footer>
 
@@ -701,9 +712,12 @@ function show(view) {
   $('#view-contacto').hidden = view !== 'contacto';
   $('#view-compra').hidden = view !== 'compra';
   $('#view-admin').hidden = view !== 'admin';
-  $('#site-footer').hidden = view === 'admin';
+  const isAdmin = view === 'admin';
+  document.body.classList.toggle('is-admin', isAdmin);
+  $('#site-footer').hidden = false;
   const fs = document.querySelector('footer .social');
-  if (fs) fs.hidden = view === 'contacto';
+  if (fs) fs.hidden = isAdmin || view === 'contacto';
+  $('#support-box').hidden = !isAdmin;
 }
 function route() {
   const h = location.hash || '#inicio';
@@ -780,6 +794,9 @@ function transferHTML() {
 }
 
 function renderCompra() {
+  $('#compra-title').textContent = compraDone ? '¡Gracias por tu compra!' : 'Finalizar compra';
+  $('#compra-title').style.fontSize = compraDone ? 'clamp(20px,3vw,26px)' : '';
+  $('#compra-intro').hidden = compraDone;
   const ids = Object.keys(cart).filter(id => cart[id] > 0 && findP(id));
   const hasItems = ids.length > 0;
   $('#c-empty').hidden = hasItems || compraDone;
@@ -853,17 +870,16 @@ async function sendOrder(e) {
     const waText = `Hola! Te envío el comprobante de la transferencia del pedido ${d.id}.`;
     const waLink = wnum ? 'https://wa.me/' + wnum + '?text=' + encodeURIComponent(waText) : '';
     $('#c-done').innerHTML = `
-      <div class="sum">
-        <div><span>Pedido</span><span>${esc(d.id)}</span></div>
+      <p style="font-size:14px;color:var(--cream);line-height:1.8;">Tu pedido <b>${esc(d.id)}</b> no está confirmado hasta que realices la transferencia y envíes el comprobante por WhatsApp.</p>
+      ${waLink ? `<p style="margin-top:18px;"><a class="checkout" href="${waLink}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></p>` : ''}
+      <div class="sum" style="margin-top:26px;">
         <div><span>Subtotal</span><span>${money(d.subtotal)}</span></div>
         ${d.descuento ? `<div><span>Cupón ${esc(d.cupon)}</span><span>− ${money(d.descuento)}</span></div>` : ''}
-        <div><span>Envío</span><span>${d.envioPendiente ? 'a coordinar' : (d.envioCosto ? fmt(d.envioCosto) : 'gratis')}</span></div>
+        <div><span>Envío</span><span>${d.envioPendiente ? 'a coordinar' : (d.envioCosto ? money(d.envioCosto) : 'gratis')}</span></div>
         <div class="big"><span>Total</span><span>${d.envioPendiente ? money(d.subtotal - (d.descuento || 0)) + ' + envío' : money(d.total)}</span></div>
       </div>
       <h3>Pagá por transferencia</h3>
-      <div class="transfer-box">${transferHTML()}</div>
-      <p class="note" style="font-size:13px;color:var(--cream);line-height:1.8;margin-top:22px;">¡Gracias por tu compra! Tu pedido <b>${esc(d.id)}</b> no está confirmado hasta que realices la transferencia y envíes el comprobante por WhatsApp.</p>
-      ${waLink ? `<p style="margin-top:18px;"><a class="checkout" href="${waLink}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></p>` : ''}`;
+      <div class="transfer-box">${transferHTML()}</div>`;
     $('#buy-form').hidden = true;
     renderCompra();
     window.scrollTo(0, 0);
