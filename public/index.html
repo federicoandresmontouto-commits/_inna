@@ -155,6 +155,12 @@ footer a{color:var(--cream)}
 .contact-alt .social{margin-top:18px}
 .contact-alt .social a{width:34px;height:34px}
 
+/* Store switched off: only the logo and the message */
+body.store-closed{--bar-h:0px}
+body.store-closed .burger,body.store-closed .cart-fab,body.store-closed .announce,body.store-closed .navdrawer,body.store-closed .drawer,body.store-closed .scrim{display:none!important}
+#view-cerrada{text-align:center}
+#view-cerrada .lead{margin-top:28px}
+
 /* Admin: no menu, cart or announcement bar */
 body.is-admin{--bar-h:0px}
 body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-admin .navdrawer,body.is-admin .drawer,body.is-admin .scrim{display:none!important}
@@ -191,7 +197,9 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .cup-applied .rm{margin-top:0}
 
 /* Admin */
-.adm{max-width:960px;margin:0 auto;padding:calc(110px + var(--bar-h)) clamp(18px,4vw,40px) 0;min-height:70vh}
+.adm{max-width:960px;margin:0 auto;padding:calc(64px + var(--bar-h)) clamp(18px,4vw,40px) 0;min-height:70vh}
+.adm-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:10px}
+.adm-logo{height:46px;width:auto;display:block}
 .adm h1{font-weight:500;font-size:clamp(24px,4vw,40px);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
 .adm label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
 .adm input:not([type=checkbox]):not([type=file]):not([type=radio]),.adm textarea,.adm select{width:100%;background:rgba(20,16,12,.55);border:1px solid var(--line);color:var(--cream);padding:11px 12px;font-size:13px}
@@ -224,7 +232,8 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .kv{font-size:12px;line-height:1.8;color:var(--muted);margin-top:6px}
 .kv b{color:var(--cream);font-weight:500}
 .status{display:inline-block;border:1px solid var(--cream);padding:3px 8px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-left:8px}
-.sticky-save{position:relative;background:none;padding:16px 0;margin-top:28px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line)}
+.sticky-save{position:sticky;bottom:18px;z-index:5;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;margin-top:28px;padding:0;pointer-events:none}
+.sticky-save .btn,.sticky-save .msg{pointer-events:auto}
 .msg{font-size:12px;letter-spacing:.06em;margin-left:8px}
 @media(max-width:620px){.grid2,.grid3{grid-template-columns:1fr}.img-field{grid-template-columns:1fr}.bgopts{grid-template-columns:1fr}}
 
@@ -315,6 +324,11 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
   </div>
 </section>
 
+<section class="hero" id="view-cerrada" hidden>
+  <img class="wordmark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna">
+  <p class="lead" id="t-closed"></p>
+</section>
+
 <section class="view" id="view-compra" hidden>
   <div class="coll-head">
     <h2 id="compra-title">Finalizar compra</h2>
@@ -357,7 +371,7 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 </section>
 
 <section class="view adm" id="view-admin" hidden>
-  <h1>Administrador</h1>
+  <div class="adm-head"><h1>Administrador</h1><img class="adm-logo" data-img="wordmark" src="assets/wordmark.png" alt="ïnna"></div>
   <div id="adm-root"></div>
 </section>
 
@@ -417,6 +431,8 @@ const DEFAULTS = {
     envioCoordinarLabel: 'Envío a coordinar (el precio depende del código postal)',
     transfer: { titular: '', cuit: '', banco: '', cbu: '', alias: '', instrucciones: 'Hacé la transferencia por el total indicado y confirmá el pedido. Confirmamos tu compra cuando recibamos el pago.' },
     cupones: [],
+    storeOpen: true,
+    closedMsg: 'Estamos de vacaciones. Volvemos pronto.',
     footerText: '© 2026 _inna · Todos los derechos reservados',
     instagram: 'https://www.instagram.com/',
     whatsapp: '',
@@ -439,7 +455,7 @@ const DEFAULTS = {
 
 /* Admin: two groups, each with its own tabs */
 const ADMIN_GROUPS = {
-  tienda: { label: 'Tienda', tabs: ['inicio','anuncio','productos','carrito','cupones','transferencia','about','contacto','generales'] },
+  tienda: { label: 'Tienda', tabs: ['inicio','anuncio','productos','carrito','cupones','transferencia','about','contacto','generales','apagar'] },
   compras: { label: 'Compras', tabs: ['pedidos','mensajes'] }
 };
 const ADMIN_TABS = {
@@ -448,6 +464,7 @@ const ADMIN_TABS = {
   productos:     { label: 'Productos' },
   carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
   cupones: { label: 'Cupones', coupons: true },
+  apagar: { label: 'Apagar tienda', closed: true },
   transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
   about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
   contacto:      { label: 'Contacto', fields: [['contactTitle','Título'],['contactIntro','Texto de presentación',true],['contactSent','Mensaje al enviar']] },
@@ -556,6 +573,8 @@ function renderSite() {
   document.querySelectorAll('[data-img]').forEach(el => { el.src = S.images[el.dataset.img] || DEFAULTS.site.images[el.dataset.img]; });
   document.documentElement.style.setProperty('--tex', `url("${bgSrc()}")`);
   renderAnnounce();
+  document.body.classList.toggle('store-closed', S.storeOpen === false);
+  $('#t-closed').textContent = S.closedMsg || '';
 }
 
 function renderGrid() {
@@ -712,6 +731,7 @@ function show(view) {
   $('#view-contacto').hidden = view !== 'contacto';
   $('#view-compra').hidden = view !== 'compra';
   $('#view-admin').hidden = view !== 'admin';
+  $('#view-cerrada').hidden = view !== 'cerrada';
   const isAdmin = view === 'admin';
   document.body.classList.toggle('is-admin', isAdmin);
   $('#site-footer').hidden = false;
@@ -722,6 +742,7 @@ function show(view) {
 function route() {
   const h = location.hash || '#inicio';
   closeAll();
+  if (S.storeOpen === false && h !== '#admin') { show('cerrada'); window.scrollTo(0, 0); return; }
   if (h.startsWith('#producto/')) {
     show('detail');
     renderDetail(decodeURIComponent(h.slice(10)));
@@ -871,6 +892,7 @@ async function sendOrder(e) {
     const waLink = wnum ? 'https://wa.me/' + wnum + '?text=' + encodeURIComponent(waText) : '';
     $('#c-done').innerHTML = `
       <p style="font-size:14px;color:var(--cream);line-height:1.8;">Tu pedido <b>${esc(d.id)}</b> no está confirmado hasta que realices la transferencia y envíes el comprobante por WhatsApp.</p>
+      <p style="font-size:13px;color:var(--cream);line-height:1.8;margin-top:12px;">Te enviamos un mail de confirmación a ${esc(buyer.email)}. Si no lo recibís, revisá la carpeta de spam.</p>
       ${waLink ? `<p style="margin-top:18px;"><a class="checkout" href="${waLink}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></p>` : ''}
       <div class="sum" style="margin-top:26px;">
         <div><span>Subtotal</span><span>${money(d.subtotal)}</span></div>
@@ -1111,6 +1133,14 @@ async function saveList(kind, list) {
   } catch (e) { alert(e.message); }
 }
 
+function closedHTML() {
+  const d = ADMIN.draft.site;
+  return `<div class="box"><div class="toggle"><label><input type="checkbox" data-sbool="storeOpen" ${d.storeOpen !== false ? 'checked' : ''}> Tienda abierta</label></div>
+    <p class="kv">Si la desactivás, los clientes ven solo el logo y tu mensaje, y no pueden comprar. Vos seguís pudiendo entrar al panel.</p></div>
+    <label for="f-closedMsg">Mensaje cuando la tienda está apagada</label>
+    <textarea id="f-closedMsg" data-site="closedMsg">${esc(d.closedMsg || '')}</textarea>`;
+}
+
 function couponsHTML() {
   const C = ADMIN.draft.site.cupones || (ADMIN.draft.site.cupones = []);
   return `<p class="kv">Los cupones se aplican en el carrito. Porcentaje descuenta un % del subtotal; Monto descuenta una cantidad fija en pesos.</p>
@@ -1134,6 +1164,7 @@ function renderTab() {
   if (t.orders) { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
   if (t.messages) { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
   if (t.coupons) { b.innerHTML = couponsHTML(); return; }
+  if (t.closed) { b.innerHTML = closedHTML(); return; }
   if (ADMIN.tab === 'productos') { b.innerHTML = productsHTML(); return; }
   let html = '';
   if (t.announce) html += announceField();
