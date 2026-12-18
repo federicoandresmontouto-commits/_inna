@@ -25,7 +25,6 @@ html{scroll-behavior:smooth}
 body{
   font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   color:var(--cream);min-height:100vh;
-  background:var(--tex) center/100% 100% fixed no-repeat;
   background-color:#4a3d2c;-webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
 a{color:inherit}
@@ -272,11 +271,13 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .cuenta-grid h3{margin:0 0 14px}
 .flink{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
 .fid-text{max-width:640px;margin:0 auto;text-align:center;font-size:14px;line-height:1.9;color:var(--cream);white-space:pre-line}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) center/100% 100% no-repeat;pointer-events:none}
+@media (max-width:760px){body::before{background-size:cover}}
 .cuenta-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:900px;margin:0 auto;text-align:left}
 @media (max-width:760px){.cuenta-grid{grid-template-columns:1fr}}
 .cuenta-grid .box{border:1px solid var(--line);padding:22px}
-.cuenta-grid label{display:block;margin-top:12px}
-.cuenta-grid input{width:100%}
+.cuenta-grid label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.cuenta-grid input{width:100%;background:rgba(20,16,12,.55);border:1px solid var(--line);color:var(--cream);padding:12px;font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
 .stat{border:1px solid var(--line);padding:14px}
 .stat span{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -316,10 +317,10 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
     <a href="#inicio">Inicio</a>
     <a href="#productos">Productos</a>
     <a href="#contacto">Contacto</a>
-    <a href="#about">About Us</a>
+    <a href="#about">Nosotras</a>
     <button type="button" id="menuCart">Carrito</button>
   </div>
-  <a class="nd-account" href="#cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Mi cuenta</a>
+  <a class="nd-account" href="#cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="nd-acc-text">Mi cuenta</span></a>
 </nav>
 
 <main id="view-home">
@@ -497,7 +498,7 @@ const DEFAULTS = {
     productsTitle: 'Colección',
     productsSub: 'Piezas únicas hechas a mano',
     productsIntro: 'Accesorios de cuero que exploran colores, texturas y combinaciones, pensados para salir de lo convencional.',
-    aboutTitle: 'About Us',
+    aboutTitle: 'Nosotras',
     aboutP1: 'INNA es un proyecto de accesorios de cuero hechos a mano, definido por la exploración de colores, texturas y combinaciones.',
     aboutP2: 'Cada pieza está pensada para salir de lo convencional y darle un toque distinto a lo cotidiano, con atención al material y a los detalles. Diseños con identidad propia, para usar todos los días y combinar a tu manera.',
     contactTitle: 'Contacto',
@@ -557,7 +558,7 @@ const ADMIN_TABS = {
   fidelidad: { label: 'Fidelización', fidelidad: true },
   apagar: { label: 'Apagar tienda', closed: true },
   transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
-  about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
+  about:         { label: 'Nosotras', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
   contacto:      { label: 'Contacto', fields: [['contactTitle','Título'],['contactIntro','Texto de presentación',true],['contactSent','Mensaje al enviar']] },
   generales:     { label: 'Generales', fields: [['footerText','Pie de página'],['instagram','Link de Instagram'],['whatsapp','Número de WhatsApp (con código de país, ej. 5491112345678)']], bg: true },
   pedidos:       { label: 'Pedidos', orders: true },
@@ -679,7 +680,7 @@ function renderSite() {
   document.querySelectorAll('[data-soc="wa"]').forEach(a => { a.href = wnum ? 'https://wa.me/' + wnum : '#'; a.hidden = !wnum; });
   $('#t-note').textContent = S.cartNote;
   $('#checkout').textContent = 'Finalizar compra';
-  document.querySelectorAll('[data-img]').forEach(el => { el.src = S.images[el.dataset.img] || DEFAULTS.site.images[el.dataset.img]; });
+  document.querySelectorAll('[data-img]').forEach(el => { const src = S.images[el.dataset.img] || DEFAULTS.site.images[el.dataset.img]; if (el.getAttribute('src') !== src) el.src = src; });
   document.documentElement.style.setProperty('--tex', `url("${bgSrc()}")`);
   renderAnnounce();
   document.body.classList.toggle('store-closed', isClosed());
@@ -1743,9 +1744,13 @@ function renderFidelizacion() {
 }
 
 /* ---------- Cuenta de clientas ---------- */
+function setNavAccount(nombre) {
+  const el = $('#nd-acc-text');
+  if (el) el.textContent = CLI_TOKEN ? (nombre ? 'Hola, ' + nombre : 'Hola') : 'Mi cuenta';
+}
 const custFetch = (url, opts = {}) => fetch(url, { ...opts, headers: { 'content-type': 'application/json', ...(CLI_TOKEN ? { authorization: 'Bearer ' + CLI_TOKEN } : {}) } });
 function guardarSesionCliente(token) { CLI_TOKEN = token; try { localStorage.setItem('inna-cliente', token); } catch (e) {} }
-function salirCliente() { CLI_TOKEN = null; try { localStorage.removeItem('inna-cliente'); } catch (e) {} }
+function salirCliente() { CLI_TOKEN = null; try { localStorage.removeItem('inna-cliente'); } catch (e) {} setNavAccount(''); }
 function cuentaFormsHTML() {
   return `<div class="cuenta-grid">
     <div class="box"><h3 class="ssec">Crear cuenta</h3>
@@ -1789,7 +1794,9 @@ async function renderCuenta() {
   try {
     const r = await custFetch('/api/cuenta');
     if (!r.ok) throw new Error('sesion');
-    box.innerHTML = cuentaPanelHTML(await r.json());
+    const d = await r.json();
+    setNavAccount(d.nombre);
+    box.innerHTML = cuentaPanelHTML(d);
   } catch (e) {
     salirCliente();
     box.innerHTML = cuentaFormsHTML();
@@ -1826,35 +1833,40 @@ $('#cuenta-box').addEventListener('click', async e => {
   }
 });
 
+if (CLI_TOKEN) custFetch('/api/cuenta').then(r => (r.ok ? r.json() : null)).then(d => { if (d) setNavAccount(d.nombre); }).catch(() => {});
 /* Initial render with defaults, then load the saved content (the page stays hidden until we know the state) */
 renderSite();
 renderGrid();
 renderCart();
 route();
-async function loadContent() {
+async function loadContent(first) {
+  const wasC = isClosed(), prevProducts = JSON.stringify(PDOCS);
   try {
     const r = await fetch('/api/content', { cache: 'no-store', headers: TOKEN ? { authorization: 'Bearer ' + TOKEN } : {} });
     const c = await r.json();
     if (c.site) S = mergeSite(c.site);
     if (c.products) PDOCS = c.products;
   } catch (e) { /* sin conexión: quedan los valores por defecto */ }
-  renderSite(); renderGrid(); renderCart();
-  if (location.hash === '#admin') { ADMIN.draft = null; renderAdmin(); }
-  else route();
+  renderSite();
+  renderCart();
+  if (first || JSON.stringify(PDOCS) !== prevProducts) renderGrid();
+  if (location.hash === '#admin') { if (first) { ADMIN.draft = null; renderAdmin(); } }
+  else if (first || wasC !== isClosed()) route();
   document.documentElement.classList.remove('booting');
 }
-loadContent();
+loadContent(true);
 let wasClosed = isClosed();
-let lastLoad = 0;
 setInterval(() => {
   const c = isClosed();
   const onAdmin = location.hash === '#admin';
   if (c !== wasClosed) {
     wasClosed = c;
     if (c) { renderSite(); if (!onAdmin) route(); }
-    else if (!onAdmin) { lastLoad = Date.now(); loadContent(); }
-  } else if (!c && S.storeOpen === false && !onAdmin && Date.now() - lastLoad > 3000) {
-    lastLoad = Date.now(); loadContent();
+    else if (!onAdmin) {
+      loadContent();
+      // Si el servidor todavía no marcó la reapertura, se vuelve a pedir una vez más
+      setTimeout(() => { if (!isClosed() && location.hash !== '#admin') loadContent(); }, 4000);
+    }
   }
   tickClosed();
 }, 1000);

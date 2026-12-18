@@ -232,15 +232,15 @@ function mailShell(origin, title, body, bgKey) {
   const url = `${origin}/assets/${bg.file}`;
   const C = BRAND.cream;
   // Mismo fondo y texto que la página. data-ogsb / data-ogsc son los atributos que respetan los clientes que invierten colores
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${title}</title></head>
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>:root{color-scheme:light dark}@media (prefers-color-scheme: dark){.mail-txt,.mail-txt *{color:${C} !important}.mail-bg{background-color:${bg.color} !important}}</style><title>${title}</title></head>
 <body bgcolor="${bg.color}" data-ogsb="${bg.color}" data-ogsc="${C}" style="margin:0;padding:0;background-color:${bg.color};color:${C};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${bg.color}" data-ogsb="${bg.color}" data-ogsc="${C}" background="${url}" style="background-color:${bg.color};background-image:url(${url});background-repeat:repeat;background-size:603px auto;padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${C};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="mail-bg" bgcolor="${bg.color}" data-ogsb="${bg.color}" data-ogsc="${C}" background="${url}" style="background-color:${bg.color};background-image:url(${url});background-repeat:repeat;background-size:603px auto;padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${C};">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td align="center" style="color:${BRAND.cream};padding-bottom:28px;"><img src="${origin}/assets/wordmark.png" alt="ïnna" width="220" style="display:block;border:0;"></td></tr>
 <tr><td style="color:${BRAND.cream};border-top:1px solid ${BRAND.line};padding-top:26px;font-size:14px;line-height:1.7;color:${BRAND.cream};">
 <h1 style="color:${BRAND.cream};font-weight:500;font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px;">${title}</h1>
-<font color="${BRAND.cream}">${body}</font>
+<font class="mail-txt" color="${BRAND.cream}" style="color:${BRAND.cream}">${body}</font>
 </td></tr>
 <tr><td align="center" style="color:${BRAND.cream};padding-top:34px;border-top:1px solid ${BRAND.line};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${BRAND.cream};">ïnna · Piezas únicas hechas a mano</td></tr>
 </table></td></tr></table></body></html>`;
