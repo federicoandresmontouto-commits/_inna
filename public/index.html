@@ -849,6 +849,9 @@ async function sendOrder(e) {
     try { localStorage.removeItem('inna-coupon'); } catch (err) {}
     renderCart();
     compraDone = true;
+    const wnum = String(S.whatsapp || '').replace(/\D/g, '');
+    const waText = `Hola! Te envío el comprobante de la transferencia del pedido ${d.id}.`;
+    const waLink = wnum ? 'https://wa.me/' + wnum + '?text=' + encodeURIComponent(waText) : '';
     $('#c-done').innerHTML = `
       <div class="sum">
         <div><span>Pedido</span><span>${esc(d.id)}</span></div>
@@ -859,7 +862,8 @@ async function sendOrder(e) {
       </div>
       <h3>Pagá por transferencia</h3>
       <div class="transfer-box">${transferHTML()}</div>
-      <p class="note">Guardá el número de pedido. Confirmamos tu compra cuando recibamos el pago.</p>`;
+      <p class="note" style="font-size:13px;color:var(--cream);line-height:1.8;margin-top:22px;">¡Gracias por tu compra! Tu pedido <b>${esc(d.id)}</b> no está confirmado hasta que realices la transferencia y envíes el comprobante por WhatsApp.</p>
+      ${waLink ? `<p style="margin-top:18px;"><a class="checkout" href="${waLink}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></p>` : ''}`;
     $('#buy-form').hidden = true;
     renderCompra();
     window.scrollTo(0, 0);

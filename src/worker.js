@@ -188,7 +188,7 @@ async function createOrder(request, env) {
   const list = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
   list.unshift(order);
   await env.INNA_KV.put('orders', JSON.stringify(list.slice(0, 500)));
-  await sendMail(env, buyer.email, 'Gracias por tu pedido ' + order.id, mailShell(new URL(request.url).origin, 'Gracias por tu pedido', pedidoBody(order, site)));
+  await sendMail(env, buyer.email, 'Gracias por tu pedido ' + order.id, mailShell(new URL(request.url).origin, 'Gracias por tu pedido', pedidoBody(order, site), site.bg));
   return json({ ok: true, id: order.id, subtotal, descuento, cupon, envioCosto, total: order.total, envioPendiente: order.envioPendiente });
 }
 
@@ -198,9 +198,16 @@ const BRAND = { bg: '#1c1915', cream: '#F3E8CF', muted: 'rgba(243,232,207,.74)',
 const money = n => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-AR');
 const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function mailShell(origin, title, body) {
-  return `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background:${BRAND.bg};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.bg};padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${BRAND.cream};">
+const MAIL_BG = {
+  original: { file: 'mail-textura.jpg', color: '#644e32' },
+  rosa: { file: 'mail-textura-rosa.jpg', color: '#9f6b61' }
+};
+
+function mailShell(origin, title, body, bgKey) {
+  const bg = MAIL_BG[bgKey] || MAIL_BG.original;
+  const url = `${origin}/assets/${bg.file}`;
+  return `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:0;background-color:${bg.color};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" background="${url}" style="background-color:${bg.color};background-image:url(${url});background-repeat:repeat;background-size:640px auto;padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${BRAND.cream};">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td align="center" style="padding-bottom:28px;"><img src="${origin}/assets/wordmark.png" alt="ïnna" width="220" style="display:block;border:0;"></td></tr>
@@ -233,7 +240,7 @@ const pedidoBody = (o, site) => `<p>Hola ${escH(o.buyer.nombre)}, recibimos tu p
 ${summaryHtml(o)}
 <p style="margin-top:22px;">Para confirmarlo, pagá por transferencia:</p>
 ${transferHtml(site.transfer || {})}
-<p style="color:${BRAND.muted};font-size:12px;">Confirmamos tu compra cuando recibamos el pago.</p>`;
+<p style="color:${BRAND.muted};font-size:12px;">Tu pedido no está confirmado hasta que realices la transferencia y envíes el comprobante por WhatsApp.</p>`;
 
 const pagoBody = o => `<p>Hola ${escH(o.buyer.nombre)}, recibimos tu pago del pedido <b>${escH(o.id)}</b>. Ya lo estamos preparando.</p>${summaryHtml(o)}`;
 
@@ -275,17 +282,18 @@ async function saveAdmin(key, request, env) {
     const prev = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
     const before = new Map(prev.map(o => [o.id, o.estado]));
     const origin = new URL(request.url).origin;
+    const bgKey = (((JSON.parse((await env.INNA_KV.get('content')) || 'null') || {}).site) || {}).bg;
     await env.INNA_KV.put(key, JSON.stringify(body.slice(0, 500)));
     for (const o of body) {
       const old = before.get(o.id);
       if (old === undefined || old === o.estado || !o.buyer || !o.buyer.email) continue;
       if (o.estado === 'pagado') {
-        await sendMail(env, o.buyer.email, 'Pago confirmado · ' + o.id, mailShell(origin, 'Pago confirmado', pagoBody(o)));
+        await sendMail(env, o.buyer.email, 'Pago confirmado · ' + o.id, mailShell(origin, 'Pago confirmado', pagoBody(o), bgKey));
       }
       if (o.estado === 'enviado') {
         const retiro = o.envio === 'retiro';
         await sendMail(env, o.buyer.email, (retiro ? 'Pedido entregado · ' : 'Pedido enviado · ') + o.id,
-          mailShell(origin, retiro ? 'Pedido entregado' : 'Pedido enviado', enviadoBody(o)));
+          mailShell(origin, retiro ? 'Pedido entregado' : 'Pedido enviado', enviadoBody(o), bgKey));
       }
     }
     return json({ ok: true });
