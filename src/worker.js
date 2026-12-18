@@ -182,6 +182,16 @@ async function createOrder(request, env) {
     cupon = codigo;
   }
   const envioCosto = envio === 'caba' ? (Number(site.envioCabaPrice) || 0) : 0;
+  // Fidelización: solo si la compra va con el mail de la cuenta y no usa cupón
+  let fidelidadMonto = 0, fidelidadPct = 0;
+  const cliente = await customerFrom(request, env);
+  if (cliente && !cupon && normEmail(buyer.email) === cliente) {
+    const st = await cuentaResumen(cliente, env, site, await readList(env, 'orders'), await readList(env, 'presencial'));
+    if (st.fid.activo && st.fid.disponibles > 0) {
+      fidelidadPct = st.fid.porcentaje;
+      fidelidadMonto = Math.round(subtotal * fidelidadPct / 100);
+    }
+  }
   const order = {
     id: 'IN' + Date.now().toString(36).toUpperCase() + crypto.randomUUID().slice(0, 4).toUpperCase(),
     fecha: new Date().toISOString(),
@@ -195,13 +205,15 @@ async function createOrder(request, env) {
     subtotal,
     descuento,
     cupon,
-    total: subtotal - descuento + envioCosto
+    fidelidadMonto,
+    fidelidadPct,
+    total: subtotal - descuento - fidelidadMonto + envioCosto
   };
   const list = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
   list.unshift(order);
   await env.INNA_KV.put('orders', JSON.stringify(list.slice(0, 500)));
   await sendMail(env, buyer.email, 'Gracias por tu pedido ' + order.id, mailShell(new URL(request.url).origin, 'Gracias por tu pedido', pedidoBody(order, site), site.bg));
-  return json({ ok: true, id: order.id, subtotal, descuento, cupon, envioCosto, total: order.total, envioPendiente: order.envioPendiente });
+  return json({ ok: true, id: order.id, subtotal, descuento, cupon, fidelidadMonto, fidelidadPct, envioCosto, total: order.total, envioPendiente: order.envioPendiente });
 }
 
 
@@ -211,7 +223,7 @@ const money = n => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-AR');
 const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const MAIL_BG = {
-  original: { file: 'mail-textura-hq.jpg', color: '#644e32' },
+  original: { file: 'mail-textura-hq.jpg', color: '#6c4e28' },
   rosa: { file: 'mail-textura-rosa.jpg', color: '#9f6b61' }
 };
 
@@ -238,8 +250,9 @@ function summaryHtml(o) {
   const items = o.items.map(i => `<tr><td style="color:${BRAND.cream};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('');
   const desc = o.descuento ? `<tr><td style="color:${BRAND.cream};padding:6px 0;">Cupón ${escH(o.cupon)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">− ${money(o.descuento)}</td></tr>` : '';
   const envio = o.envioPendiente ? 'a coordinar' : (o.envioCosto ? money(o.envioCosto) : 'gratis');
-  const total = o.envioPendiente ? money(o.subtotal - (o.descuento || 0)) + ' + envío' : money(o.total);
-  return `<table role="presentation" width="100%" style="font-size:13px;color:${BRAND.cream};">${items}${desc}
+  const fid = o.fidelidadMonto ? `<tr><td style="color:${BRAND.cream};padding:6px 0;">Fidelidad ${escH(o.fidelidadPct)}%</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">− ${money(o.fidelidadMonto)}</td></tr>` : '';
+  const total = o.envioPendiente ? money(o.subtotal - (o.descuento || 0) - (o.fidelidadMonto || 0)) + ' + envío' : money(o.total);
+  return `<table role="presentation" width="100%" style="font-size:13px;color:${BRAND.cream};">${items}${desc}${fid}
 <tr><td style="color:${BRAND.cream};padding:6px 0;">Envío · ${escH(o.envioLabel)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">${envio}</td></tr>
 <tr><td style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">Total</td><td align="right" style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">${total}</td></tr></table>`;
 }
@@ -317,12 +330,165 @@ async function saveAdmin(key, request, env) {
   return json({ ok: true });
 }
 
+/* ---------- Cuentas de clientas y fidelización ---------- */
+const custSecret = env => env.SESSION_SECRET + ':cliente';
+const normEmail = s => clean(s, 120).toLowerCase();
+const siteOf = async env => (JSON.parse((await env.INNA_KV.get('content')) || 'null') || {}).site || {};
+const readList = async (env, key) => JSON.parse((await env.INNA_KV.get(key)) || '[]');
+const sha = async text => b64u(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+
+async function hashPass(pass, saltB64) {
+  const salt = saltB64 ? fromB64u(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return { salt: b64u(salt), hash: b64u(bits) };
+}
+
+/* Token de clienta: firmado con otro secreto, así no sirve para el panel */
+async function customerFrom(request, env) {
+  const t = bearer(request);
+  if (!t || !env.SESSION_SECRET) return null;
+  try {
+    const payload = JSON.parse(dec.decode(fromB64u(t.split('.')[0])));
+    if (payload.role !== 'cliente' || !(await verify(t, custSecret(env)))) return null;
+    return payload.email;
+  } catch (e) { return null; }
+}
+const tokenCliente = (env, email) => sign({ exp: Date.now() + 30 * 24 * 3600 * 1000, role: 'cliente', email }, custSecret(env));
+
+function fidelidadState(site, compras, usos) {
+  const f = site.fidelidad || {};
+  const T = Math.max(1, Number(f.compras) || 5);
+  const pct = Math.min(95, Math.max(0, Number(f.porcentaje) || 0));
+  const ganadas = Math.floor(compras / (T + 1));
+  return {
+    activo: !!f.activo && pct > 0, umbral: T, porcentaje: pct,
+    disponibles: Math.max(0, ganadas - usos),
+    faltan: (T + 1) - (compras % (T + 1))
+  };
+}
+
+/* Compras de un mail: pedidos confirmados (no pendientes) y ventas presenciales con ese mail */
+async function cuentaResumen(email, env, site, orders, presencial) {
+  const mine = orders.filter(o => normEmail(o.buyer && o.buyer.email) === email);
+  const confirmadas = mine.filter(o => o.estado !== 'pendiente');
+  const ventas = presencial.filter(s => normEmail(s.cliente && s.cliente.email) === email);
+  const compras = confirmadas.length + ventas.length;
+  const gastado = confirmadas.reduce((a, o) => a + (o.total || 0), 0) + ventas.reduce((a, s) => a + (s.total || 0), 0);
+  const usos = mine.filter(o => o.fidelidadPct).length;
+  return { compras, gastado, fid: fidelidadState(site, compras, usos) };
+}
+
+async function codigoEnMail(env, email, origin, codigo) {
+  return sendMail(env, email, 'Tu código de verificación · ïnna', mailShell(origin, 'Código de verificación',
+    `<p>Tu código para crear la cuenta es:</p><p style="font-size:26px;letter-spacing:.3em;">${codigo}</p><p>Vence en 15 minutos. Si no lo pediste, ignorá este mail.</p>`,
+    (await siteOf(env)).bg));
+}
+
+async function cuentaCodigo(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const email = normEmail(b.email);
+  if (!emailOk(email)) return json({ error: 'Poné un mail válido' }, 400);
+  if (await env.INNA_KV.get('cust:' + email)) return json({ error: 'Ya existe una cuenta con ese mail. Ingresá con tu contraseña.' }, 409);
+  const codigo = String(100000 + Math.floor(Math.random() * 900000));
+  await env.INNA_KV.put('vc:' + email, JSON.stringify({ hash: await sha(email + ':' + codigo), intentos: 0 }), { expirationTtl: 900 });
+  await codigoEnMail(env, email, new URL(request.url).origin, codigo);
+  return json({ ok: true });
+}
+
+async function cuentaRegistro(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const email = normEmail(b.email), codigo = clean(b.codigo, 10), pass = typeof b.password === 'string' ? b.password : '';
+  if (!emailOk(email)) return json({ error: 'Mail inválido' }, 400);
+  const vc = JSON.parse((await env.INNA_KV.get('vc:' + email)) || 'null');
+  if (!vc) return json({ error: 'El código venció. Pedí uno nuevo.' }, 400);
+  if (vc.intentos >= 5) return json({ error: 'Demasiados intentos. Pedí un código nuevo.' }, 429);
+  if ((await sha(email + ':' + codigo)) !== vc.hash) {
+    vc.intentos++;
+    await env.INNA_KV.put('vc:' + email, JSON.stringify(vc), { expirationTtl: 900 });
+    return json({ error: 'El código no es correcto' }, 400);
+  }
+  if (pass.length < 6) return json({ error: 'La contraseña tiene que tener al menos 6 caracteres' }, 400);
+  if (await env.INNA_KV.get('cust:' + email)) return json({ error: 'Ya existe una cuenta con ese mail' }, 409);
+  const h = await hashPass(pass);
+  await env.INNA_KV.put('cust:' + email, JSON.stringify({ email, nombre: clean(b.nombre, 80), salt: h.salt, hash: h.hash, creada: new Date().toISOString() }));
+  await env.INNA_KV.delete('vc:' + email);
+  return json({ token: await tokenCliente(env, email) });
+}
+
+async function cuentaLogin(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const email = normEmail(b.email);
+  const acc = JSON.parse((await env.INNA_KV.get('cust:' + email)) || 'null');
+  if (!acc || typeof b.password !== 'string' || (await hashPass(b.password, acc.salt)).hash !== acc.hash) {
+    return json({ error: 'Mail o contraseña incorrectos' }, 401);
+  }
+  return json({ token: await tokenCliente(env, email) });
+}
+
+async function cuentaDatos(email, env) {
+  const acc = JSON.parse((await env.INNA_KV.get('cust:' + email)) || 'null');
+  if (!acc) return null;
+  const [site, orders, presencial] = await Promise.all([siteOf(env), readList(env, 'orders'), readList(env, 'presencial')]);
+  const r = await cuentaResumen(email, env, site, orders, presencial);
+  return { email, nombre: acc.nombre || '', creada: acc.creada, compras: r.compras, gastado: r.gastado, fidelidad: r.fid };
+}
+
+async function cuentaGet(request, env) {
+  const email = await customerFrom(request, env);
+  if (!email) return json({ error: 'No autorizado' }, 401);
+  const d = await cuentaDatos(email, env);
+  return d ? json(d) : json({ error: 'No autorizado' }, 401);
+}
+
+async function clientesList(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const keys = await env.INNA_KV.list({ prefix: 'cust:' });
+  const [site, orders, presencial] = await Promise.all([siteOf(env), readList(env, 'orders'), readList(env, 'presencial')]);
+  const out = [];
+  for (const k of keys.keys) {
+    const acc = JSON.parse((await env.INNA_KV.get(k.name)) || 'null');
+    if (!acc) continue;
+    const r = await cuentaResumen(acc.email, env, site, orders, presencial);
+    out.push({ email: acc.email, nombre: acc.nombre || '', creada: acc.creada, compras: r.compras, gastado: r.gastado, disponibles: r.fid.disponibles, porcentaje: r.fid.porcentaje });
+  }
+  out.sort((a, b) => String(b.creada).localeCompare(String(a.creada)));
+  return json(out);
+}
+
+/* Ticket de venta presencial: se imprime desde el panel o se manda al mail de la clienta */
+const ticketBody = s => `<p>${s.evento ? 'Gracias por tu compra en ' + escH(s.evento) + '.' : 'Gracias por tu compra.'}</p>
+<p><b>Ticket ${escH(s.id)}</b> · ${escH(new Date(s.fecha).toLocaleDateString('es-AR'))}</p>
+<table role="presentation" width="100%" style="font-size:13px;color:${BRAND.cream};">
+${(s.items || []).map(i => `<tr><td style="color:${BRAND.cream};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${BRAND.cream};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('')}
+<tr><td style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">Total</td><td align="right" style="color:${BRAND.cream};padding:12px 0 0;border-top:1px solid ${BRAND.line};font-weight:700;">${money(s.total)}</td></tr></table>
+<p>Pago: ${escH(s.metodo)}.</p>`;
+
+async function presencialMail(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const b = await request.json().catch(() => ({}));
+  const sale = (await readList(env, 'presencial')).find(s => s.id === b.id);
+  if (!sale) return json({ error: 'No encontramos ese ticket' }, 404);
+  const to = normEmail(sale.cliente && sale.cliente.email);
+  if (!emailOk(to)) return json({ error: 'Ese ticket no tiene mail' }, 400);
+  await sendMail(env, to, 'Tu ticket · ïnna ' + sale.id, mailShell(new URL(request.url).origin, 'Tu ticket', ticketBody(sale), (await siteOf(env)).bg));
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     const m = request.method;
     if (pathname === '/api/login' && m === 'POST') return login(request, env);
     if (pathname === '/api/content' && m === 'GET') return getContent(request, env);
+    if (pathname === '/api/cuenta/codigo' && m === 'POST') return cuentaCodigo(request, env);
+    if (pathname === '/api/cuenta/registro' && m === 'POST') return cuentaRegistro(request, env);
+    if (pathname === '/api/cuenta/login' && m === 'POST') return cuentaLogin(request, env);
+    if (pathname === '/api/cuenta' && m === 'GET') return cuentaGet(request, env);
+    if (pathname === '/api/clientes' && m === 'GET') return clientesList(request, env);
+    if (pathname === '/api/presencial' && m === 'GET') return listAdmin('presencial', request, env);
+    if (pathname === '/api/presencial' && m === 'PUT') return saveAdmin('presencial', request, env);
+    if (pathname === '/api/presencial/mail' && m === 'POST') return presencialMail(request, env);
     if (pathname === '/api/content' && m === 'PUT') return putContent(request, env);
     if (pathname === '/api/upload' && m === 'POST') return upload(request, env);
     if (pathname === '/api/contact' && m === 'POST') return contact(request, env);

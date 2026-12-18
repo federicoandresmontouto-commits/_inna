@@ -25,7 +25,7 @@ html{scroll-behavior:smooth}
 body{
   font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   color:var(--cream);min-height:100vh;
-  background:var(--tex) 0 0/1206px auto repeat;
+  background:var(--tex) center/cover fixed no-repeat;
   background-color:#4a3d2c;-webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
 a{color:inherit}
@@ -260,6 +260,37 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 @media(max-width:620px){.grid2,.grid3{grid-template-columns:1fr}.img-field{grid-template-columns:1fr}.bgopts{grid-template-columns:1fr}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+.cuenta-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:900px;margin:0 auto;text-align:left}
+@media (max-width:760px){.cuenta-grid{grid-template-columns:1fr}}
+.cuenta-grid .box{border:1px solid var(--line);padding:22px}
+.cuenta-grid label{display:block;margin-top:12px}
+.cuenta-grid input{width:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+.stat{border:1px solid var(--line);padding:14px}
+.stat span{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stat b{font-size:20px;font-weight:500}
+.tablewrap{overflow-x:auto;margin-top:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px;margin-top:12px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-size:10px;text-align:center}
+.bar i{display:block;background:var(--cream);opacity:.75;min-height:2px;width:100%}
+.bar span{margin-top:6px;color:var(--muted)}
+.pvrow{display:grid;grid-template-columns:1fr 70px 110px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.pvrow input{width:100%}
+.pvsale{border-bottom:1px solid var(--line);padding:10px 0;font-size:12px}
+.pvsale .pbtns{margin:8px 0 0}
+#ticket-print{display:none}
+@media print{
+  body > *:not(#ticket-print){display:none !important}
+  #ticket-print{display:block !important;position:absolute;left:0;top:0;width:72mm;padding:4mm;background:#fff;color:#000;font-family:monospace;font-size:12px}
+  .tk-h{font-size:18px;text-align:center;margin-bottom:6px}
+  .tk-r{display:flex;justify-content:space-between;gap:8px}
+  .tk-t{font-weight:700}
+  .tk-f{text-align:center;margin-top:8px}
+  hr{border:0;border-top:1px dashed #000}
+}
 </style>
 </head>
 <body>
@@ -275,6 +306,7 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
     <a href="#productos">Productos</a>
     <a href="#contacto">Contacto</a>
     <a href="#about">About Us</a>
+    <a href="#cuenta">Mi cuenta</a>
     <button type="button" id="menuCart">Carrito</button>
   </div>
 </nav>
@@ -345,6 +377,14 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
       <a data-soc="wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" hidden><img src="assets/wa-logo.png" alt=""></a>
     </div>
   </div>
+</section>
+
+<section class="view" id="view-cuenta" hidden>
+  <div class="coll-head">
+    <h2>Mi cuenta</h2>
+    <p class="intro">Creá tu cuenta con el mail que usás para comprar: vas a ver tus compras y tus descuentos.</p>
+  </div>
+  <div id="cuenta-box"></div>
 </section>
 
 <section class="hero" id="view-cerrada" hidden>
@@ -456,6 +496,7 @@ const DEFAULTS = {
     transfer: { titular: '', cuit: '', banco: '', cbu: '', alias: '', instrucciones: 'Hacé la transferencia por el total indicado y confirmá el pedido. Confirmamos tu compra cuando recibamos el pago.' },
     cupones: [],
     categorias: [],
+    fidelidad: { activo: false, compras: 5, porcentaje: 10 },
     storeOpen: true,
     closedMsg: 'Estamos de vacaciones. Volvemos pronto.',
     footerText: '© 2026 _inna · Todos los derechos reservados',
@@ -481,15 +522,17 @@ const DEFAULTS = {
 /* Admin: two groups, each with its own tabs */
 const ADMIN_SECS = [
   { k: 'tienda', label: 'Tienda' }, { k: 'productos', label: 'Productos' }, { k: 'pedidos', label: 'Compras' },
+  { k: 'clientes', label: 'Clientes' }, { k: 'estadisticas', label: 'Estadísticas' }, { k: 'presencial', label:'Presencial' },
   { k: 'mensajes', label: 'Mensajes' }, { k: 'apagar', label: 'Apagar tienda' }
 ];
-const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','transferencia','about','contacto','generales'];
+const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','fidelidad','transferencia','about','contacto','generales'];
 const ADMIN_TABS = {
   inicio:        { label: 'Inicio', fields: [['heroLead','Texto debajo del logo',true],['ctaText','Botón "ver la colección"'],['productsTitle','Título de la colección'],['productsSub','Subtítulo de la colección'],['productsIntro','Frase de la marca en la colección',true]], images: [['wordmark','Logo ïnna'],['mono','Moño']] },
   anuncio:       { label: 'Anuncio', announce: true },
   productos:     { label: 'Productos' },
   carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
   cupones: { label: 'Cupones', coupons: true },
+  fidelidad: { label: 'Fidelidad', fidelidad: true },
   apagar: { label: 'Apagar tienda', closed: true },
   transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
   about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
@@ -517,8 +560,10 @@ const isClosed = () => S.storeOpen === false && !(S.reopenAt && Date.parse(S.reo
 let S = clone(DEFAULTS.site);
 let PDOCS = [];
 let TOKEN = null;
+let CLI_TOKEN = null;
+try { CLI_TOKEN = localStorage.getItem('inna-cliente'); } catch (e) {}
 try { TOKEN = sessionStorage.getItem('inna-token'); } catch (e) {}
-const ADMIN = { sec: 'tienda', tab: 'inicio', draft: null, confirmId: null, msgs: null, orders: null, sel: null };
+const ADMIN = { sec: 'tienda', tab: 'inicio', draft: null, confirmId: null, msgs: null, orders: null, sel: null, clientes: null, presencial: null, pv: null };
 let compraDone = false;
 let catFilter = '';
 
@@ -790,6 +835,7 @@ function show(view) {
   $('#view-compra').hidden = view !== 'compra';
   $('#view-admin').hidden = view !== 'admin';
   $('#view-cerrada').hidden = view !== 'cerrada';
+  $('#view-cuenta').hidden = view !== 'cuenta';
   const isAdmin = view === 'admin';
   document.title = isAdmin ? 'Ïnna · Administrador' : 'Ïnna';
   document.body.classList.toggle('is-admin', isAdmin);
@@ -816,6 +862,7 @@ function route() {
     return;
   }
   if (h === '#contacto') { show('contacto'); window.scrollTo(0, 0); return; }
+  if (h === '#cuenta') { show('cuenta'); renderCuenta(); window.scrollTo(0, 0); return; }
   if (h === '#compra') { show('compra'); renderCompra(); window.scrollTo(0, 0); return; }
   if (h === '#admin') {
     show('admin');
@@ -956,8 +1003,9 @@ async function sendOrder(e) {
       <div class="sum" style="margin-top:26px;">
         <div><span>Subtotal</span><span>${money(d.subtotal)}</span></div>
         ${d.descuento ? `<div><span>Cupón ${esc(d.cupon)}</span><span>− ${money(d.descuento)}</span></div>` : ''}
+        ${d.fidelidadMonto ? `<div><span>Fidelidad ${d.fidelidadPct}%</span><span>− ${money(d.fidelidadMonto)}</span></div>` : ''}
         <div><span>Envío</span><span>${d.envioPendiente ? 'a coordinar' : (d.envioCosto ? money(d.envioCosto) : 'gratis')}</span></div>
-        <div class="big"><span>Total</span><span>${d.envioPendiente ? money(d.subtotal - (d.descuento || 0)) + ' + envío' : money(d.total)}</span></div>
+        <div class="big"><span>Total</span><span>${d.envioPendiente ? money(d.subtotal - (d.descuento || 0) - (d.fidelidadMonto || 0)) + ' + envío' : money(d.total)}</span></div>
       </div>
       <h3>Pagá por transferencia</h3>
       <div class="transfer-box">${transferHTML()}</div>`;
@@ -1166,9 +1214,9 @@ function ordersHTML() {
       <div class="kv">${dir}${b.notas ? ` · Nota: ${esc(b.notas)}` : ''}</div>
       <div class="kv">${esc(o.envioLabel)}</div>
       <div class="kv">${o.items.map(i => `${i.qty} × ${esc(i.name)} (${fmt(i.unit * i.qty)})`).join('<br>')}</div>
-      <div class="kv">Subtotal: <b>${money(o.subtotal)}</b>${o.descuento ? ` · Cupón ${esc(o.cupon)}: <b>− ${money(o.descuento)}</b>` : ''}</div>
+      <div class="kv">Subtotal: <b>${money(o.subtotal)}</b>${o.descuento ? ` · Cupón ${esc(o.cupon)}: <b>− ${money(o.descuento)}</b>` : ''}${o.fidelidadMonto ? ` · Fidelidad ${o.fidelidadPct}%: <b>− ${money(o.fidelidadMonto)}</b>` : ''}</div>
       ${ship}
-      <div class="kv">Total: <b>${o.envioPendiente ? money(o.subtotal - (o.descuento || 0)) + ' + envío' : money(o.total)}</b></div>
+      <div class="kv">Total: <b>${o.envioPendiente ? money(o.subtotal - (o.descuento || 0) - (o.fidelidadMonto || 0)) + ' + envío' : money(o.total)}</b></div>
       <div class="pbtns">
         ${o.estado === 'pendiente' ? `<button class="btn solid" data-oact="pagar" data-oid="${esc(o.id)}" type="button">Confirmar pago</button>` : ''}
         ${o.estado === 'pagado' ? `<button class="btn" data-oact="enviar" data-oid="${esc(o.id)}" type="button">${o.envio === 'retiro' ? 'Marcar entregado' : 'Marcar enviado'}</button>` : ''}
@@ -1193,23 +1241,25 @@ function messagesHTML() {
     </div>`).join('');
 }
 
+const KIND = { orders: ['/api/orders', 'orders'], messages: ['/api/messages', 'msgs'], presencial: ['/api/presencial', 'presencial'] };
 async function loadList(kind) {
+  const [url, key] = KIND[kind];
   try {
-    const r = await authFetch(kind === 'orders' ? '/api/orders' : '/api/messages');
+    const r = await authFetch(url);
     if (!r.ok) throw new Error('No se pudo cargar la lista');
-    ADMIN[kind === 'orders' ? 'orders' : 'msgs'] = await r.json();
+    ADMIN[key] = await r.json();
   } catch (e) {
-    ADMIN[kind === 'orders' ? 'orders' : 'msgs'] = [];
+    ADMIN[key] = [];
     amsg(e.message);
   }
   renderAdmin();
 }
-
 async function saveList(kind, list) {
+  const [url, key] = KIND[kind];
   try {
-    const r = await authFetch(kind === 'orders' ? '/api/orders' : '/api/messages', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) });
+    const r = await authFetch(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) });
     if (!r.ok) throw new Error('No se pudo actualizar');
-    ADMIN[kind === 'orders' ? 'orders' : 'msgs'] = list;
+    ADMIN[key] = list;
     renderAdmin();
   } catch (e) { alert(e.message); }
 }
@@ -1257,8 +1307,18 @@ function renderTab() {
   if (ADMIN.sec === 'mensajes') { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
   if (ADMIN.sec === 'productos') { b.innerHTML = productsHTML(); return; }
   if (ADMIN.sec === 'apagar') { b.innerHTML = closedHTML(); return; }
+  if (ADMIN.sec === 'clientes') { b.innerHTML = clientesHTML(); if (ADMIN.clientes === null) loadClientes(); return; }
+  if (ADMIN.sec === 'estadisticas') {
+    b.innerHTML = estadisticasHTML();
+    if (ADMIN.orders === null) loadList('orders');
+    if (ADMIN.presencial === null) loadList('presencial');
+    if (ADMIN.clientes === null) loadClientes();
+    return;
+  }
+  if (ADMIN.sec === 'presencial') { b.innerHTML = presencialHTML(); if (ADMIN.presencial === null) loadList('presencial'); return; }
   const t = ADMIN_TABS[ADMIN.tab];
   if (t.coupons) { b.innerHTML = couponsHTML(); return; }
+  if (t.fidelidad) { b.innerHTML = fidelidadHTML(); return; }
   let html = '';
   if (t.announce) html += announceField();
   if (t.bg) html += bgField();
@@ -1277,6 +1337,165 @@ async function uploadFile(file) {
     if (!r.ok) throw new Error(d.error || 'No se pudo subir el archivo');
     return d.url;
   } catch (e) { amsg(e.message); return null; }
+}
+
+
+/* ---------- Clientes (cuentas) ---------- */
+const stat = (l, v) => `<div class="stat"><span>${l}</span><b>${v}</b></div>`;
+const fechaC = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-AR'); };
+async function loadClientes() {
+  try {
+    const r = await authFetch('/api/clientes');
+    if (!r.ok) throw new Error('No se pudieron cargar los clientes');
+    ADMIN.clientes = await r.json();
+  } catch (e) { ADMIN.clientes = []; amsg(e.message); }
+  renderAdmin();
+}
+function clientesHTML() {
+  const C = ADMIN.clientes;
+  if (!C) return '<p class="lead">Cargando clientes…</p>';
+  const conCompras = C.filter(c => c.compras > 0).length;
+  const conDesc = C.filter(c => c.disponibles > 0).length;
+  const total = C.reduce((a, c) => a + (c.gastado || 0), 0);
+  return `<div class="stats">${stat('Cuentas creadas', C.length)}${stat('Con alguna compra', conCompras)}${stat('Con descuento listo', conDesc)}${stat('Comprado por cuentas', money(total))}</div>
+    ${C.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Mail</th><th>Nombre</th><th>Alta</th><th>Compras</th><th>Total</th><th>Descuento</th></tr></thead><tbody>
+    ${C.map(c => `<tr><td>${esc(c.email)}</td><td>${esc(c.nombre || '—')}</td><td>${fechaC(c.creada)}</td><td>${c.compras}</td><td>${money(c.gastado)}</td><td>${c.disponibles > 0 ? c.porcentaje + '% listo' : '—'}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="lead">Todavía no se creó ninguna cuenta.</p>'}`;
+}
+
+/* ---------- Estadísticas ---------- */
+function estadisticasHTML() {
+  const O = ADMIN.orders, P = ADMIN.presencial;
+  if (!O || !P) return '<p class="lead">Cargando estadísticas…</p>';
+  const ahora = new Date();
+  const delMes = f => { const d = new Date(f); return d.getFullYear() === ahora.getFullYear() && d.getMonth() === ahora.getMonth(); };
+  const pagados = O.filter(o => o.estado !== 'pendiente');
+  const suma = arr => arr.reduce((a, x) => a + (x.total || 0), 0);
+  const ingMes = suma(pagados.filter(o => delMes(o.fecha))) + suma(P.filter(s => delMes(s.fecha)));
+  const ventasMes = pagados.filter(o => delMes(o.fecha)).length + P.filter(s => delMes(s.fecha)).length;
+  const ingTot = suma(pagados) + suma(P);
+  const ventasTot = pagados.length + P.length;
+  const ticket = ventasTot ? ingTot / ventasTot : 0;
+  const ticketMes = ventasMes ? ingMes / ventasMes : 0;
+  const ticketOn = pagados.length ? suma(pagados) / pagados.length : 0;
+  const ticketPr = P.length ? suma(P) / P.length : 0;
+  const pendientes = O.filter(o => o.estado === 'pendiente').length;
+  const porEnviar = O.filter(o => o.estado === 'pagado').length;
+  const cupones = O.filter(o => o.cupon).length;
+  const descCupones = O.reduce((a, o) => a + (o.descuento || 0), 0);
+  const descFid = O.reduce((a, o) => a + (o.fidelidadMonto || 0), 0);
+  const envios = { retiro: 0, caba: 0, coordinar: 0 };
+  pagados.forEach(o => { if (envios[o.envio] !== undefined) envios[o.envio]++; });
+  const meses = [...Array(6)].map((_, i) => ({ d: new Date(ahora.getFullYear(), ahora.getMonth() - (5 - i), 1), val: 0 }));
+  const sumarMes = (f, v) => { const m = meses.find(x => x.d.getMonth() === f.getMonth() && x.d.getFullYear() === f.getFullYear()); if (m) m.val += v; };
+  pagados.forEach(o => sumarMes(new Date(o.fecha), o.total || 0));
+  P.forEach(s => sumarMes(new Date(s.fecha), s.total || 0));
+  const maxV = Math.max(1, ...meses.map(m => m.val));
+  const prod = {};
+  [...pagados, ...P].forEach(x => (x.items || []).forEach(i => { prod[i.name] = (prod[i.name] || 0) + (i.qty || 0); }));
+  const top = Object.entries(prod).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const C = ADMIN.clientes || [];
+  const recurrentes = C.filter(c => c.compras > 1).length;
+  const metodos = {};
+  P.forEach(s => { metodos[s.metodo] = (metodos[s.metodo] || 0) + (s.total || 0); });
+  return `
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:10px">Este mes</h3>
+    <div class="stats">${stat('Ingresos del mes', money(ingMes))}${stat('Ventas del mes', ventasMes)}${stat('Ticket promedio del mes', money(ticketMes))}${stat('Pedidos por pagar', pendientes)}${stat('Pagados sin enviar', porEnviar)}</div>
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Histórico</h3>
+    <div class="stats">${stat('Ingresos totales', money(ingTot))}${stat('Ventas totales', ventasTot)}${stat('Ticket promedio', money(ticket))}${stat('Ticket online', money(ticketOn))}${stat('Ticket presencial', money(ticketPr))}</div>
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Clientes</h3>
+    <div class="stats">${stat('Cuentas creadas', C.length)}${stat('Clientes que volvieron', recurrentes)}${stat('Descuento de fidelidad dado', money(descFid))}${stat('Pedidos con cupón', cupones)}${stat('Descuento por cupones', money(descCupones))}</div>
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Ingresos últimos 6 meses</h3>
+    <div class="bars">${meses.map(m => `<div class="bar"><i style="height:${Math.round(m.val / maxV * 100)}%"></i><span>${m.d.toLocaleDateString('es-AR', { month: 'short' })}<br>${money(m.val)}</span></div>`).join('')}</div>
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Más vendidas (unidades)</h3>
+    <div class="tablewrap"><table class="tbl"><tbody>${top.map(([n, q]) => `<tr><td>${esc(n)}</td><td style="text-align:right">${q}</td></tr>`).join('') || '<tr><td>Todavía no hay ventas.</td></tr>'}</tbody></table></div>
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Envíos (pedidos pagados)</h3>
+    <div class="stats">${stat('Retiro en CABA', envios.retiro)}${stat('Envío a CABA', envios.caba)}${stat('Envío a coordinar', envios.coordinar)}</div>
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Ventas presenciales por medio de pago</h3>
+    <div class="tablewrap"><table class="tbl"><tbody>${Object.entries(metodos).map(([k, v]) => `<tr><td>${esc(k)}</td><td style="text-align:right">${money(v)}</td></tr>`).join('') || '<tr><td>Todavía no hay ventas presenciales.</td></tr>'}</tbody></table></div>`;
+}
+
+/* ---------- Venta presencial (ferias) ---------- */
+const defaultUnit = id => { const p = ADMIN.draft.products.find(x => x.id === id); return p ? Math.round((Number(p.price) || 0) * (1 - (Number(p.discount) || 0) / 100)) : 0; };
+function pvTotal() {
+  const pv = ADMIN.pv;
+  return Object.entries(pv.lineas).reduce((a, [id, l]) => a + (l.qty > 0 ? l.qty * l.unit : 0), 0);
+}
+function presencialHTML() {
+  const pv = ADMIN.pv || (ADMIN.pv = { evento: '', metodo: 'efectivo', nombre: '', email: '', nota: '', lineas: {} });
+  const P = ADMIN.draft.products;
+  const rows = P.map(p => {
+    const l = pv.lineas[p.id] || { qty: 0, unit: defaultUnit(p.id) };
+    return `<div class="pvrow"><span>${esc(p.name)}</span>
+      <input type="number" min="0" data-pv="qty" data-pid="${esc(p.id)}" value="${l.qty}" aria-label="Cantidad">
+      <input type="number" min="0" data-pv="unit" data-pid="${esc(p.id)}" value="${l.unit}" aria-label="Precio unitario"></div>`;
+  }).join('');
+  const sales = (ADMIN.presencial || []).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  return `<div class="box"><p class="kv">Cargá las piezas vendidas. El precio sale de cada pieza y lo podés cambiar para esta venta.</p>
+    <label>Feria o evento</label><input data-pvf="evento" value="${esc(pv.evento)}" placeholder="Ej: Feria de diseño, octubre">
+    <div class="pvrow" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)"><span>Pieza</span><span>Cant.</span><span>Precio</span></div>
+    ${rows || '<p class="kv">No hay piezas cargadas.</p>'}
+    <p style="margin-top:14px">Total: <b id="pv-total">${money(pvTotal())}</b></p>
+    <label>Medio de pago</label>
+    <select data-pvf="metodo">${['efectivo', 'transferencia', 'tarjeta', 'otro'].map(m => `<option value="${m}" ${pv.metodo === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+    <label>Nombre de la clienta (opcional)</label><input data-pvf="nombre" value="${esc(pv.nombre)}">
+    <label>Mail de la clienta (opcional, para mandarle el ticket)</label><input data-pvf="email" type="email" value="${esc(pv.email)}">
+    <label>Nota (opcional)</label><input data-pvf="nota" value="${esc(pv.nota)}">
+    <div class="pbtns"><button class="btn solid" data-pvact="registrar" type="button">Registrar venta</button><button class="btn" data-pvact="limpiar" type="button">Limpiar</button></div>
+  </div>
+  <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:26px">Ventas cargadas</h3>
+  ${sales.length ? sales.slice(0, 60).map(s => `<div class="pvsale"><b>${esc(s.id)}</b> · ${fechaC(s.fecha)} · ${money(s.total)} · ${esc(s.metodo)}${s.evento ? ' · ' + esc(s.evento) : ''}${s.cliente && s.cliente.email ? ' · ' + esc(s.cliente.email) : ''}
+    <div class="pbtns"><button class="btn" data-pvact="imprimir" data-id="${esc(s.id)}" type="button">Imprimir ticket</button>${s.cliente && s.cliente.email ? `<button class="btn" data-pvact="mail" data-id="${esc(s.id)}" type="button">Enviar al mail</button>` : ''}</div></div>`).join('') : '<p class="kv">Todavía no hay ventas cargadas.</p>'}`;
+}
+function ticketHTML(s) {
+  return `<div class="tk"><div class="tk-h">ïnna</div>${s.evento ? `<div style="text-align:center">${esc(s.evento)}</div>` : ''}
+    <div>Ticket ${esc(s.id)} · ${fechaC(s.fecha)}</div><hr>
+    ${(s.items || []).map(i => `<div class="tk-r"><span>${i.qty} × ${esc(i.name)}</span><span>${money(i.unit * i.qty)}</span></div>`).join('')}
+    <hr><div class="tk-r tk-t"><span>Total</span><span>${money(s.total)}</span></div>
+    <div>Pago: ${esc(s.metodo)}</div>${s.cliente && s.cliente.nombre ? `<div>Cliente: ${esc(s.cliente.nombre)}</div>` : ''}
+    <div class="tk-f">Gracias por tu compra</div></div>`;
+}
+function imprimirTicket(s) {
+  $('#ticket-print').innerHTML = ticketHTML(s);
+  window.print();
+}
+async function registrarVenta() {
+  const pv = ADMIN.pv;
+  const items = Object.entries(pv.lineas).filter(([, l]) => l.qty > 0).map(([id, l]) => {
+    const p = ADMIN.draft.products.find(x => x.id === id);
+    return { id, name: p ? p.name : 'Pieza', qty: Math.max(1, Math.round(l.qty)), unit: Math.max(0, Math.round(l.unit)) };
+  });
+  if (!items.length) { alert('Cargá al menos una pieza'); return; }
+  const email = String(pv.email || '').trim().toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Revisá el mail de la clienta'); return; }
+  const sale = {
+    id: 'P' + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), evento: pv.evento.trim(), items,
+    total: items.reduce((a, i) => a + i.qty * i.unit, 0), metodo: pv.metodo,
+    cliente: { nombre: pv.nombre.trim(), email }, nota: pv.nota.trim()
+  };
+  await saveList('presencial', [sale, ...(ADMIN.presencial || [])]);
+  ADMIN.pv = { ...pv, lineas: {}, nombre: '', email: '', nota: '' };
+  renderAdmin();
+  imprimirTicket(sale);
+}
+async function mailTicket(id) {
+  try {
+    const r = await authFetch('/api/presencial/mail', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
+    alert('Ticket enviado');
+  } catch (e) { alert(e.message); }
+}
+
+/* ---------- Fidelización (configuración) ---------- */
+function fidelidadHTML() {
+  const f = ADMIN.draft.site.fidelidad || (ADMIN.draft.site.fidelidad = { activo: false, compras: 5, porcentaje: 10 });
+  return `<div class="box"><div class="toggle"><label><input type="checkbox" data-fid="activo" ${f.activo ? 'checked' : ''}> Programa de fidelización activo</label></div>
+    <p class="kv">Las clientas con cuenta que compran más de ${f.compras} veces con el mismo mail reciben este descuento en su próxima compra. Se usa una vez y después se vuelve a ganar con ${f.compras + 1} compras más.</p></div>
+    <label for="f-fidc">Compras necesarias para el descuento (más de…)</label>
+    <input id="f-fidc" type="number" min="1" data-fidn="compras" value="${f.compras}">
+    <label for="f-fidp">Descuento para la próxima compra (%)</label>
+    <input id="f-fidp" type="number" min="0" max="95" data-fidn="porcentaje" value="${f.porcentaje}">`;
 }
 
 const adminRoot = $('#adm-root');
@@ -1304,6 +1523,16 @@ adminRoot.addEventListener('click', e => {
       if (ADMIN.confirmId === id) { ADMIN.confirmId = null; saveList('orders', ADMIN.orders.filter(o => o.id !== id)); }
       else { ADMIN.confirmId = id; renderTab(); }
     }
+    return;
+  }
+  const pvb = e.target.closest('[data-pvact]');
+  if (pvb) {
+    const a = pvb.dataset.pvact;
+    if (a === 'registrar') return registrarVenta();
+    if (a === 'limpiar') { ADMIN.pv.lineas = {}; renderTab(); return; }
+    const s = (ADMIN.presencial || []).find(x => x.id === pvb.dataset.id);
+    if (a === 'imprimir' && s) return imprimirTicket(s);
+    if (a === 'mail') return mailTicket(pvb.dataset.id);
     return;
   }
   const b = e.target.closest('[data-act]');
@@ -1352,6 +1581,15 @@ adminRoot.addEventListener('input', e => {
   if (!ADMIN.draft) return;
   if (t.dataset.cupi !== undefined) { setCup(t); return; }
   if (t.dataset.ci !== undefined) { ADMIN.draft.site.categorias[Number(t.dataset.ci)].name = t.value; return; }
+  if (t.dataset.pv && ADMIN.pv) {
+    const id = t.dataset.pid;
+    const l = ADMIN.pv.lineas[id] || (ADMIN.pv.lineas[id] = { qty: 0, unit: defaultUnit(id) });
+    if (t.dataset.pv === 'qty') l.qty = Number(t.value) || 0; else l.unit = Number(t.value) || 0;
+    const tot = $('#pv-total'); if (tot) tot.textContent = money(pvTotal());
+    return;
+  }
+  if (t.dataset.pvf && ADMIN.pv) { ADMIN.pv[t.dataset.pvf] = t.value; return; }
+  if (t.dataset.fidn) { ADMIN.draft.site.fidelidad[t.dataset.fidn] = Number(t.value) || 0; return; }
   if (t.dataset.site) setPath(ADMIN.draft.site, t.dataset.site, t.value);
   if (t.dataset.snum) ADMIN.draft.site[t.dataset.snum] = Number(t.value) || 0;
   if (t.dataset.imgurl) ADMIN.draft.site.images[t.dataset.imgurl] = t.value;
@@ -1367,13 +1605,14 @@ adminRoot.addEventListener('change', async e => {
   if (t.dataset.ocost !== undefined && ADMIN.orders) {
     const id = t.dataset.ocost, costo = Number(t.value) || 0;
     saveList('orders', ADMIN.orders.map(o => o.id === id
-      ? { ...o, envioCosto: costo, envioPendiente: false, total: o.subtotal - (o.descuento || 0) + costo } : o));
+      ? { ...o, envioCosto: costo, envioPendiente: false, total: o.subtotal - (o.descuento || 0) - (o.fidelidadMonto || 0) + costo } : o));
     return;
   }
   if (!ADMIN.draft) return;
   if (t.dataset.cupi !== undefined) { setCup(t); return; }
   if (t.dataset.pi !== undefined && t.dataset.f === 'category') { ADMIN.draft.products[Number(t.dataset.pi)].category = t.value; return; }
   if (t.type === 'checkbox' && t.dataset.sbool) { ADMIN.draft.site[t.dataset.sbool] = t.checked; return; }
+  if (t.type === 'checkbox' && t.dataset.fid) { ADMIN.draft.site.fidelidad[t.dataset.fid] = t.checked; return; }
   if (t.type === 'checkbox' && t.dataset.pi !== undefined) {
     ADMIN.draft.products[Number(t.dataset.pi)].visible = t.checked; return;
   }
@@ -1422,6 +1661,91 @@ async function saveAll() {
   } catch (err) { amsg(err.message); }
 }
 
+
+/* ---------- Cuenta de clientas ---------- */
+const custFetch = (url, opts = {}) => fetch(url, { ...opts, headers: { 'content-type': 'application/json', ...(CLI_TOKEN ? { authorization: 'Bearer ' + CLI_TOKEN } : {}) } });
+function guardarSesionCliente(token) { CLI_TOKEN = token; try { localStorage.setItem('inna-cliente', token); } catch (e) {} }
+function salirCliente() { CLI_TOKEN = null; try { localStorage.removeItem('inna-cliente'); } catch (e) {} }
+function cuentaFormsHTML() {
+  return `<div class="cuenta-grid">
+    <div class="box"><h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Crear cuenta</h3>
+      <p class="kv">Usá el mail con el que comprás.</p>
+      <label for="r-email">Mail</label><input id="r-email" type="email" autocomplete="email">
+      <div class="pbtns"><button class="btn solid" data-cact="codigo" type="button">Enviarme código</button></div>
+      <div id="r-rest" hidden>
+        <label for="r-code">Código de 6 números que te llegó por mail</label><input id="r-code" inputmode="numeric" autocomplete="one-time-code">
+        <label for="r-nombre">Nombre (opcional)</label><input id="r-nombre" autocomplete="given-name">
+        <label for="r-pass">Contraseña (mínimo 6 caracteres)</label><input id="r-pass" type="password" autocomplete="new-password">
+        <div class="pbtns"><button class="btn solid" data-cact="registro" type="button">Crear cuenta</button></div>
+      </div>
+      <p class="msg" id="r-msg"></p>
+    </div>
+    <div class="box"><h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase">Ingresar</h3>
+      <label for="l-email">Mail</label><input id="l-email" type="email" autocomplete="email">
+      <label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password">
+      <div class="pbtns"><button class="btn solid" data-cact="login" type="button">Ingresar</button></div>
+      <p class="msg" id="l-msg"></p>
+    </div></div>`;
+}
+function cuentaPanelHTML(d) {
+  const f = d.fidelidad;
+  let fid = '';
+  if (f.activo) {
+    fid = f.disponibles > 0
+      ? `<p>Tenés <b>${f.porcentaje}% de descuento</b> para tu próxima compra. Se aplica solo al pagar con este mail.</p>`
+      : `<p>Con ${f.umbral + 1} compras tenés ${f.porcentaje}% de descuento en tu próxima compra. Te faltan ${f.faltan}.</p>`;
+  }
+  return `<div class="box" style="max-width:600px;margin:0 auto;text-align:left;border:1px solid var(--line);padding:22px">
+    <p>Hola${d.nombre ? ' ' + esc(d.nombre) : ''}.</p>
+    <p class="kv">${esc(d.email)}</p>
+    <p>Compras realizadas con tu mail: <b>${d.compras}</b></p>
+    <p>Total comprado: <b>${money(d.gastado)}</b></p>${fid}
+    <div class="pbtns"><button class="btn" data-cact="logout" type="button">Cerrar sesión</button></div></div>`;
+}
+async function renderCuenta() {
+  const box = $('#cuenta-box');
+  if (!CLI_TOKEN) { box.innerHTML = cuentaFormsHTML(); return; }
+  box.innerHTML = '<p class="lead">Cargando…</p>';
+  try {
+    const r = await custFetch('/api/cuenta');
+    if (!r.ok) throw new Error('sesion');
+    box.innerHTML = cuentaPanelHTML(await r.json());
+  } catch (e) {
+    salirCliente();
+    box.innerHTML = cuentaFormsHTML();
+  }
+}
+$('#cuenta-box').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cact]');
+  if (!b) return;
+  const act = b.dataset.cact;
+  if (act === 'logout') { salirCliente(); renderCuenta(); return; }
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (act === 'codigo') {
+    const msg = $('#r-msg'); msg.textContent = 'Enviando…';
+    const r = await post('/api/cuenta/codigo', { email: $('#r-email').value });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.textContent = d.error || 'No se pudo enviar el código'; return; }
+    $('#r-rest').hidden = false;
+    msg.textContent = 'Te enviamos un código por mail. Si no llega, revisá spam.';
+    return;
+  }
+  if (act === 'registro') {
+    const msg = $('#r-msg'); msg.textContent = 'Creando cuenta…';
+    const r = await post('/api/cuenta/registro', { email: $('#r-email').value, codigo: $('#r-code').value, nombre: $('#r-nombre').value, password: $('#r-pass').value });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.textContent = d.error || 'No se pudo crear la cuenta'; return; }
+    guardarSesionCliente(d.token); renderCuenta(); return;
+  }
+  if (act === 'login') {
+    const msg = $('#l-msg'); msg.textContent = 'Ingresando…';
+    const r = await post('/api/cuenta/login', { email: $('#l-email').value, password: $('#l-pass').value });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.textContent = d.error || 'No se pudo ingresar'; return; }
+    guardarSesionCliente(d.token); renderCuenta(); return;
+  }
+});
+
 /* Initial render with defaults, then load the saved content (the page stays hidden until we know the state) */
 renderSite();
 renderGrid();
@@ -1455,5 +1779,6 @@ setInterval(() => {
   tickClosed();
 }, 1000);
 </script>
+<div id="ticket-print"></div>
 </body>
 </html>
