@@ -82,16 +82,16 @@ async function upload(request, env) {
   if (file.size > 8 * 1024 * 1024) return json({ error: 'La imagen supera los 8 MB' }, 400);
   const safe = (file.name || 'imagen').replace(/[^a-zA-Z0-9._-]/g, '_');
   const key = `${crypto.randomUUID()}-${safe}`;
-  await env.INNA_IMG.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  await env.INNA_KV.put('img:' + key, await file.arrayBuffer(), { metadata: { contentType: file.type } });
   return json({ url: `/img/${encodeURIComponent(key)}` });
 }
 
 async function image(key, env) {
-  const obj = await env.INNA_IMG.get(decodeURIComponent(key));
-  if (!obj) return new Response('No encontrada', { status: 404 });
-  return new Response(obj.body, {
+  const obj = await env.INNA_KV.getWithMetadata('img:' + decodeURIComponent(key), { type: 'arrayBuffer' });
+  if (!obj || !obj.value) return new Response('No encontrada', { status: 404 });
+  return new Response(obj.value, {
     headers: {
-      'content-type': obj.httpMetadata?.contentType || 'application/octet-stream',
+      'content-type': obj.metadata?.contentType || 'application/octet-stream',
       'cache-control': 'public, max-age=31536000, immutable'
     }
   });
