@@ -22,9 +22,9 @@ body{
 }
 a{color:inherit}
 button{font:inherit}
-input,textarea{font:inherit}
+input,textarea,select{font:inherit}
 
-/* Floating controls: 3-line menu button and cart */
+/* Floating controls: menu button (left) and cart (right) */
 .burger{position:fixed;top:22px;left:clamp(16px,4vw,40px);z-index:60;width:34px;height:34px;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0}
 .burger span{display:block;width:30px;height:1.5px;background:var(--cream);transition:transform .35s ease,opacity .25s ease}
 .burger.open span:nth-child(1){transform:translateY(8.5px) rotate(45deg)}
@@ -33,14 +33,18 @@ input,textarea{font:inherit}
 .cart-fab{position:fixed;top:20px;right:clamp(16px,4vw,40px);z-index:60;background:none;border:1px solid var(--cream);color:var(--cream);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .cart-fab:hover{background:var(--cream);color:var(--ink)}
 
-/* Menu overlay */
-.menu{position:fixed;inset:0;z-index:55;background:rgba(20,16,12,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;opacity:0;pointer-events:none;transition:opacity .35s ease}
-.menu.open{opacity:1;pointer-events:auto}
-.menu a,.menu button{font-size:clamp(18px,3vw,28px);letter-spacing:.24em;text-transform:uppercase;color:var(--cream);text-decoration:none;background:none;border:none;cursor:pointer}
-.menu a:hover,.menu button:hover{text-decoration:underline;text-underline-offset:10px}
+/* Shared scrim for both side drawers */
+.scrim{position:fixed;inset:0;background:rgba(10,8,6,.55);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
 
-/* Hero */
-.hero{text-align:center;padding:clamp(90px,12vw,130px) 20px clamp(40px,6vw,70px)}
+/* Side menu: slides in from the left, like the cart from the right */
+.navdrawer{position:fixed;top:0;left:0;height:100%;width:min(340px,86%);background:var(--ink);color:var(--cream);transform:translateX(-102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:96px 28px 40px}
+.navdrawer.on{transform:none}
+.nd-links a,.nd-links button{display:block;width:100%;text-align:left;padding:18px 0;border:none;border-bottom:1px solid var(--line);background:none;color:var(--cream);text-decoration:none;font-size:14px;letter-spacing:.22em;text-transform:uppercase;cursor:pointer}
+.nd-links a:hover,.nd-links button:hover{text-decoration:underline;text-underline-offset:8px}
+
+/* Hero: the first screen is only the logo, the collection starts below */
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px 20px 50px}
 .mono{width:clamp(120px,15vw,180px);display:block;margin:0 auto 14px}
 .wordmark{width:clamp(250px,46vw,500px);display:block;margin:0 auto}
 .lead{max-width:560px;margin:22px auto 0;font-size:13px;line-height:1.85;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -48,15 +52,14 @@ input,textarea{font:inherit}
 .cta{display:inline-block;margin-top:34px;padding:14px 26px;border:1px solid var(--cream);color:var(--cream);text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:none;cursor:pointer}
 .cta:hover{background:var(--cream);color:var(--ink)}
 
-/* Sections */
+/* Collection */
 .sec{padding:clamp(40px,7vw,90px) clamp(18px,4vw,48px)}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px 20px;border-top:1px solid var(--line);padding-top:18px;margin-bottom:clamp(28px,4vw,50px);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 .sec-head span+span{color:var(--muted)}
-
-/* Products */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:clamp(40px,5vw,64px) clamp(18px,3vw,44px);max-width:1280px;margin:0 auto}
 .card{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
 .card.in{opacity:1;transform:none}
+.card-link{display:block;text-decoration:none}
 .card-img{height:clamp(210px,22vw,290px);display:flex;align-items:center;justify-content:center;transition:transform .5s ease}
 .card-img img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 22px 20px rgba(0,0,0,.42));transition:filter .5s ease}
 .card:hover .card-img{transform:translateY(-8px)}
@@ -68,12 +71,26 @@ input,textarea{font:inherit}
 .add{background:none;color:var(--cream);border:1px solid var(--cream);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .add:hover,.add.done{background:var(--cream);color:var(--ink)}
 
+/* Product detail */
+.detail{min-height:100vh;padding:clamp(100px,13vw,140px) clamp(20px,5vw,60px) 80px;max-width:1100px;margin:0 auto}
+.back{display:inline-block;margin-bottom:30px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.back:hover{color:var(--cream)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,60px);align-items:center}
+.detail-img{height:min(60vh,520px);display:flex;align-items:center;justify-content:center}
+.detail-img img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 30px 26px rgba(0,0,0,.5))}
+.detail h1{font-weight:500;font-size:clamp(20px,3vw,30px);letter-spacing:.14em;text-transform:uppercase;line-height:1.4}
+.detail .price{display:block;margin-top:14px;font-size:16px}
+.d-desc{white-space:pre-line;font-size:13px;line-height:1.9;color:var(--muted);margin:20px 0 28px}
+.d-add{background:var(--cream);color:var(--ink);border:1px solid var(--cream);padding:15px 24px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.d-add:hover{background:none;color:var(--cream)}
+@media(max-width:760px){.detail-grid{grid-template-columns:1fr}}
+
 /* About */
 .about-view{min-height:100vh;padding:clamp(100px,13vw,150px) clamp(20px,5vw,60px) 80px;max-width:1000px;margin:0 auto}
 .about-view h1{font-weight:500;font-size:clamp(28px,5vw,56px);letter-spacing:.12em;text-transform:uppercase;margin-bottom:44px}
 .about-mark{display:block;width:210px;margin:0 0 40px}
 .about-grid{max-width:640px}
-.about-grid p{font-size:14px;line-height:1.95;letter-spacing:.05em;margin-bottom:18px}
+.about-grid p{font-size:14px;line-height:1.95;letter-spacing:.05em;margin-bottom:18px;white-space:pre-line}
 .about-grid p+p{color:var(--muted)}
 @media(max-width:760px){.about-mark{width:120px}}
 
@@ -85,9 +102,7 @@ footer{border-top:1px solid var(--line);padding:50px 20px 60px;text-align:center
 footer .mono{width:64px;margin-bottom:14px}
 footer a{color:var(--cream)}
 
-/* Cart drawer */
-.scrim{position:fixed;inset:0;background:rgba(10,8,6,.55);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
-.scrim.on{opacity:1;pointer-events:auto}
+/* Cart drawer (right) */
 .drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:var(--ink);color:var(--cream);transform:translateX(102%);transition:transform .4s ease;z-index:50;display:flex;flex-direction:column;border-left:1px solid var(--line)}
 .drawer.on{transform:none}
 .dr-head{display:flex;justify-content:space-between;align-items:center;padding:20px 22px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
@@ -104,30 +119,37 @@ footer a{color:var(--cream)}
 .empty{color:var(--muted);font-size:12px;letter-spacing:.06em;padding:30px 0;text-transform:uppercase;line-height:1.7}
 .dr-foot{padding:20px 22px 26px;border-top:1px solid var(--line)}
 .total{display:flex;justify-content:space-between;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
-.note{font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.note{font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:16px;white-space:pre-line}
 .checkout{display:block;text-align:center;background:var(--cream);color:var(--ink);padding:15px;text-decoration:none;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
 .checkout[aria-disabled="true"]{opacity:.4;pointer-events:none}
 
 /* Admin */
-.adm{max-width:960px;margin:0 auto;padding:110px clamp(18px,4vw,40px) 60px;min-height:100vh}
+.adm{max-width:960px;margin:0 auto;padding:110px clamp(18px,4vw,40px) 0;min-height:100vh}
 .adm h1{font-weight:500;font-size:clamp(24px,4vw,40px);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
 .adm label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
-.adm input:not([type=checkbox]):not([type=file]),.adm textarea{width:100%;background:rgba(20,16,12,.55);border:1px solid var(--line);color:var(--cream);padding:11px 12px;font-size:13px}
+.adm input:not([type=checkbox]):not([type=file]):not([type=radio]),.adm textarea,.adm select{width:100%;background:rgba(20,16,12,.55);border:1px solid var(--line);color:var(--cream);padding:11px 12px;font-size:13px}
 .adm textarea{min-height:90px;resize:vertical}
 .adm input[type=file]{font-size:12px;color:var(--muted);margin:4px 0 6px}
 .adm .toggle label{display:inline-flex;gap:8px;align-items:center;text-transform:none;letter-spacing:.04em;color:var(--cream);margin:12px 0 0}
 .btn{background:none;border:1px solid var(--cream);color:var(--cream);padding:11px 16px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .btn:hover,.btn.solid,.btn.on{background:var(--cream);color:var(--ink)}
-.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
+.btn.solid:hover{background:none;color:var(--cream)}
+.tabs{display:flex;gap:10px;margin:24px 0;overflow-x:auto;padding-bottom:6px}
+.tabs .btn{white-space:nowrap}
 .box{border-top:1px solid var(--line);padding:18px 0}
 .prod{display:grid;grid-template-columns:90px 1fr;gap:16px;border:1px solid var(--line);padding:14px;margin-bottom:14px}
 .thumb{width:90px;height:70px;object-fit:contain;background:rgba(20,16,12,.4)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .img-field{display:grid;grid-template-columns:90px 1fr;gap:14px;align-items:start}
-.sticky-save{position:sticky;bottom:0;background:rgba(20,16,12,.92);padding:14px 0;margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line)}
+.bgopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.bgopt{border:1px solid var(--line);background:none;color:var(--cream);padding:10px;cursor:pointer;text-align:left}
+.bgopt.on{border-color:var(--cream);box-shadow:0 0 0 1px var(--cream)}
+.bgopt img{width:100%;height:110px;object-fit:cover;display:block;margin-bottom:8px}
+.bgopt span{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.sticky-save{position:sticky;bottom:0;background:var(--ink);padding:16px 0;margin-top:28px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);z-index:5}
 .msg{font-size:12px;letter-spacing:.06em;margin-left:8px}
-@media(max-width:620px){.grid2{grid-template-columns:1fr}.img-field{grid-template-columns:1fr}}
+@media(max-width:620px){.grid2{grid-template-columns:1fr}.img-field{grid-template-columns:1fr}.bgopts{grid-template-columns:1fr}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
@@ -137,11 +159,13 @@ footer a{color:var(--cream)}
 <button class="burger" id="burger" type="button" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
 <button class="cart-fab" id="openCart" type="button">Carrito (<span id="count">0</span>)</button>
 
-<nav class="menu" id="menu" aria-label="Menú">
-  <a href="#inicio">Inicio</a>
-  <a href="#productos">Productos</a>
-  <a href="#about">About Us</a>
-  <button type="button" id="menuCart">Carrito</button>
+<nav class="navdrawer" id="navdrawer" aria-label="Menú">
+  <div class="nd-links">
+    <a href="#inicio">Inicio</a>
+    <a href="#productos">Productos</a>
+    <a href="#about">About Us</a>
+    <button type="button" id="menuCart">Carrito</button>
+  </div>
 </nav>
 
 <main id="view-home">
@@ -157,6 +181,19 @@ footer a{color:var(--cream)}
     <div class="grid" id="grid"></div>
   </section>
 </main>
+
+<section class="detail" id="view-detail" hidden>
+  <a class="back" href="#productos">← Volver a la colección</a>
+  <div class="detail-grid">
+    <div class="detail-img" id="d-img"></div>
+    <div>
+      <h1 id="d-name"></h1>
+      <span class="price" id="d-price"></span>
+      <p class="d-desc" id="d-desc"></p>
+      <button class="d-add" id="d-add" type="button">Agregar al carrito</button>
+    </div>
+  </div>
+</section>
 
 <section class="about-view" id="view-about" hidden>
   <img class="about-mark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna">
@@ -184,12 +221,16 @@ footer a{color:var(--cream)}
   <div class="dr-body" id="items"></div>
   <div class="dr-foot">
     <div class="total"><span>Total</span><span id="total">A confirmar</span></div>
-    <p class="note">Confirmamos precio, disponibilidad y envío por WhatsApp antes de cobrar.</p>
-    <a class="checkout" id="checkout" aria-disabled="true" href="#" target="_blank" rel="noopener">Finalizar pedido por WhatsApp</a>
+    <p class="note" id="t-note"></p>
+    <a class="checkout" id="checkout" aria-disabled="true" href="#" target="_blank" rel="noopener"></a>
   </div>
 </aside>
 
 <script>
+const BGS = {
+  original: { label: 'Original (marrón)', src: 'assets/textura.jpg' },
+  rosa: { label: 'Rosa (del post)', src: 'assets/textura-rosa.jpg' }
+};
 const DEFAULTS = {
   site: {
     heroLead: 'Piezas únicas\nhechas a mano',
@@ -199,47 +240,52 @@ const DEFAULTS = {
     aboutTitle: 'About Us',
     aboutP1: 'INNA es un proyecto de accesorios de cuero hechos a mano, definido por la exploración de colores, texturas y combinaciones.',
     aboutP2: 'Cada pieza está pensada para salir de lo convencional y darle un toque distinto a lo cotidiano, con atención al material y a los detalles. Diseños con identidad propia, para usar todos los días y combinar a tu manera.',
+    cartEmpty: 'Todavía no agregaste piezas.',
+    cartNote: 'Confirmamos precio, disponibilidad y envío por WhatsApp antes de cobrar.',
+    checkoutText: 'Finalizar pedido por WhatsApp',
+    whatsapp: '5490000000000',
     footerText: '© 2026 _inna · Todos los derechos reservados',
     instagram: 'https://www.instagram.com/',
-    whatsapp: '5490000000000',
+    bg: 'original',
     productsReady: false,
-    images: { wordmark: 'assets/wordmark.png', mono: 'assets/mono.png', texture: 'assets/textura.jpg' }
+    images: { wordmark: 'assets/wordmark.png', mono: 'assets/mono.png' }
   },
   products: [
-    {id:'p1', img:'assets/p1.png', name:'Clutch Gamuza Camel', desc:'Cuero gamuza · apliques bronce · color a elección', price:0, visible:true},
-    {id:'p2', img:'assets/p2.png', name:'Clutch Gamuza Gris', desc:'Cuero gamuza · apliques bronce · color a elección', price:0, visible:true},
-    {id:'p3', img:'assets/p3.png', name:'Billetera Relieve Plata', desc:'Cuero con relieve · broche plateado · trenzado en tela', price:0, visible:true},
-    {id:'p4', img:'assets/p4.png', name:'Billetera Relieve Amazonita', desc:'Cuero con relieve · cierre piedra amazonita', price:0, visible:true},
-    {id:'p5', img:'assets/p5.png', name:'Clutch Flecos', desc:'Cuero con flecos · detalle cosido en tela', price:0, visible:true},
-    {id:'p6', img:'assets/p6.png', name:'Sobre Piedra Roja', desc:'Cuero · cierre piedra roja', price:0, visible:true},
-    {id:'p7', img:'assets/p7.png', name:'Cartera Apliques Rojo', desc:'Cuero rojo · apliques bronce', price:0, visible:true},
-    {id:'p8', img:'assets/p8.png', name:'Sobre Piedra Ámbar', desc:'Cuero · cierre piedra ámbar', price:0, visible:true},
-    {id:'p9', img:'assets/p9.png', name:'Clutch Trenzado Rojo', desc:'Cuero rojo · trenzado en tela · apliques bronce', price:0, visible:true}
+    {id:'p1', img:'assets/p1.png', name:'Clutch Gamuza Camel', desc:'Cuero gamuza · apliques bronce · color a elección', detail:'Pieza hecha a mano en cuero gamuza con apliques de bronce. Cada una es única: pueden variar ligeramente la textura y el tono. Consultá por color y disponibilidad.', price:0, visible:true},
+    {id:'p2', img:'assets/p2.png', name:'Clutch Gamuza Gris', desc:'Cuero gamuza · apliques bronce · color a elección', detail:'Pieza hecha a mano en cuero gamuza con apliques de bronce. Cada una es única: pueden variar ligeramente la textura y el tono. Consultá por color y disponibilidad.', price:0, visible:true},
+    {id:'p3', img:'assets/p3.png', name:'Billetera Relieve Plata', desc:'Cuero con relieve · broche plateado · trenzado en tela', detail:'Billetera de cuero con relieve, broche plateado y trenzado en tela. Hecha a mano, pensada para usar todos los días. Consultá por color y disponibilidad.', price:0, visible:true},
+    {id:'p4', img:'assets/p4.png', name:'Billetera Relieve Amazonita', desc:'Cuero con relieve · cierre piedra amazonita', detail:'Billetera de cuero con relieve y cierre con piedra amazonita. Hecha a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
+    {id:'p5', img:'assets/p5.png', name:'Clutch Flecos', desc:'Cuero con flecos · detalle cosido en tela', detail:'Clutch de cuero con flecos y detalle cosido en tela. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
+    {id:'p6', img:'assets/p6.png', name:'Sobre Piedra Roja', desc:'Cuero · cierre piedra roja', detail:'Sobre de cuero con cierre de piedra roja. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
+    {id:'p7', img:'assets/p7.png', name:'Cartera Apliques Rojo', desc:'Cuero rojo · apliques bronce', detail:'Cartera de cuero rojo con apliques de bronce. Hecha a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
+    {id:'p8', img:'assets/p8.png', name:'Sobre Piedra Ámbar', desc:'Cuero · cierre piedra ámbar', detail:'Sobre de cuero con cierre de piedra ámbar. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true},
+    {id:'p9', img:'assets/p9.png', name:'Clutch Trenzado Rojo', desc:'Cuero rojo · trenzado en tela · apliques bronce', detail:'Clutch de cuero rojo con trenzado en tela y apliques de bronce. Hecho a mano, cada pieza es única. Consultá por disponibilidad.', price:0, visible:true}
   ]
 };
-const TEXT_FIELDS = [
-  ['heroLead','Hero · texto debajo del logo', true], ['ctaText','Hero · botón'],
-  ['productsTitle','Productos · título'], ['productsSub','Productos · subtítulo'],
-  ['aboutTitle','About Us · título'], ['aboutP1','About Us · párrafo 1', true], ['aboutP2','About Us · párrafo 2', true],
-  ['footerText','Pie de página · texto'], ['instagram','Instagram · link'], ['whatsapp','WhatsApp · número (con código de país, sin +)']
-];
-const IMG_FIELDS = [['wordmark','Wordmark ïnna'], ['mono','Moño'], ['texture','Textura de fondo']];
+const ADMIN_TABS = {
+  inicio:    { label: 'Inicio', fields: [['heroLead','Texto debajo del logo',true],['ctaText','Botón "ver la colección"'],['productsTitle','Título de la colección'],['productsSub','Subtítulo de la colección']], images: [['wordmark','Logo ïnna'],['mono','Moño']] },
+  productos: { label: 'Productos' },
+  carrito:   { label: 'Carrito', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de pedir',true],['checkoutText','Botón de pedido'],['whatsapp','WhatsApp (con código de país, sin +)']] },
+  about:     { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
+  generales: { label: 'Generales', fields: [['footerText','Pie de página'],['instagram','Link de Instagram']], bg: true }
+};
 
 const $ = s => document.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n ? '$ ' + Number(n).toLocaleString('es-AR') : 'Consultar';
 const mergeSite = s => ({ ...DEFAULTS.site, ...s, images: { ...DEFAULTS.site.images, ...((s && s.images) || {}) } });
+const bgSrc = () => (BGS[S.bg] || BGS.original).src;
 
 let S = clone(DEFAULTS.site);
 let PDOCS = [];
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('inna-token'); } catch (e) {}
-const ADMIN = { tab: 'textos', draft: null, confirmId: null };
+const ADMIN = { tab: 'inicio', draft: null, confirmId: null };
 
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem('inna-cart') || '{}') || {}; } catch (e) { cart = {}; }
-const save = () => { try { localStorage.setItem('inna-cart', JSON.stringify(cart)); } catch (e) {} };
+const saveCart = () => { try { localStorage.setItem('inna-cart', JSON.stringify(cart)); } catch (e) {} };
 
 /* Products: once the admin saves, the stored list is the source; before that, the defaults */
 function allProducts() {
@@ -262,21 +308,44 @@ function renderSite() {
   $('#t-about2').textContent = S.aboutP2;
   $('#t-footer').textContent = S.footerText;
   $('#a-insta').href = S.instagram;
-  document.querySelectorAll('[data-img]').forEach(el => { el.src = S.images[el.dataset.img]; });
-  document.documentElement.style.setProperty('--tex', `url("${S.images.texture}")`);
+  document.querySelectorAll('[data-img]').forEach(el => { el.src = S.images[el.dataset.img] || DEFAULTS.site.images[el.dataset.img]; });
+  document.documentElement.style.setProperty('--tex', `url("${bgSrc()}")`);
 }
 
 function renderGrid() {
   const list = publicProducts();
   $('#grid').innerHTML = list.map(p => `
     <article class="card">
-      <div class="card-img">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : ''}</div>
-      <h3>${esc(p.name)}</h3>
+      <a class="card-link" href="#producto/${encodeURIComponent(p.id)}">
+        <div class="card-img">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : ''}</div>
+        <h3>${esc(p.name)}</h3>
+      </a>
       <p>${esc(p.desc)}</p>
       <div class="row"><span class="price">${fmt(p.price)}</span>
         <button class="add" data-id="${esc(p.id)}" type="button">Agregar</button></div>
     </article>`).join('') || '<p class="lead">Próximamente nuevas piezas.</p>';
   reveal(document.querySelectorAll('#grid .card'));
+}
+
+let detailId = null;
+function renderDetail(id) {
+  detailId = id;
+  const p = findP(id);
+  if (!p) {
+    $('#d-img').innerHTML = '';
+    $('#d-name').textContent = 'Pieza no disponible';
+    $('#d-price').textContent = '';
+    $('#d-desc').textContent = 'Esta pieza ya no está en la colección.';
+    $('#d-add').hidden = true;
+    return;
+  }
+  $('#d-add').hidden = false;
+  $('#d-img').innerHTML = p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}">` : '';
+  $('#d-name').textContent = p.name;
+  $('#d-price').textContent = fmt(p.price);
+  $('#d-desc').textContent = p.detail || p.desc;
+  $('#d-add').textContent = 'Agregar al carrito';
+  $('#d-add').dataset.id = p.id;
 }
 
 function renderCart() {
@@ -294,15 +363,17 @@ function renderCart() {
         </div>
         <button class="rm" data-act="rm" data-id="${esc(id)}" type="button">Quitar</button>
       </div></div>`;
-  }).join('') : '<p class="empty">Todavía no agregaste piezas.</p>';
+  }).join('') : `<p class="empty">${esc(S.cartEmpty)}</p>`;
   const t = total();
   $('#total').textContent = t ? fmt(t) : 'A confirmar';
+  $('#t-note').textContent = S.cartNote;
+  $('#checkout').textContent = S.checkoutText;
   const lines = ids.map(id => `• ${cart[id]} x ${findP(id).name}`);
   const msg = `Hola! Quiero hacer este pedido en _inna:\n${lines.join('\n')}\nTotal: ${t ? fmt(t) : 'a confirmar'}`;
   const co = $('#checkout');
   co.href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`;
   co.setAttribute('aria-disabled', ids.length ? 'false' : 'true');
-  save();
+  saveCart();
 }
 
 function reveal(els) {
@@ -313,17 +384,22 @@ function reveal(els) {
   els.forEach(el => io.observe(el));
 }
 
-/* Cart events */
-$('#grid').addEventListener('click', e => {
-  const b = e.target.closest('.add');
-  if (!b) return;
-  const id = b.dataset.id;
+/* Cart: add, change quantities */
+function addToCart(id, btn) {
   cart[id] = (cart[id] || 0) + 1;
   renderCart();
-  b.textContent = 'Agregado';
-  b.classList.add('done');
-  setTimeout(() => { b.textContent = 'Agregar'; b.classList.remove('done'); }, 1200);
+  if (!btn) return;
+  const label = btn.dataset.label || btn.textContent;
+  btn.dataset.label = label;
+  btn.textContent = 'Agregado';
+  btn.classList.add('done');
+  setTimeout(() => { btn.textContent = label; btn.classList.remove('done'); }, 1200);
+}
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('.add');
+  if (b) addToCart(b.dataset.id, b);
 });
+$('#d-add').addEventListener('click', e => addToCart(e.currentTarget.dataset.id, e.currentTarget));
 $('#items').addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
@@ -334,35 +410,62 @@ $('#items').addEventListener('click', e => {
   if (!cart[id]) delete cart[id];
   renderCart();
 });
-const toggleCart = on => { $('#drawer').classList.toggle('on', on); $('#scrim').classList.toggle('on', on); };
-$('#openCart').onclick = () => toggleCart(true);
-$('#menuCart').onclick = () => { setMenu(false); toggleCart(true); };
-$('#closeCart').onclick = () => toggleCart(false);
-$('#scrim').onclick = () => toggleCart(false);
 
-/* Menu */
-const menu = $('#menu'), burger = $('#burger');
+/* Drawers: menu (left) and cart (right) */
+const menuEl = $('#navdrawer'), burger = $('#burger');
+const scrim = $('#scrim'), cartEl = $('#drawer');
 function setMenu(on) {
-  menu.classList.toggle('open', on);
+  if (on) toggleCart(false);
+  menuEl.classList.toggle('on', on);
   burger.classList.toggle('open', on);
   burger.setAttribute('aria-expanded', String(on));
+  scrim.classList.toggle('on', on || cartEl.classList.contains('on'));
 }
-burger.onclick = () => setMenu(!menu.classList.contains('open'));
-menu.addEventListener('click', e => { if (e.target.tagName === 'A') setMenu(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { toggleCart(false); setMenu(false); } });
+function toggleCart(on) {
+  if (on) setMenu(false);
+  cartEl.classList.toggle('on', on);
+  scrim.classList.toggle('on', on || menuEl.classList.contains('on'));
+}
+function closeAll() { setMenu(false); toggleCart(false); }
+burger.onclick = () => setMenu(!menuEl.classList.contains('on'));
+$('#openCart').onclick = () => toggleCart(true);
+$('#menuCart').onclick = () => toggleCart(true);
+$('#closeCart').onclick = () => toggleCart(false);
+scrim.onclick = closeAll;
+menuEl.addEventListener('click', e => { if (e.target.tagName === 'A') closeAll(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
-/* Views, by hash: #inicio, #productos, #about, #admin */
+/* Views, by hash: #inicio, #productos, #producto/<id>, #about, #admin */
+function show(view) {
+  $('#view-home').hidden = view !== 'home';
+  $('#view-detail').hidden = view !== 'detail';
+  $('#view-about').hidden = view !== 'about';
+  $('#view-admin').hidden = view !== 'admin';
+}
 function route() {
-  const h = (location.hash || '#inicio').slice(1);
-  setMenu(false);
-  const v = h === 'about' ? 'about' : h === 'admin' ? 'admin' : 'home';
-  $('#view-home').hidden = v !== 'home';
-  $('#view-about').hidden = v !== 'about';
-  $('#view-admin').hidden = v !== 'admin';
-  if (v === 'home' && h === 'productos') document.getElementById('productos').scrollIntoView();
+  const h = location.hash || '#inicio';
+  closeAll();
+  if (h.startsWith('#producto/')) {
+    show('detail');
+    renderDetail(decodeURIComponent(h.slice(10)));
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (h === '#about') {
+    show('about');
+    reveal(document.querySelectorAll('#view-about .about-grid'));
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (h === '#admin') {
+    show('admin');
+    renderAdmin();
+    window.scrollTo(0, 0);
+    return;
+  }
+  show('home');
+  if (h === '#productos') document.getElementById('productos').scrollIntoView();
   else window.scrollTo(0, 0);
-  if (v === 'about') reveal(document.querySelectorAll('#view-about .about-grid'));
-  if (v === 'admin') renderAdmin();
 }
 addEventListener('hashchange', route);
 
@@ -411,8 +514,8 @@ function renderAdmin() {
   if (!ADMIN.draft) resetDraft();
   root.innerHTML = `
     <div class="tabs">
-      ${[['textos','Textos'],['imagenes','Imágenes'],['productos','Productos']]
-        .map(([k, l]) => `<button class="btn ${ADMIN.tab === k ? 'on' : ''}" data-tab="${k}" type="button">${l}</button>`).join('')}
+      ${Object.entries(ADMIN_TABS).map(([k, t]) =>
+        `<button class="btn ${ADMIN.tab === k ? 'on' : ''}" data-tab="${k}" type="button">${t.label}</button>`).join('')}
       <button class="btn" data-act="logout" type="button">Salir</button>
     </div>
     <div id="tabbody"></div>
@@ -424,28 +527,41 @@ function renderAdmin() {
   renderTab();
 }
 
-function renderTab() {
-  const b = $('#tabbody');
-  if (!b) return;
-  const d = ADMIN.draft;
-  if (ADMIN.tab === 'textos') {
-    b.innerHTML = TEXT_FIELDS.map(([k, l, multi]) => multi
-      ? `<label for="f-${k}">${l}</label><textarea id="f-${k}" data-site="${k}">${esc(d.site[k])}</textarea>`
-      : `<label for="f-${k}">${l}</label><input id="f-${k}" data-site="${k}" value="${esc(d.site[k])}">`).join('');
-  } else if (ADMIN.tab === 'imagenes') {
-    b.innerHTML = IMG_FIELDS.map(([k, l]) => `
-      <div class="box"><label>${l}</label>
-        <div class="img-field">
-          <img class="thumb" src="${esc(d.site.images[k])}" alt="">
-          <div>
-            <input type="file" accept="image/*" data-file="${k}">
-            <label for="u-${k}">o pegá una URL</label>
-            <input id="u-${k}" data-imgurl="${k}" value="${esc(d.site.images[k])}">
-          </div>
-        </div></div>`).join('');
-  } else {
-    b.innerHTML = `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>` +
-      d.products.map((p, i) => `
+function textField([k, l, multi], value) {
+  return multi
+    ? `<label for="f-${k}">${l}</label><textarea id="f-${k}" data-site="${k}">${esc(value)}</textarea>`
+    : `<label for="f-${k}">${l}</label><input id="f-${k}" data-site="${k}" value="${esc(value)}">`;
+}
+
+function imageField(k, l) {
+  const src = ADMIN.draft.site.images[k] || DEFAULTS.site.images[k];
+  return `
+    <div class="box"><label>${l}</label>
+      <div class="img-field">
+        <img class="thumb" src="${esc(src)}" alt="">
+        <div>
+          <input type="file" accept="image/*" data-file="${k}">
+          <label>o pegá una URL</label>
+          <input data-imgurl="${k}" value="${esc(src)}">
+        </div>
+      </div></div>`;
+}
+
+function bgField() {
+  return `<div class="box"><label>Fondo de todas las páginas</label>
+    <div class="bgopts">
+      ${Object.entries(BGS).map(([k, b]) => `
+        <button class="bgopt ${ADMIN.draft.site.bg === k ? 'on' : ''}" data-bg="${k}" type="button">
+          <img src="${b.src}" alt="">
+          <span>${b.label}</span>
+        </button>`).join('')}
+    </div></div>`;
+}
+
+function productsHTML() {
+  const P = ADMIN.draft.products;
+  return `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>` +
+    P.map((p, i) => `
       <div class="prod">
         ${p.img ? `<img class="thumb" src="${esc(p.img)}" alt="">` : '<div class="thumb"></div>'}
         <div>
@@ -453,7 +569,8 @@ function renderTab() {
             <div><label>Nombre</label><input data-pi="${i}" data-f="name" value="${esc(p.name)}"></div>
             <div><label>Precio (0 = consultar)</label><input type="number" min="0" data-pi="${i}" data-f="price" value="${Number(p.price) || 0}"></div>
           </div>
-          <label>Descripción</label><input data-pi="${i}" data-f="desc" value="${esc(p.desc)}">
+          <label>Descripción corta (en la colección)</label><input data-pi="${i}" data-f="desc" value="${esc(p.desc)}">
+          <label>Descripción detallada (en la página de la pieza)</label><textarea data-pi="${i}" data-f="detail">${esc(p.detail || '')}</textarea>
           <div class="toggle"><label><input type="checkbox" data-pi="${i}" data-f="visible" ${p.visible !== false ? 'checked' : ''}> Visible en la tienda</label></div>
           <label>Imagen (PNG sin fondo ideal)</label>
           <input type="file" accept="image/*" data-pfile="${i}">
@@ -466,7 +583,18 @@ function renderTab() {
           </div>
         </div>
       </div>`).join('') || '<p class="lead">No hay piezas cargadas.</p>';
-  }
+}
+
+function renderTab() {
+  const b = $('#tabbody');
+  if (!b) return;
+  const d = ADMIN.draft, t = ADMIN_TABS[ADMIN.tab];
+  if (ADMIN.tab === 'productos') { b.innerHTML = productsHTML(); return; }
+  let html = '';
+  if (t.bg) html += bgField();
+  html += (t.fields || []).map(f => textField(f, d.site[f[0]])).join('');
+  if (t.images) html += t.images.map(([k, l]) => imageField(k, l)).join('');
+  b.innerHTML = html;
 }
 
 async function uploadFile(file) {
@@ -484,6 +612,8 @@ const adminRoot = $('#adm-root');
 adminRoot.addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]');
   if (tab) { ADMIN.tab = tab.dataset.tab; renderAdmin(); return; }
+  const bg = e.target.closest('[data-bg]');
+  if (bg && ADMIN.draft) { ADMIN.draft.site.bg = bg.dataset.bg; renderTab(); return; }
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act, i = Number(b.dataset.i);
@@ -493,7 +623,7 @@ adminRoot.addEventListener('click', e => {
   if (act === 'discard') { resetDraft(); renderAdmin(); return; }
   if (act === 'save') return saveAll();
   if (act === 'add') {
-    P.push({ id: 'n' + Date.now().toString(36), name: 'Nueva pieza', desc: '', price: 0, img: '', visible: true });
+    P.push({ id: 'n' + Date.now().toString(36), name: 'Nueva pieza', desc: '', detail: '', price: 0, img: '', visible: true });
     renderTab(); return;
   }
   if (act === 'up' && i > 0) { [P[i - 1], P[i]] = [P[i], P[i - 1]]; renderTab(); return; }
@@ -511,24 +641,24 @@ adminRoot.addEventListener('input', e => {
   if (!ADMIN.draft) return;
   if (t.dataset.site) ADMIN.draft.site[t.dataset.site] = t.value;
   if (t.dataset.imgurl) ADMIN.draft.site.images[t.dataset.imgurl] = t.value;
-  if (t.dataset.pi !== undefined) {
+  if (t.dataset.pi !== undefined && t.dataset.f) {
     const p = ADMIN.draft.products[Number(t.dataset.pi)];
-    const f = t.dataset.f;
-    if (f) p[f] = t.type === 'checkbox' ? t.checked : (f === 'price' ? Number(t.value) || 0 : t.value);
+    p[t.dataset.f] = t.dataset.f === 'price' ? (Number(t.value) || 0) : t.value;
   }
 });
 
 adminRoot.addEventListener('change', async e => {
   const t = e.target;
-  if (t.dataset.pi !== undefined && t.type === 'checkbox') {
+  if (!ADMIN.draft) return;
+  if (t.type === 'checkbox' && t.dataset.pi !== undefined) {
     ADMIN.draft.products[Number(t.dataset.pi)].visible = t.checked; return;
   }
-  if (t.dataset.file) {
+  if (t.dataset.file && t.files[0]) {
     const url = await uploadFile(t.files[0]);
     if (url) { ADMIN.draft.site.images[t.dataset.file] = url; renderTab(); }
     return;
   }
-  if (t.dataset.pfile !== undefined) {
+  if (t.dataset.pfile !== undefined && t.files[0]) {
     const url = await uploadFile(t.files[0]);
     if (url) { ADMIN.draft.products[Number(t.dataset.pfile)].img = url; renderTab(); }
   }
@@ -539,8 +669,8 @@ async function saveAll() {
   try {
     const site = { ...ADMIN.draft.site, productsReady: true };
     const products = ADMIN.draft.products.map((p, i) => ({
-      id: p.id, name: p.name || '', desc: p.desc || '', price: Number(p.price) || 0,
-      img: p.img || '', visible: p.visible !== false, order: i
+      id: p.id, name: p.name || '', desc: p.desc || '', detail: p.detail || '',
+      price: Number(p.price) || 0, img: p.img || '', visible: p.visible !== false, order: i
     }));
     const r = await authFetch('/api/content', {
       method: 'PUT', headers: { 'content-type': 'application/json' },
@@ -550,6 +680,7 @@ async function saveAll() {
     S = mergeSite(site);
     PDOCS = products;
     renderSite(); renderGrid(); renderCart();
+    if (location.hash.startsWith('#producto/')) renderDetail(detailId);
     amsg('Guardado ✓');
   } catch (err) { amsg(err.message); }
 }
@@ -566,6 +697,7 @@ route();
     if (c.site) S = mergeSite(c.site);
     if (c.products) PDOCS = c.products;
     renderSite(); renderGrid(); renderCart();
+    route();
   } catch (e) { /* sin conexión: quedan los valores por defecto */ }
 })();
 </script>

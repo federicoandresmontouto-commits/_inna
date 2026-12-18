@@ -1,21 +1,25 @@
-# _inna — tienda
+# _inna · tienda y panel de administrador
 
-Sitio estático en `public/` y panel de administración en `#admin`. Corre en Cloudflare Workers.
-`src/worker.js` atiende la API (login, contenido, subida de imágenes) y `public/` se sirve como sitio.
+Sitio estático (carpeta `public/`) con un Worker de Cloudflare que guarda los textos,
+productos e imágenes en Workers KV. No usa R2 ni tarjeta de crédito.
 
-## Configuración en Cloudflare
+## Estructura
+- `public/index.html`: la tienda y el panel de administrador (todo en un archivo).
+- `public/assets/`: logo, moño, productos, texturas y favicon.
+- `src/worker.js`: API del panel (login, contenido, subida de imágenes).
+- `wrangler.jsonc`: configuración del Worker (enlace KV `INNA_KV`).
 
-1. Crear la aplicación desde el repositorio de GitHub `inna`.
-   - Build command: vacío.
-   - Deploy command: `npx wrangler deploy` (el valor por defecto).
-2. Crear un namespace de **KV** (Workers & Pages → KV → Create), por ejemplo `inna-kv`.
-3. Crear un bucket de **R2** (R2 Object Storage → Create bucket), por ejemplo `inna-img`.
-4. En la aplicación, Settings → Bindings:
-   - KV namespace: variable `INNA_KV` → `inna-kv`
-   - R2 bucket: variable `INNA_IMG` → `inna-img`
-5. En Settings → Variables and secrets, agregar como secretos:
+## Puesta en marcha en Cloudflare
+1. Crear el Worker desde el repositorio de GitHub. Build command vacío, Deploy command `npx wrangler deploy`, Root directory `/`.
+2. Crear el KV `inna-kv` (Workers & Pages → KV).
+3. En el Worker, **Settings → Bindings → Add binding → KV namespace**: variable `INNA_KV`, namespace `inna-kv`.
+4. En el Worker, **Settings → Runtime variables and secrets** (sección de runtime, no Build variables), agregar como **Secret**:
    - `ADMIN_PASSWORD`: la contraseña del panel.
-   - `SESSION_SECRET`: una cadena larga y aleatoria.
-6. Volver a desplegar.
+   - `SESSION_SECRET`: un texto largo y aleatorio (por ejemplo `openssl rand -hex 32`).
+5. Desplegar de nuevo (Deployments → Retry deployment).
 
-Panel: `https://TU-SITIO.workers.dev/#admin`.
+El panel está en `https://TU-SUBDOMINIO.workers.dev/#admin`.
+
+## Notas
+- Cambiar `ADMIN_PASSWORD` después: Rotate en la misma sección y volver a desplegar.
+- Las imágenes subidas desde el panel se guardan en el mismo KV (máximo 8 MB por imagen).
