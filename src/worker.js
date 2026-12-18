@@ -60,10 +60,21 @@ async function login(request, env) {
   return json({ token });
 }
 
-async function getContent(env) {
+// Con la tienda apagada, el catálogo no sale de la API: los visitantes solo reciben lo de la pantalla de cierre
+const storeIsClosed = site => site.storeOpen === false && !(site.reopenAt && Date.parse(site.reopenAt) <= Date.now());
+
+async function getContent(request, env) {
   const raw = await env.INNA_KV.get('content');
   if (!raw) return json({ site: null, products: null });
-  return json(JSON.parse(raw));
+  const data = JSON.parse(raw);
+  const site = data.site || {};
+  if (storeIsClosed(site) && !(await verify(bearer(request), env.SESSION_SECRET))) {
+    return json({
+      site: { storeOpen: false, closedMsg: site.closedMsg, reopenAt: site.reopenAt, bg: site.bg, images: site.images, footerText: site.footerText, instagram: site.instagram, productsReady: true },
+      products: []
+    });
+  }
+  return json(data);
 }
 
 async function putContent(request, env) {
@@ -123,6 +134,7 @@ async function createOrder(request, env) {
 
   const content = JSON.parse((await env.INNA_KV.get('content')) || 'null') || {};
   const site = content.site || {};
+  if (storeIsClosed(site)) return json({ error: 'La tienda está cerrada en este momento' }, 403);
   const products = Array.isArray(content.products) ? content.products : [];
 
   const bu = b.buyer || {};
@@ -307,7 +319,7 @@ export default {
     const { pathname } = new URL(request.url);
     const m = request.method;
     if (pathname === '/api/login' && m === 'POST') return login(request, env);
-    if (pathname === '/api/content' && m === 'GET') return getContent(env);
+    if (pathname === '/api/content' && m === 'GET') return getContent(request, env);
     if (pathname === '/api/content' && m === 'PUT') return putContent(request, env);
     if (pathname === '/api/upload' && m === 'POST') return upload(request, env);
     if (pathname === '/api/contact' && m === 'POST') return contact(request, env);

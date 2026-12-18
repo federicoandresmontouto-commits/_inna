@@ -9,7 +9,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('booting');setTimeout(function(){document.documentElement.classList.remove('booting')},6000);</script>
 <style>
+html.booting body{visibility:hidden}
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;margin:0 auto 40px;max-width:1280px}
+.cats[hidden]{display:none}
+.cats button{background:none;border:0;border-bottom:1px solid transparent;color:var(--muted);font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:6px 2px;cursor:pointer}
+.cats button.on,.cats button:hover{color:var(--cream);border-bottom-color:var(--cream)}
+.catrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:8px}
+.catrow .pbtns{margin:0}
 :root{--cream:#F3E8CF;--ink:#1c1915;--muted:rgba(243,232,207,.74);--line:rgba(243,232,207,.24);--tex:url("assets/textura.jpg");--bar-h:0px}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
@@ -286,6 +294,7 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
     <div class="sub" id="t-psub"></div>
     <p class="intro" id="t-pintro"></p>
   </div>
+  <nav class="cats" id="cats" aria-label="Categorías" hidden></nav>
   <div class="grid" id="grid"></div>
 </section>
 
@@ -446,6 +455,7 @@ const DEFAULTS = {
     envioCoordinarLabel: 'Envío a coordinar (el precio depende del código postal)',
     transfer: { titular: '', cuit: '', banco: '', cbu: '', alias: '', instrucciones: 'Hacé la transferencia por el total indicado y confirmá el pedido. Confirmamos tu compra cuando recibamos el pago.' },
     cupones: [],
+    categorias: [],
     storeOpen: true,
     closedMsg: 'Estamos de vacaciones. Volvemos pronto.',
     footerText: '© 2026 _inna · Todos los derechos reservados',
@@ -500,7 +510,7 @@ const mergeSite = s => ({
   images: { ...DEFAULTS.site.images, ...((s && s.images) || {}) },
   transfer: { ...DEFAULTS.site.transfer, ...((s && s.transfer) || {}) }
 });
-const mergeProduct = p => ({ discount: 0, transferDiscount: 0, promo: '', visible: true, ...p });
+const mergeProduct = p => ({ discount: 0, transferDiscount: 0, promo: '', visible: true, category: '', ...p });
 const bgSrc = () => (BGS[S.bg] || BGS.original).src;
 const isClosed = () => S.storeOpen === false && !(S.reopenAt && Date.parse(S.reopenAt) <= Date.now());
 
@@ -510,6 +520,7 @@ let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('inna-token'); } catch (e) {}
 const ADMIN = { sec: 'tienda', tab: 'inicio', draft: null, confirmId: null, msgs: null, orders: null, sel: null };
 let compraDone = false;
+let catFilter = '';
 
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem('inna-cart') || '{}') || {}; } catch (e) { cart = {}; }
@@ -581,7 +592,7 @@ function tickClosed() {
   const left = (S.reopenAt ? Date.parse(S.reopenAt) : NaN) - Date.now();
   if (!(left > 0) || S.storeOpen !== false) { el.hidden = true; return; }
   el.hidden = false;
-  el.textContent = 'Volvemos en ' + fmtLeft(left);
+  el.textContent = fmtLeft(left);
 }
 
 function renderSite() {
@@ -609,8 +620,23 @@ function renderSite() {
   tickClosed();
 }
 
+function renderCats() {
+  const C = S.categorias || [];
+  if (catFilter && !C.some(c => c.id === catFilter)) catFilter = '';
+  const nav = $('#cats');
+  nav.hidden = !C.length;
+  nav.innerHTML = C.length ? [{ id: '', name: 'Todas' }, ...C].map(c => `<button type="button" data-cat="${esc(c.id)}" class="${c.id === catFilter ? 'on' : ''}">${esc(c.name)}</button>`).join('') : '';
+}
+$('#cats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  catFilter = b.dataset.cat;
+  renderGrid();
+});
+
 function renderGrid() {
-  const list = publicProducts();
+  renderCats();
+  const list = publicProducts().filter(p => !catFilter || p.category === catFilter);
   $('#grid').innerHTML = list.map(p => `
     <article class="card">
       <a class="card-link" href="#producto/${encodeURIComponent(p.id)}">
@@ -765,6 +791,7 @@ function show(view) {
   $('#view-admin').hidden = view !== 'admin';
   $('#view-cerrada').hidden = view !== 'cerrada';
   const isAdmin = view === 'admin';
+  document.title = isAdmin ? 'Ïnna · Administrador' : 'Ïnna';
   document.body.classList.toggle('is-admin', isAdmin);
   $('#site-footer').hidden = false;
   const fs = document.querySelector('footer .social');
@@ -1073,6 +1100,12 @@ function productEditorHTML(p, i) {
             <div><label>Nombre</label><input data-pi="${i}" data-f="name" value="${esc(p.name)}"></div>
             <div><label>Precio (0 = consultar)</label><input type="number" min="0" data-pi="${i}" data-f="price" value="${Number(p.price) || 0}"></div>
           </div>
+          <label>Categoría (obligatoria)</label>
+          <select data-pi="${i}" data-f="category">
+            ${(() => { const C = ADMIN.draft.site.categorias || []; const ok = C.some(c => c.id === p.category);
+              return C.length ? `<option value="" disabled ${ok ? '' : 'selected'}>Elegí una categoría</option>` + C.map(c => `<option value="${esc(c.id)}" ${ok && p.category === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')
+                : '<option value="" disabled selected>Primero creá una categoría abajo</option>'; })()}
+          </select>
           <div class="grid3">
             <div><label>Descuento %</label><input type="number" min="0" max="95" data-pi="${i}" data-f="discount" value="${Number(p.discount) || 0}"></div>
             <div><label>Extra por transferencia %</label><input type="number" min="0" max="95" data-pi="${i}" data-f="transferDiscount" value="${Number(p.transferDiscount) || 0}"></div>
@@ -1096,6 +1129,13 @@ function productEditorHTML(p, i) {
 
 function productsHTML() {
   const P = ADMIN.draft.products;
+  const C = ADMIN.draft.site.categorias || (ADMIN.draft.site.categorias = []);
+  const catBlock = `<div class="box"><p class="kv">Categorías de la colección: aparecen debajo del texto de la colección. Cada pieza tiene que tener una.</p>
+    ${C.map((c, i) => `<div class="catrow"><input data-ci="${i}" value="${esc(c.name)}"><div class="pbtns">
+      <button class="btn" data-act="catup" data-i="${i}" type="button">↑</button>
+      <button class="btn" data-act="catdown" data-i="${i}" type="button">↓</button>
+      <button class="btn" data-act="catdel" data-i="${i}" type="button">${ADMIN.confirmId === 'cat' + c.id ? 'Confirmar' : 'Eliminar'}</button></div></div>`).join('')}
+    <div class="pbtns"><button class="btn" data-act="catadd" type="button">+ Agregar categoría</button></div></div>`;
   const cells = P.map(p => `
     <button class="pcell ${ADMIN.sel === p.id ? 'on' : ''} ${p.visible === false ? 'off' : ''}" data-act="pick" data-id="${esc(p.id)}" type="button">
       ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<span class="nophoto"></span>'}
@@ -1103,7 +1143,7 @@ function productsHTML() {
       <span class="pmeta">${Number(p.price) ? fmt(p.price) : 'Consultar'}${p.visible === false ? ' · oculta' : ''}</span>
     </button>`).join('');
   const i = P.findIndex(p => p.id === ADMIN.sel);
-  return `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>
+  return catBlock + `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>
     <div class="pgrid">${cells || '<p class="lead">No hay piezas cargadas.</p>'}</div>
     <div class="pedit">${i >= 0 ? productEditorHTML(P[i], i) : '<p class="kv">Tocá una pieza para editarla.</p>'}</div>`;
 }
@@ -1184,7 +1224,7 @@ function toLocalInput(iso) {
 function closedHTML() {
   const d = ADMIN.draft.site;
   return `<div class="box"><div class="toggle"><label><input type="checkbox" data-sbool="storeOpen" ${d.storeOpen !== false ? 'checked' : ''}> Tienda abierta</label></div>
-    <p class="kv">Si la desactivás, los clientes ven solo el logo y tu mensaje, y no pueden comprar. Vos seguís pudiendo entrar al panel.</p></div>
+</div>
     <label for="f-closedMsg">Mensaje cuando la tienda está apagada</label>
     <textarea id="f-closedMsg" data-site="closedMsg">${esc(d.closedMsg || '')}</textarea>
     <label for="f-reopenAt">Temporizador: se vuelve a abrir el (opcional)</label>
@@ -1276,6 +1316,14 @@ adminRoot.addEventListener('click', e => {
     if (ADMIN.confirmId === key) { C.splice(i, 1); ADMIN.confirmId = null; } else ADMIN.confirmId = key;
     renderTab(); return;
   }
+  if (act === 'catadd') { ADMIN.draft.site.categorias.push({ id: 'c' + Date.now().toString(36), name: 'Nueva categoría' }); renderTab(); return; }
+  if (act === 'catup' && i > 0) { const C = ADMIN.draft.site.categorias; [C[i - 1], C[i]] = [C[i], C[i - 1]]; renderTab(); return; }
+  if (act === 'catdown' && i < ADMIN.draft.site.categorias.length - 1) { const C = ADMIN.draft.site.categorias; [C[i], C[i + 1]] = [C[i + 1], C[i]]; renderTab(); return; }
+  if (act === 'catdel') {
+    const C = ADMIN.draft.site.categorias, key = 'cat' + C[i].id;
+    if (ADMIN.confirmId === key) { C.splice(i, 1); ADMIN.confirmId = null; } else ADMIN.confirmId = key;
+    renderTab(); return;
+  }
   if (act === 'pick') { ADMIN.sel = b.dataset.id; renderTab(); return; }
   if (act === 'unpick') { ADMIN.sel = null; renderTab(); return; }
   if (act === 'clearreopen') { ADMIN.draft.site.reopenAt = ''; renderTab(); return; }
@@ -1303,6 +1351,7 @@ adminRoot.addEventListener('input', e => {
   const t = e.target;
   if (!ADMIN.draft) return;
   if (t.dataset.cupi !== undefined) { setCup(t); return; }
+  if (t.dataset.ci !== undefined) { ADMIN.draft.site.categorias[Number(t.dataset.ci)].name = t.value; return; }
   if (t.dataset.site) setPath(ADMIN.draft.site, t.dataset.site, t.value);
   if (t.dataset.snum) ADMIN.draft.site[t.dataset.snum] = Number(t.value) || 0;
   if (t.dataset.imgurl) ADMIN.draft.site.images[t.dataset.imgurl] = t.value;
@@ -1323,6 +1372,7 @@ adminRoot.addEventListener('change', async e => {
   }
   if (!ADMIN.draft) return;
   if (t.dataset.cupi !== undefined) { setCup(t); return; }
+  if (t.dataset.pi !== undefined && t.dataset.f === 'category') { ADMIN.draft.products[Number(t.dataset.pi)].category = t.value; return; }
   if (t.type === 'checkbox' && t.dataset.sbool) { ADMIN.draft.site[t.dataset.sbool] = t.checked; return; }
   if (t.type === 'checkbox' && t.dataset.pi !== undefined) {
     ADMIN.draft.products[Number(t.dataset.pi)].visible = t.checked; return;
@@ -1341,18 +1391,23 @@ adminRoot.addEventListener('change', async e => {
 async function saveAll() {
   amsg('Guardando…');
   try {
+    const CAT = ADMIN.draft.site.categorias || [];
+    if (CAT.some(c => !String(c.name || '').trim())) throw new Error('Poné nombre a todas las categorías');
+    const sinCat = ADMIN.draft.products.find(p => CAT.length && !CAT.some(c => c.id === p.category));
+    if (sinCat) throw new Error('Elegí una categoría para «' + (sinCat.name || 'Sin nombre') + '»');
     const cupones = (ADMIN.draft.site.cupones || []).filter(c => String(c.codigo || '').trim()).map(c => ({
       codigo: String(c.codigo).trim().toUpperCase(), tipo: c.tipo === 'monto' ? 'monto' : 'porcentaje',
       valor: Math.max(0, Number(c.valor) || 0), activo: c.activo !== false
     }));
     const rUp = ADMIN.draft.site.reopenAt;
     const reopenAt = rUp && !isNaN(Date.parse(rUp)) ? new Date(rUp).toISOString() : '';
-    const site = { ...ADMIN.draft.site, productsReady: true, cupones, reopenAt };
+    const categorias = CAT.map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 60) }));
+    const site = { ...ADMIN.draft.site, productsReady: true, cupones, reopenAt, categorias };
     const products = ADMIN.draft.products.map((p, i) => ({
       id: p.id, name: p.name || '', desc: p.desc || '', detail: p.detail || '',
       price: Number(p.price) || 0, discount: Math.min(95, Math.max(0, Number(p.discount) || 0)),
       transferDiscount: Math.min(95, Math.max(0, Number(p.transferDiscount) || 0)),
-      promo: p.promo || '', img: p.img || '', visible: p.visible !== false, order: i
+      promo: p.promo || '', img: p.img || '', visible: p.visible !== false, order: i, category: p.category || ''
     }));
     const r = await authFetch('/api/content', {
       method: 'PUT', headers: { 'content-type': 'application/json' },
@@ -1367,26 +1422,37 @@ async function saveAll() {
   } catch (err) { amsg(err.message); }
 }
 
-/* Initial render with defaults, then load the saved content */
+/* Initial render with defaults, then load the saved content (the page stays hidden until we know the state) */
 renderSite();
 renderGrid();
 renderCart();
 route();
-(async () => {
+async function loadContent() {
   try {
-    const r = await fetch('/api/content', { cache: 'no-store' });
+    const r = await fetch('/api/content', { cache: 'no-store', headers: TOKEN ? { authorization: 'Bearer ' + TOKEN } : {} });
     const c = await r.json();
     if (c.site) S = mergeSite(c.site);
     if (c.products) PDOCS = c.products;
-    renderSite(); renderGrid(); renderCart();
-    if (location.hash.startsWith('#producto/')) renderDetail(decodeURIComponent(location.hash.slice(10)));
   } catch (e) { /* sin conexión: quedan los valores por defecto */ }
-})();
+  renderSite(); renderGrid(); renderCart();
+  if (location.hash === '#admin') { ADMIN.draft = null; renderAdmin(); }
+  else route();
+  document.documentElement.classList.remove('booting');
+}
+loadContent();
 let wasClosed = isClosed();
+let lastLoad = 0;
 setInterval(() => {
   const c = isClosed();
-  if (c !== wasClosed) { wasClosed = c; renderSite(); route(); }
-  else tickClosed();
+  const onAdmin = location.hash === '#admin';
+  if (c !== wasClosed) {
+    wasClosed = c;
+    if (c) { renderSite(); if (!onAdmin) route(); }
+    else if (!onAdmin) { lastLoad = Date.now(); loadContent(); }
+  } else if (!c && S.storeOpen === false && !onAdmin && Date.now() - lastLoad > 3000) {
+    lastLoad = Date.now(); loadContent();
+  }
+  tickClosed();
 }, 1000);
 </script>
 </body>
