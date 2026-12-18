@@ -160,6 +160,15 @@ async function createOrder(request, env) {
   if (!items.length) return json({ error: 'Tu carrito está vacío' }, 400);
 
   const subtotal = items.reduce((s, i) => s + i.unit * i.qty, 0);
+  let descuento = 0, cupon = '';
+  const codigo = clean(b.cupon, 40).toUpperCase();
+  if (codigo) {
+    const c = (Array.isArray(site.cupones) ? site.cupones : []).find(x => x.activo !== false && String(x.codigo || '').toUpperCase() === codigo);
+    if (!c) return json({ error: 'El cupón no es válido' }, 400);
+    const v = Number(c.valor) || 0;
+    descuento = Math.min(subtotal, Math.max(0, c.tipo === 'monto' ? Math.round(v) : Math.round(subtotal * v / 100)));
+    cupon = codigo;
+  }
   const envioCosto = envio === 'caba' ? (Number(site.envioCabaPrice) || 0) : 0;
   const order = {
     id: 'IN' + Date.now().toString(36).toUpperCase() + crypto.randomUUID().slice(0, 4).toUpperCase(),
@@ -172,12 +181,14 @@ async function createOrder(request, env) {
     envioPendiente: envio === 'coordinar',
     items,
     subtotal,
-    total: subtotal + envioCosto
+    descuento,
+    cupon,
+    total: subtotal - descuento + envioCosto
   };
   const list = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
   list.unshift(order);
   await env.INNA_KV.put('orders', JSON.stringify(list.slice(0, 500)));
-  return json({ ok: true, id: order.id, subtotal, envioCosto, total: order.total, envioPendiente: order.envioPendiente });
+  return json({ ok: true, id: order.id, subtotal, descuento, cupon, envioCosto, total: order.total, envioPendiente: order.envioPendiente });
 }
 
 /* Admin lists (orders and messages): read and replace, behind the password token */

@@ -25,7 +25,7 @@ button{font:inherit}
 input,textarea,select{font:inherit}
 
 /* Announcement bar: moving banner on top, editable from the admin */
-.announce{position:fixed;top:0;left:0;right:0;height:var(--bar-h);z-index:70;background:var(--cream);color:var(--ink);overflow:hidden;display:flex;align-items:center}
+.announce{position:fixed;top:0;left:0;right:0;height:var(--bar-h);z-index:70;background:var(--ink);color:var(--cream);border-bottom:1px solid var(--line);overflow:hidden;display:flex;align-items:center}
 .announce-track{display:flex;width:max-content;white-space:nowrap;animation:marquee 26s linear infinite;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
 .announce-track span{padding-right:70px}
 @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -55,6 +55,8 @@ body.menu-open .cart-fab{display:none}
 
 /* Views share the same top spacing, so nothing hides under the floating buttons */
 .view{padding-top:calc(clamp(96px,13vw,140px) + var(--bar-h));padding-left:clamp(18px,4vw,48px);padding-right:clamp(18px,4vw,48px)}
+
+#view-productos{padding-bottom:clamp(90px,11vw,150px)}
 
 /* Home: only the mark, logo, text and the button */
 .hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(90px + var(--bar-h)) 20px 50px}
@@ -160,6 +162,13 @@ footer a{color:var(--cream)}
 .note{font-size:11px;color:var(--muted);line-height:1.6;margin:10px 0 16px;white-space:pre-line}
 .checkout{display:block;text-align:center;background:var(--cream);color:var(--ink);padding:15px;text-decoration:none;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
 .checkout[aria-disabled="true"]{opacity:.4;pointer-events:none}
+
+/* Coupons in the cart */
+.cupon-row{display:flex;gap:8px;margin:14px 0 6px}
+.cupon-row input{flex:1;min-width:0;background:rgba(20,16,12,.55);border:1px solid var(--line);color:var(--cream);padding:11px 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.cupon-row .btn{white-space:nowrap}
+.cup-applied{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.06em;color:var(--muted);margin-bottom:10px}
+.cup-applied .rm{margin-top:0}
 
 /* Admin */
 .adm{max-width:960px;margin:0 auto;padding:calc(110px + var(--bar-h)) clamp(18px,4vw,40px) 0;min-height:70vh}
@@ -335,6 +344,9 @@ footer a{color:var(--cream)}
   <div class="dr-head"><span>Tu carrito</span><button class="dr-close" id="closeCart" type="button" aria-label="Cerrar">×</button></div>
   <div class="dr-body" id="items"></div>
   <div class="dr-foot">
+    <div class="cupon-row"><input id="cup-in" placeholder="Código de descuento" autocomplete="off"><button class="btn" id="cup-btn" type="button">Aplicar</button></div>
+    <p class="msg" id="cup-msg" style="margin:0 0 8px;display:block"></p>
+    <div class="cup-applied" id="cup-applied" hidden></div>
     <div class="total"><span>Total</span><span id="total">A confirmar</span></div>
     <p class="note" id="t-note"></p>
     <a class="checkout" id="checkout" aria-disabled="true" href="#compra"></a>
@@ -368,6 +380,7 @@ const DEFAULTS = {
     envioCabaPrice: 8000,
     envioCoordinarLabel: 'Envío a coordinar (el precio depende del código postal)',
     transfer: { titular: '', cuit: '', banco: '', cbu: '', alias: '', instrucciones: 'Hacé la transferencia por el total indicado y confirmá el pedido. Confirmamos tu compra cuando recibamos el pago.' },
+    cupones: [],
     footerText: '© 2026 _inna · Todos los derechos reservados',
     instagram: 'https://www.instagram.com/',
     bg: 'original',
@@ -389,7 +402,7 @@ const DEFAULTS = {
 
 /* Admin: two groups, each with its own tabs */
 const ADMIN_GROUPS = {
-  tienda: { label: 'Tienda', tabs: ['inicio','anuncio','productos','carrito','transferencia','about','contacto','generales'] },
+  tienda: { label: 'Tienda', tabs: ['inicio','anuncio','productos','carrito','cupones','transferencia','about','contacto','generales'] },
   compras: { label: 'Compras', tabs: ['pedidos','mensajes'] }
 };
 const ADMIN_TABS = {
@@ -397,6 +410,7 @@ const ADMIN_TABS = {
   anuncio:       { label: 'Anuncio', announce: true },
   productos:     { label: 'Productos' },
   carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
+  cupones: { label: 'Cupones', coupons: true },
   transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
   about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
   contacto:      { label: 'Contacto', fields: [['contactTitle','Título'],['contactIntro','Texto de presentación',true],['contactSent','Mensaje al enviar']] },
@@ -442,6 +456,16 @@ const findP = id => publicProducts().find(p => p.id === id);
 const payPrice = p => Math.round(Math.round((Number(p.price) || 0) * (1 - (Number(p.discount) || 0) / 100)) * (1 - (Number(p.transferDiscount) || 0) / 100));
 const cartTotal = () => Object.entries(cart).reduce((s, [id, q]) => s + (findP(id) ? payPrice(findP(id)) * q : 0), 0);
 const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const money = n => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+const getCoupon = () => { try { return localStorage.getItem('inna-coupon') || ''; } catch (e) { return ''; } };
+const findCoupon = code => code ? (S.cupones || []).find(c => c.activo !== false && String(c.codigo || '').toUpperCase() === String(code).toUpperCase()) || null : null;
+function discountFor(sub) {
+  const c = findCoupon(getCoupon());
+  if (!c || !sub) return 0;
+  const v = Number(c.valor) || 0;
+  const d = c.tipo === 'monto' ? Math.round(v) : Math.round(sub * v / 100);
+  return Math.min(sub, Math.max(0, d));
+}
 
 function priceBlock(p) {
   const base = Number(p.price) || 0;
@@ -534,8 +558,14 @@ function renderCart() {
         <button class="rm" data-act="rm" data-id="${esc(id)}" type="button">Quitar</button>
       </div></div>`;
   }).join('') : `<p class="empty">${esc(S.cartEmpty)}</p>`;
-  const t = cartTotal();
-  $('#total').textContent = t ? fmt(t) : 'A confirmar';
+  const sub = cartTotal();
+  const cup = findCoupon(getCoupon());
+  if (getCoupon() && !cup) { try { localStorage.removeItem('inna-coupon'); } catch (e) {} }
+  const d = discountFor(sub);
+  const box = $('#cup-applied');
+  box.hidden = !cup;
+  box.innerHTML = cup ? `<span>Cupón ${esc(cup.codigo)} · −${money(d)}</span><button class="rm" id="cup-rm" type="button">Quitar</button>` : '';
+  $('#total').textContent = sub ? money(sub - d) : 'A confirmar';
   const co = $('#checkout');
   co.setAttribute('aria-disabled', ids.length ? 'false' : 'true');
   saveCart();
@@ -573,6 +603,25 @@ $('#items').addEventListener('click', e => {
   if (act === 'dec') cart[id] = Math.max(0, (cart[id] || 0) - 1);
   if (act === 'rm') cart[id] = 0;
   if (!cart[id]) delete cart[id];
+  renderCart();
+});
+
+function applyCoupon() {
+  const msg = $('#cup-msg');
+  const code = $('#cup-in').value.trim().toUpperCase();
+  if (!code) { msg.textContent = 'Escribí el código'; return; }
+  if (!findCoupon(code)) { msg.textContent = 'El cupón no es válido'; return; }
+  try { localStorage.setItem('inna-coupon', code); } catch (e) {}
+  $('#cup-in').value = '';
+  msg.textContent = 'Cupón aplicado';
+  renderCart();
+}
+$('#cup-btn').onclick = applyCoupon;
+$('#cup-in').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); applyCoupon(); } });
+$('#cup-applied').addEventListener('click', ev => {
+  if (ev.target.id !== 'cup-rm') return;
+  try { localStorage.removeItem('inna-coupon'); } catch (err) {}
+  $('#cup-msg').textContent = '';
   renderCart();
 });
 
@@ -704,9 +753,12 @@ function renderCompra() {
   const current = selectedShip();
   const ship = current && current !== 'coordinar' ? shipCost(current) : 0;
   const shipText = !current ? 'a elegir' : current === 'coordinar' ? 'a coordinar' : fmt(ship) === 'Consultar' ? 'gratis' : (ship ? fmt(ship) : 'gratis');
+  const d = discountFor(sub);
+  const cup = findCoupon(getCoupon());
   $('#c-resumen').innerHTML = `${lines}
+    ${cup ? `<div><span>Cupón ${esc(cup.codigo)}</span><span>− ${money(d)}</span></div>` : ''}
     <div><span>Envío</span><span>${shipText}</span></div>
-    <div class="big"><span>Total</span><span>${fmt(sub + ship) === 'Consultar' ? 'A confirmar' : fmt(sub + ship)}</span></div>`;
+    <div class="big"><span>Total</span><span>${money(sub - d + ship)}</span></div>`;
 
   const bx = $('#envio-opts');
   if (!bx.dataset.built) {
@@ -747,19 +799,21 @@ async function sendOrder(e) {
   btn.disabled = true;
   msg.textContent = 'Enviando pedido…';
   try {
-    const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items, buyer, envio }) });
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items, buyer, envio, cupon: getCoupon() }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'No se pudo enviar el pedido');
     cart = {};
     saveCart();
+    try { localStorage.removeItem('inna-coupon'); } catch (err) {}
     renderCart();
     compraDone = true;
     $('#c-done').innerHTML = `
       <div class="sum">
         <div><span>Pedido</span><span>${esc(d.id)}</span></div>
-        <div><span>Subtotal</span><span>${fmt(d.subtotal)}</span></div>
+        <div><span>Subtotal</span><span>${money(d.subtotal)}</span></div>
+        ${d.descuento ? `<div><span>Cupón ${esc(d.cupon)}</span><span>− ${money(d.descuento)}</span></div>` : ''}
         <div><span>Envío</span><span>${d.envioPendiente ? 'a coordinar' : (d.envioCosto ? fmt(d.envioCosto) : 'gratis')}</span></div>
-        <div class="big"><span>Total</span><span>${d.envioPendiente ? fmt(d.subtotal) + ' + envío' : fmt(d.total)}</span></div>
+        <div class="big"><span>Total</span><span>${d.envioPendiente ? money(d.subtotal - (d.descuento || 0)) + ' + envío' : money(d.total)}</span></div>
       </div>
       <h3>Pagá por transferencia</h3>
       <div class="transfer-box">${transferHTML()}</div>
@@ -781,6 +835,12 @@ function resetDraft() {
   ADMIN.confirmId = null;
 }
 const amsg = t => { const el = $('#adm-msg'); if (el) el.textContent = t; };
+function setCup(t) {
+  const c = ADMIN.draft.site.cupones[Number(t.dataset.cupi)];
+  if (!c) return;
+  const f = t.dataset.cupf;
+  c[f] = t.type === 'checkbox' ? t.checked : (f === 'valor' ? (Number(t.value) || 0) : t.value);
+}
 
 function renderGate() {
   $('#adm-root').innerHTML = `
@@ -939,9 +999,9 @@ function ordersHTML() {
       <div class="kv">${dir}${b.notas ? ` · Nota: ${esc(b.notas)}` : ''}</div>
       <div class="kv">${esc(o.envioLabel)}</div>
       <div class="kv">${o.items.map(i => `${i.qty} × ${esc(i.name)} (${fmt(i.unit * i.qty)})`).join('<br>')}</div>
-      <div class="kv">Subtotal: <b>${fmt(o.subtotal)}</b></div>
+      <div class="kv">Subtotal: <b>${money(o.subtotal)}</b>${o.descuento ? ` · Cupón ${esc(o.cupon)}: <b>− ${money(o.descuento)}</b>` : ''}</div>
       ${ship}
-      <div class="kv">Total: <b>${o.envioPendiente ? fmt(o.subtotal) + ' + envío' : fmt(o.total)}</b></div>
+      <div class="kv">Total: <b>${o.envioPendiente ? money(o.subtotal - (o.descuento || 0)) + ' + envío' : money(o.total)}</b></div>
       <div class="pbtns">
         ${o.estado === 'pendiente' ? `<button class="btn solid" data-oact="pagar" data-oid="${esc(o.id)}" type="button">Confirmar pago</button>` : ''}
         ${o.estado === 'pagado' ? `<button class="btn" data-oact="enviar" data-oid="${esc(o.id)}" type="button">Marcar enviado</button>` : ''}
@@ -987,12 +1047,29 @@ async function saveList(kind, list) {
   } catch (e) { alert(e.message); }
 }
 
+function couponsHTML() {
+  const C = ADMIN.draft.site.cupones || (ADMIN.draft.site.cupones = []);
+  return `<p class="kv">Los cupones se aplican en el carrito. Porcentaje descuenta un % del subtotal; Monto descuenta una cantidad fija en pesos.</p>
+    <div class="pbtns"><button class="btn solid" data-act="addcup" type="button">+ Agregar cupón</button></div>` +
+    C.map((c, i) => `
+      <div class="prod" style="grid-template-columns:1fr">
+        <div class="grid3">
+          <div><label>Código</label><input data-cupi="${i}" data-cupf="codigo" value="${esc(c.codigo)}"></div>
+          <div><label>Tipo</label><select data-cupi="${i}" data-cupf="tipo"><option value="porcentaje" ${c.tipo !== 'monto' ? 'selected' : ''}>Porcentaje %</option><option value="monto" ${c.tipo === 'monto' ? 'selected' : ''}>Monto $</option></select></div>
+          <div><label>Valor</label><input type="number" min="0" data-cupi="${i}" data-cupf="valor" value="${Number(c.valor) || 0}"></div>
+        </div>
+        <div class="toggle"><label><input type="checkbox" data-cupi="${i}" data-cupf="activo" ${c.activo !== false ? 'checked' : ''}> Activo</label></div>
+        <div class="pbtns"><button class="btn" data-act="delcup" data-i="${i}" type="button">${ADMIN.confirmId === 'cup' + i ? 'Confirmar eliminar' : 'Eliminar'}</button></div>
+      </div>`).join('') || '<p class="lead">No hay cupones cargados.</p>';
+}
+
 function renderTab() {
   const b = $('#tabbody');
   if (!b) return;
   const d = ADMIN.draft, t = ADMIN_TABS[ADMIN.tab];
   if (t.orders) { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
   if (t.messages) { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
+  if (t.coupons) { b.innerHTML = couponsHTML(); return; }
   if (ADMIN.tab === 'productos') { b.innerHTML = productsHTML(); return; }
   let html = '';
   if (t.announce) html += announceField();
@@ -1045,6 +1122,12 @@ adminRoot.addEventListener('click', e => {
   if (!b) return;
   const act = b.dataset.act, i = Number(b.dataset.i);
   const P = ADMIN.draft && ADMIN.draft.products;
+  if (act === 'addcup') { (ADMIN.draft.site.cupones = ADMIN.draft.site.cupones || []).push({ codigo: '', tipo: 'porcentaje', valor: 10, activo: true }); renderTab(); return; }
+  if (act === 'delcup') {
+    const C = ADMIN.draft.site.cupones, key = 'cup' + i;
+    if (ADMIN.confirmId === key) { C.splice(i, 1); ADMIN.confirmId = null; } else ADMIN.confirmId = key;
+    renderTab(); return;
+  }
   if (act === 'login') return login();
   if (act === 'logout') return logout();
   if (act === 'discard') { resetDraft(); renderAdmin(); return; }
@@ -1066,6 +1149,7 @@ adminRoot.addEventListener('click', e => {
 adminRoot.addEventListener('input', e => {
   const t = e.target;
   if (!ADMIN.draft) return;
+  if (t.dataset.cupi !== undefined) { setCup(t); return; }
   if (t.dataset.site) setPath(ADMIN.draft.site, t.dataset.site, t.value);
   if (t.dataset.snum) ADMIN.draft.site[t.dataset.snum] = Number(t.value) || 0;
   if (t.dataset.imgurl) ADMIN.draft.site.images[t.dataset.imgurl] = t.value;
@@ -1081,10 +1165,11 @@ adminRoot.addEventListener('change', async e => {
   if (t.dataset.ocost !== undefined && ADMIN.orders) {
     const id = t.dataset.ocost, costo = Number(t.value) || 0;
     saveList('orders', ADMIN.orders.map(o => o.id === id
-      ? { ...o, envioCosto: costo, envioPendiente: false, total: o.subtotal + costo } : o));
+      ? { ...o, envioCosto: costo, envioPendiente: false, total: o.subtotal - (o.descuento || 0) + costo } : o));
     return;
   }
   if (!ADMIN.draft) return;
+  if (t.dataset.cupi !== undefined) { setCup(t); return; }
   if (t.type === 'checkbox' && t.dataset.sbool) { ADMIN.draft.site[t.dataset.sbool] = t.checked; return; }
   if (t.type === 'checkbox' && t.dataset.pi !== undefined) {
     ADMIN.draft.products[Number(t.dataset.pi)].visible = t.checked; return;
@@ -1103,7 +1188,11 @@ adminRoot.addEventListener('change', async e => {
 async function saveAll() {
   amsg('Guardando…');
   try {
-    const site = { ...ADMIN.draft.site, productsReady: true };
+    const cupones = (ADMIN.draft.site.cupones || []).filter(c => String(c.codigo || '').trim()).map(c => ({
+      codigo: String(c.codigo).trim().toUpperCase(), tipo: c.tipo === 'monto' ? 'monto' : 'porcentaje',
+      valor: Math.max(0, Number(c.valor) || 0), activo: c.activo !== false
+    }));
+    const site = { ...ADMIN.draft.site, productsReady: true, cupones };
     const products = ADMIN.draft.products.map((p, i) => ({
       id: p.id, name: p.name || '', desc: p.desc || '', detail: p.detail || '',
       price: Number(p.price) || 0, discount: Math.min(95, Math.max(0, Number(p.discount) || 0)),
