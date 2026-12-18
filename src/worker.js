@@ -128,6 +128,19 @@ async function contact(request, env) {
 }
 
 /* Orders: the server recalculates prices from the saved catalog, so the browser cannot change them */
+/* Descuenta (o devuelve, con delta positivo) stock de los productos que lo controlan */
+async function adjustStock(env, deltas) {
+  if (!deltas.size) return;
+  const content = JSON.parse((await env.INNA_KV.get('content')) || 'null') || {};
+  let changed = false;
+  for (const p of content.products || []) {
+    if (!deltas.has(p.id) || typeof p.stock !== 'number') continue;
+    p.stock = Math.max(0, p.stock + deltas.get(p.id));
+    changed = true;
+  }
+  if (changed) await env.INNA_KV.put('content', JSON.stringify(content));
+}
+
 async function createOrder(request, env) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b !== 'object') return json({ error: 'Datos inválidos' }, 400);
@@ -163,6 +176,8 @@ async function createOrder(request, env) {
     const qty = Math.min(20, Math.max(1, parseInt(it && it.qty, 10) || 0));
     const p = products.find(x => x.id === (it && it.id) && x.visible !== false && !x.presencial);
     if (!p || !qty) continue;
+    const st = typeof p.stock === 'number' ? p.stock : null;
+    if (st !== null && qty > st) return json({ error: st > 0 ? `Solo quedan ${st} de "${p.name}"` : `"${p.name}" está agotada` }, 400);
     const list = Number(p.price) || 0;
     if (!list) return json({ error: `"${p.name}" no tiene precio: escribinos para comprarla` }, 400);
     const afterDisc = Math.round(list * (1 - (Number(p.discount) || 0) / 100));
@@ -209,6 +224,7 @@ async function createOrder(request, env) {
     fidelidadPct,
     total: subtotal - descuento - fidelidadMonto + envioCosto
   };
+  await adjustStock(env, new Map(items.map(i => [i.id, -i.qty])));
   const list = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
   list.unshift(order);
   await env.INNA_KV.put('orders', JSON.stringify(list.slice(0, 500)));
@@ -306,6 +322,15 @@ async function saveAdmin(key, request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
   const body = await request.json().catch(() => null);
   if (!Array.isArray(body)) return json({ error: 'Datos inválidos' }, 400);
+  if (key === 'presencial') {
+    // Cada venta cargada descuenta stock; si se borra, se devuelve
+    const prevSales = JSON.parse((await env.INNA_KV.get('presencial')) || '[]');
+    const d = new Map();
+    const mover = (sale, signo) => (sale.items || []).forEach(i => d.set(i.id, (d.get(i.id) || 0) + signo * (i.qty || 0)));
+    body.filter(s => !prevSales.some(p => p.id === s.id)).forEach(s => mover(s, -1));
+    prevSales.filter(s => !body.some(n => n.id === s.id)).forEach(s => mover(s, 1));
+    await adjustStock(env, d);
+  }
   if (key === 'orders') {
     const prev = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
     const before = new Map(prev.map(o => [o.id, o.estado]));

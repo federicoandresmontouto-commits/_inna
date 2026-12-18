@@ -318,7 +318,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
     <a href="#productos">Productos</a>
     <a href="#contacto">Contacto</a>
     <a href="#about">Nosotras</a>
-    <button type="button" id="menuCart">Carrito</button>
   </div>
   <a class="nd-account" href="#cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="nd-acc-text">Mi cuenta</span></a>
 </nav>
@@ -601,6 +600,9 @@ function allProducts() {
 }
 const publicProducts = () => allProducts().filter(p => p.visible !== false && p.presencial !== true);
 const findP = id => publicProducts().find(p => p.id === id);
+/* Stock: número = piezas disponibles; sin número = sin control */
+const stockOf = p => (typeof p.stock === 'number' ? p.stock : null);
+const agotado = p => stockOf(p) !== null && stockOf(p) <= 0;
 
 /* Every sale is by transfer: the price a buyer pays is the list price after both discounts */
 const payPrice = p => Math.round(Math.round((Number(p.price) || 0) * (1 - (Number(p.discount) || 0) / 100)) * (1 - (Number(p.transferDiscount) || 0) / 100));
@@ -714,7 +716,7 @@ function renderGrid() {
       <p>${esc(p.desc)}</p>
       <div class="row">
         <div class="price-box">${priceBlock(p)}</div>
-        <button class="add" data-id="${esc(p.id)}" type="button">Agregar</button>
+        ${agotado(p) ? '<button class="add" type="button" disabled>Agotado</button>' : `<button class="add" data-id="${esc(p.id)}" type="button">Agregar</button>`}
       </div>
     </article>`).join('') || '<p class="lead">Próximamente nuevas piezas.</p>';
   reveal(document.querySelectorAll('#grid .card'));
@@ -731,6 +733,8 @@ function renderDetail(id) {
     return;
   }
   $('#d-add').hidden = false;
+  $('#d-add').disabled = agotado(p);
+  $('#d-add').textContent = agotado(p) ? 'Agotado' : 'Agregar al carrito';
   $('#d-img').innerHTML = p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}">` : '';
   $('#d-name').textContent = p.name;
   $('#d-price').innerHTML = priceBlock(p);
@@ -777,6 +781,11 @@ function reveal(els) {
 
 /* Cart: add, change quantities */
 function addToCart(id, btn) {
+  const p = findP(id);
+  if (p && stockOf(p) !== null && (cart[id] || 0) >= stockOf(p)) {
+    alert(agotado(p) ? 'Esta pieza está agotada' : 'No quedan más piezas disponibles de esta');
+    return;
+  }
   cart[id] = (cart[id] || 0) + 1;
   renderCart();
   if (!btn) return;
@@ -841,7 +850,6 @@ function toggleCart(on) {
 function closeAll() { setMenu(false); toggleCart(false); }
 burger.onclick = () => setMenu(!menuEl.classList.contains('on'));
 $('#openCart').onclick = () => toggleCart(true);
-$('#menuCart').onclick = () => toggleCart(true);
 $('#closeCart').onclick = () => toggleCart(false);
 scrim.onclick = closeAll;
 menuEl.addEventListener('click', e => { if (e.target.tagName === 'A') closeAll(); });
@@ -1184,6 +1192,8 @@ function productEditorHTML(p, i) {
             <div><label>Extra por transferencia %</label><input type="number" min="0" max="95" data-pi="${i}" data-f="transferDiscount" value="${Number(p.transferDiscount) || 0}"></div>
             <div><label>Etiqueta (ej. Oferta)</label><input data-pi="${i}" data-f="promo" value="${esc(p.promo || '')}"></div>
           </div>
+          <label>Stock (dejalo vacío si no querés controlarlo)</label>
+          <input type="number" min="0" data-pi="${i}" data-f="stock" value="${typeof p.stock === 'number' ? p.stock : ''}">
           <label>Descripción corta (en la colección)</label><input data-pi="${i}" data-f="desc" value="${esc(p.desc)}">
           <label>Descripción detallada (en la página de la pieza)</label><textarea data-pi="${i}" data-f="detail">${esc(p.detail || '')}</textarea>
           <div class="toggle"><label><input type="checkbox" data-pi="${i}" data-f="visible" ${p.visible !== false ? 'checked' : ''}> Visible en la tienda</label></div>
@@ -1214,7 +1224,7 @@ function productsHTML() {
     <button class="pcell ${ADMIN.sel === p.id ? 'on' : ''} ${p.visible === false ? 'off' : ''}" data-act="pick" data-id="${esc(p.id)}" type="button">
       ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<span class="nophoto"></span>'}
       <span class="pname">${esc(p.name || 'Sin nombre')}</span>
-      <span class="pmeta">${Number(p.price) ? fmt(p.price) : 'Consultar'}${p.presencial ? ' · presencial' : ''}${p.visible === false ? ' · oculta' : ''}</span>
+      <span class="pmeta">${Number(p.price) ? fmt(p.price) : 'Consultar'}${typeof p.stock === 'number' ? ' · stock ' + p.stock : ''}${p.presencial ? ' · presencial' : ''}${p.visible === false ? ' · oculta' : ''}</span>
     </button>`).join('');
   const i = P.findIndex(p => p.id === ADMIN.sel);
   return catBlock + `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>
@@ -1663,6 +1673,7 @@ adminRoot.addEventListener('input', e => {
   if (t.dataset.imgurl) ADMIN.draft.site.images[t.dataset.imgurl] = t.value;
   if (t.dataset.pi !== undefined && t.dataset.f) {
     const p = ADMIN.draft.products[Number(t.dataset.pi)];
+    if (t.dataset.f === 'stock') { p.stock = t.value === '' ? null : Math.max(0, Number(t.value) || 0); return; }
     const numeric = ['price', 'discount', 'transferDiscount'];
     p[t.dataset.f] = numeric.includes(t.dataset.f) ? (Number(t.value) || 0) : t.value;
   }
@@ -1715,7 +1726,7 @@ async function saveAll() {
       id: p.id, name: p.name || '', desc: p.desc || '', detail: p.detail || '',
       price: Number(p.price) || 0, discount: Math.min(95, Math.max(0, Number(p.discount) || 0)),
       transferDiscount: Math.min(95, Math.max(0, Number(p.transferDiscount) || 0)),
-      promo: p.promo || '', img: p.img || '', visible: p.visible !== false, presencial: !!p.presencial, order: i, category: p.category || ''
+      promo: p.promo || '', img: p.img || '', visible: p.visible !== false, presencial: !!p.presencial, stock: typeof p.stock === 'number' ? Math.max(0, p.stock) : null, order: i, category: p.category || ''
     }));
     const r = await authFetch('/api/content', {
       method: 'PUT', headers: { 'content-type': 'application/json' },
