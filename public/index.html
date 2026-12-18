@@ -8,7 +8,7 @@
 <meta name="description" content="Accesorios de cuero hechos a mano de la marca INNA: clutches, billeteras y sobres en gamuza, cuero con relieve y apliques de bronce.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--cream:#F3E8CF;--ink:#1c1915;--muted:rgba(243,232,207,.74);--line:rgba(243,232,207,.24);--tex:url("assets/textura.jpg");--bar-h:0px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -115,7 +115,8 @@ body.menu-open .cart-fab{display:none}
 .about-grid{max-width:640px}
 .about-grid p{font-size:14px;line-height:1.95;letter-spacing:.05em;margin-bottom:18px;white-space:pre-line}
 .about-grid p+p{color:var(--muted)}
-.about-grid .about-firma{font-family:'Great Vibes',cursive;font-size:46px;line-height:1.2;letter-spacing:0;text-transform:none;text-align:right;margin:34px 0 0;color:var(--cream)}
+.about-grid .about-firma{font-family:inherit;font-size:15px;line-height:1.6;letter-spacing:.06em;text-align:right;margin:34px 0 0;color:var(--cream)}
+.about-grid .about-firma b{font-weight:700}
 @media(max-width:760px){.about-mark{width:120px}}
 
 /* Contact and checkout forms */
@@ -276,7 +277,7 @@ footer a{color:var(--cream)}
   <div class="about-grid">
     <p id="t-about1"></p>
     <p id="t-about2"></p>
-    <p class="about-firma" id="t-about-firma"></p>
+    <p class="about-firma"><b>Ïn</b>és y Jua<b>na</b></p>
   </div>
 </section>
 
@@ -389,7 +390,6 @@ const DEFAULTS = {
     productsIntro: 'Accesorios de cuero que exploran colores, texturas y combinaciones, pensados para salir de lo convencional.',
     aboutTitle: 'About Us',
     aboutP1: 'INNA es un proyecto de accesorios de cuero hechos a mano, definido por la exploración de colores, texturas y combinaciones.',
-    aboutFirma: 'Juana e Inés',
     aboutP2: 'Cada pieza está pensada para salir de lo convencional y darle un toque distinto a lo cotidiano, con atención al material y a los detalles. Diseños con identidad propia, para usar todos los días y combinar a tu manera.',
     contactTitle: 'Contacto',
     contactIntro: 'Escribinos y te respondemos a la brevedad.',
@@ -437,7 +437,7 @@ const ADMIN_TABS = {
   carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
   cupones: { label: 'Cupones', coupons: true },
   transferencia: { label: 'Transferencia', fields: [['transfer.titular','Titular'],['transfer.cuit','CUIT'],['transfer.banco','Banco'],['transfer.cbu','CBU'],['transfer.alias','Alias'],['transfer.instrucciones','Instrucciones para el comprador',true]] },
-  about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true],['aboutFirma','Firma (abajo a la derecha)']] },
+  about:         { label: 'About Us', fields: [['aboutTitle','Título'],['aboutP1','Párrafo 1',true],['aboutP2','Párrafo 2',true]] },
   contacto:      { label: 'Contacto', fields: [['contactTitle','Título'],['contactIntro','Texto de presentación',true],['contactSent','Mensaje al enviar']] },
   generales:     { label: 'Generales', fields: [['footerText','Pie de página'],['instagram','Link de Instagram'],['whatsapp','Número de WhatsApp (con código de país, ej. 5491112345678)']], bg: true },
   pedidos:       { label: 'Pedidos', orders: true },
@@ -539,7 +539,6 @@ function renderSite() {
   const wnum = String(S.whatsapp || '').replace(/\D/g, '');
   document.querySelectorAll('[data-soc="ig"]').forEach(a => { a.href = S.instagram || '#'; a.hidden = !S.instagram; });
   document.querySelectorAll('[data-soc="wa"]').forEach(a => { a.href = wnum ? 'https://wa.me/' + wnum : '#'; a.hidden = !wnum; });
-  $('#t-about-firma').textContent = S.aboutFirma || '';
   $('#t-note').textContent = S.cartNote;
   $('#checkout').textContent = 'Finalizar compra';
   document.querySelectorAll('[data-img]').forEach(el => { el.src = S.images[el.dataset.img] || DEFAULTS.site.images[el.dataset.img]; });
