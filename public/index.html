@@ -1227,7 +1227,8 @@ function productsHTML() {
       <span class="pmeta">${Number(p.price) ? fmt(p.price) : 'Consultar'}${typeof p.stock === 'number' ? ' · stock ' + p.stock : ''}${p.presencial ? ' · presencial' : ''}${p.visible === false ? ' · oculta' : ''}</span>
     </button>`).join('');
   const i = P.findIndex(p => p.id === ADMIN.sel);
-  return catBlock + `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>
+  const vacio = !P.length ? `<div class="pbtns"><button class="btn solid" data-act="restore" type="button">Cargar piezas originales</button></div><p class="kv">Carga las 9 piezas de la colección en el borrador. Después apretá Guardar.</p>` : '';
+  return catBlock + vacio + `<div class="pbtns"><button class="btn solid" data-act="add" type="button">+ Agregar pieza</button></div>
     <div class="pgrid">${cells || '<p class="lead">No hay piezas cargadas.</p>'}</div>
     <div class="pedit">${i >= 0 ? productEditorHTML(P[i], i) : '<p class="kv">Tocá una pieza para editarla.</p>'}</div>`;
 }
@@ -1636,6 +1637,12 @@ adminRoot.addEventListener('click', e => {
   if (act === 'logout') return logout();
   if (act === 'discard') { resetDraft(); renderAdmin(); return; }
   if (act === 'save') return saveAll();
+  if (act === 'restore') {
+    if (P.length) return;
+    P.push(...clone(DEFAULTS.products));
+    ADMIN.sel = null;
+    renderTab(); amsg('Piezas cargadas en el borrador. Apretá Guardar.'); return;
+  }
   if (act === 'add') {
     const nid = 'n' + Date.now().toString(36);
     ADMIN.sel = nid;
