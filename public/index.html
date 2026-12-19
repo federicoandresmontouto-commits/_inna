@@ -72,6 +72,17 @@ body.menu-open .cart-fab{display:none}
 .hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(90px + var(--bar-h)) 20px 50px}
 .mono{width:clamp(120px,15vw,180px);display:block;margin:0 auto 14px}
 .wordmark{width:clamp(250px,46vw,500px);display:block;margin:0 auto}
+/* Logo que se "escribe" al abrir la página: se revela de izquierda a derecha con un cursor */
+.wm-type{position:relative;width:clamp(250px,46vw,500px);margin:0 auto}
+.wm-type .wordmark{width:100%}
+.wm-type::after{content:"";position:absolute;top:12%;bottom:12%;left:0;width:3px;background:#F3E8CF;opacity:0;border-radius:2px}
+html:not(.booting) .wm-type:not(.done){animation:wm-reveal 2.2s steps(28,end) forwards}
+html:not(.booting) .wm-type:not(.done)::after{animation:wm-cursor 2.2s steps(28,end) forwards,wm-blink .55s step-end infinite}
+.wm-type.done{clip-path:none}
+.wm-type.done::after{display:none}
+@keyframes wm-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes wm-cursor{from{left:0;opacity:1}to{left:100%;opacity:1}}
+@keyframes wm-blink{0%,50%{background:#F3E8CF}50.01%,100%{background:transparent}}
 .lead{max-width:560px;margin:22px auto 0;font-size:13px;line-height:1.85;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .hero .lead{white-space:pre-line;color:var(--cream);font-size:12px;letter-spacing:.16em;line-height:1.8;margin-top:22px}
 .cta{display:inline-block;margin-top:34px;padding:14px 26px;border:1px solid var(--cream);color:var(--cream);text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:none;cursor:pointer}
@@ -325,7 +336,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 <main id="view-home">
   <section class="hero" id="inicio">
     <img class="mono" data-img="mono" src="assets/mono.png" alt="">
-    <img class="wordmark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna">
+    <div class="wm-type"><img class="wordmark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna"></div>
     <p class="lead" id="t-lead"></p>
     <a class="cta" id="t-cta" href="#productos"></a>
   </section>
@@ -1874,6 +1885,9 @@ async function loadContent(first) {
   document.documentElement.classList.remove('booting');
 }
 loadContent(true);
+document.querySelectorAll('.wm-type').forEach(el => el.addEventListener('animationend', e => {
+  if (e.animationName === 'wm-reveal') el.classList.add('done');
+}));
 let wasClosed = isClosed();
 setInterval(() => {
   const c = isClosed();
