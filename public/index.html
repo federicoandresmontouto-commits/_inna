@@ -279,6 +279,7 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:12px}
 .foot-links a{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);text-decoration:none;opacity:.6;padding:2px 4px;transition:opacity .25s}
 .foot-links a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+.terms-note{max-width:520px;margin:0 auto 22px;text-align:center;font-size:12px;line-height:1.7;opacity:.85}
 .terms-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;margin-top:18px;cursor:pointer}
 .terms-check input{margin-top:4px;flex:0 0 auto}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) center/100% 100% no-repeat;pointer-events:none}
@@ -406,6 +407,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
   <div class="coll-head">
     <h2>Crea tu ïnna</h2>
     <p class="intro" id="t-crearintro"></p>
+    <p class="terms-note">Las piezas a medida no se pueden devolver ni cambiar por gusto. Antes de fabricarla te mandamos bocetos para que los revises.</p>
   </div>
   <form class="form" id="medida-form" novalidate>
     <div class="name-row">
@@ -448,8 +450,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
     <p class="intro">Si querés arrepentirte de una compra, completá este formulario.</p>
   </div>
   <div class="terms-text">
-    <p>Según el artículo 34 de la Ley 24.240 de Defensa del Consumidor, podés revocar una compra realizada a distancia dentro de los 10 días corridos desde la recepción de la pieza. Si todavía no te la entregamos, podés pedirlo en cualquier momento antes de que la recibas.</p>
-    <p>Después de recibir tu solicitud, te escribimos por mail para coordinar la devolución. La pieza tiene que llegar sin uso y con su envoltorio. El reembolso se hace por el mismo medio de pago que usaste, y los costos de devolución los asume la tienda, según lo previsto por la ley.</p>
+    <p><b>Antes de que enviemos tu pedido:</b> podés cancelarlo sin cargo. Si ya pagaste, te devolvemos el dinero por el mismo medio de pago.</p>
+    <p><b>Después de recibirlo:</b> según el artículo 34 de la Ley 24.240 de Defensa del Consumidor, podés revocar la compra dentro de los 10 días corridos desde la recepción de la pieza. La pieza tiene que llegar sin uso y con su envoltorio. Los costos de devolución los asume la tienda, según lo previsto por la ley.</p>
+    <p><b>Lo que no aplica:</b> las piezas de Crea tu ïnna, hechas según tus especificaciones o claramente personalizadas, no se pueden devolver. Este botón es solo para compras de la tienda. La garantía por defectos de fabricación siempre se mantiene.</p>
   </div>
   <form class="form" id="arrep-form" novalidate>
     <div class="name-row">
@@ -612,9 +615,10 @@ Las ideas, bocetos, patrones, técnicas y piezas que desarrollamos en un encargo
 
 Tu encargo no te da derechos exclusivos sobre el diseño. Si querés exclusividad (que esa pieza no se vuelva a fabricar ni a vender), puede acordarse por escrito con un costo adicional. Lo mismo aplica a las fotos del proceso y de la pieza final: podemos publicarlas, salvo que nos pidas por escrito que no lo hagamos antes de la entrega. Tus datos personales no se publican.
 
-## 9. Sin cambios ni devoluciones por gusto
+## 9. Sin devoluciones ni cambios por gusto
+Las piezas confeccionadas según tus especificaciones o claramente personalizadas no pueden devolverse ni cambiarse por gusto, y no están alcanzadas por el derecho de revocación. Así lo prevé el artículo 1116, inciso a), del Código Civil y Comercial de la Nación.
 
-Como son piezas confeccionadas según tus especificaciones, no aceptamos cambios ni devoluciones por cambio de opinión, gusto o diferencia con lo imaginado, una vez aprobado el boceto final y comenzada la producción. Esto no afecta los derechos que te reconoce la ley: la garantía legal por defectos de fabricación y el derecho de revocación o arrepentimiento en los casos en que la ley lo prevé.
+Esto no afecta la garantía legal por defectos de fabricación, que se mantiene. Por eso, la etapa de bocetos (punto 4) es el momento para pedir cambios: una vez aprobado el boceto final por escrito, la pieza entra en producción.
 
 ## 10. Cancelación
 
@@ -659,7 +663,7 @@ Estos términos se rigen por las leyes de la República Argentina. Ante cualquie
 ## 20. Aceptación
 
 Al marcar la casilla "Acepto los términos y condiciones" al enviar un pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación.`,
-    terminosMedidaFecha: '2026-12-19T19:00:00.000-03:00',
+    terminosMedidaFecha: '2026-12-19T20:20:00.000-03:00',
     terminosCompra: `## 1. Quién vende
 La tienda ïnna vende piezas de cuero hechas a mano. Los datos de contacto de la tienda figuran en el mail de confirmación de tu pedido y en los datos de pago.
 
@@ -681,22 +685,26 @@ Las opciones de entrega son retiro en CABA sin costo, envío a CABA con el costo
 
 Desde que la pieza se entrega al correo o a la empresa de envíos, el riesgo de pérdida o daño corresponde al comprador, salvo que la falla sea responsabilidad de la tienda. Si el paquete llega dañado, avisanos dentro de las 48 horas de recibido, con fotos del paquete y de la pieza.
 
-## 6. Derecho de arrepentimiento
-Si comprás a distancia, por esta página, podés revocar la compra dentro de los 10 días corridos desde la recepción de la pieza, en los términos del artículo 34 de la Ley 24.240 de Defensa del Consumidor. Para ejercerlo, usá el botón de arrepentimiento del pie de página o escribinos al mail de la tienda.
+## 6. Cancelación antes del envío
+Podés cancelar tu compra sin cargo mientras la pieza no haya sido enviada. Para hacerlo, usá el botón de arrepentimiento del pie de página. Si el pago ya estaba acreditado, te devolvemos el dinero por el mismo medio de pago.
 
-Te devolvemos el dinero por el mismo medio de pago que usaste. La pieza debe devolverse sin uso, en el mismo estado en que la recibiste y con su envoltorio. Los costos de devolución los asume la tienda cuando la ley así lo prevé.
+Si el pago no se acredita dentro de los 3 días corridos desde que hiciste el pedido, el pedido puede cancelarse y la pieza vuelve a quedar disponible.
 
-## 7. Cambios y devoluciones por falla
-Si recibís una pieza con defectos de fabricación, o distinta a la que compraste, la cambiamos o te devolvemos el dinero, sin cargo para vos. Los cambios por gusto se aceptan dentro del plazo de arrepentimiento, siempre que la pieza esté sin uso, con su envoltorio y sujeta a disponibilidad.
+## 7. Arrepentimiento después de recibir la pieza
+Si comprás a distancia, por esta página, tenés derecho a revocar la compra dentro de los 10 días corridos desde la recepción de la pieza, según el artículo 34 de la Ley 24.240 de Defensa del Consumidor. Ese derecho no depende de que la pieza tenga fallas.
 
-## 8. Garantía legal
+Para ejercerlo, usá el botón de arrepentimiento del pie de página o escribinos al mail de la tienda. Te devolvemos el dinero por el mismo medio de pago que usaste. La pieza debe devolverse sin uso, en el mismo estado en que la recibiste y con su envoltorio. Los costos de devolución los asume la tienda, según lo previsto por la ley.
+
+## 8. Cambios por falla y cambios por gusto
+Si recibís una pieza con defectos de fabricación, o distinta a la que compraste, la cambiamos o te devolvemos el dinero, sin cargo para vos.
+
+La ley no obliga a cambiar una pieza por gusto. Lo que la ley reconoce para ese caso es el arrepentimiento del punto 7. Como gesto comercial, si la pieza está sin uso y con su envoltorio, podemos cambiarla por otra según disponibilidad.
+
+## 9. Garantía legal
 Todas las piezas tienen la garantía legal por defectos de fabricación prevista en la Ley 24.240 y sus modificaciones. La garantía no cubre el uso indebido, la exposición a agua o humedad excesiva, los químicos, los golpes, el desgaste normal por uso, ni la pátina o los cambios naturales que el cuero adquiere con el tiempo.
 
-## 9. Cuidado de la pieza
+## 10. Cuidado de la pieza
 Recomendamos evitar el contacto con agua, el sol directo prolongado, los perfumes y los productos químicos. Ante la duda, consultanos antes de limpiarla.
-
-## 10. Cancelación
-Podés cancelar tu pedido antes de que el pago sea acreditado, sin cargo. Si el pago no se acredita dentro de los 3 días corridos desde que hiciste el pedido, el pedido puede cancelarse y la pieza vuelve a quedar disponible. Una vez acreditado el pago, la cancelación se rige por las reglas de los puntos 6 y 7.
 
 ## 11. Datos personales
 Los datos que nos das (nombre, mail, teléfono, domicilio y datos de envío) se usan para procesar tu compra, enviarla, emitir los comprobantes que correspondan y contactarte sobre tu pedido. Los tratamos de acuerdo con la Ley 25.326 de Protección de los Datos Personales. Solo los compartimos con quien necesitamos para el envío o cuando la ley lo exige.
@@ -716,9 +724,8 @@ Podemos actualizar estos términos. La versión que rige tu compra es la vigente
 Estos términos se rigen por las leyes de la República Argentina. Ante cualquier conflicto, primero intentaremos resolverlo de manera amistosa. Sin perjuicio de ello, el consumidor puede elegir la jurisdicción que le corresponda según la ley, incluido su domicilio.
 
 ## 16. Aceptación
-Al marcar la casilla "Acepto los términos y condiciones de compra" al confirmar tu pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación junto con tu pedido.
-`,
-    terminosCompraFecha: '2026-12-19T19:00:00.000-03:00',
+Al marcar la casilla "Acepto los términos y condiciones de compra" al confirmar tu pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación junto con tu pedido.`,
+    terminosCompraFecha: '2026-12-19T20:20:00.000-03:00',
     productsTitle: 'Colección',
     productsSub: 'Piezas únicas hechas a mano',
     productsIntro: 'Accesorios de cuero que exploran colores, texturas y combinaciones, pensados para salir de lo convencional.',
