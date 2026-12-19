@@ -168,6 +168,7 @@ async function createOrder(request, env) {
   if (!buyer.nombre || !buyer.apellido || !emailOk(buyer.email) || !buyer.telefono) {
     return json({ error: 'Completá nombre, apellido, mail y teléfono' }, 400);
   }
+  if (b.terminos !== true) return json({ error: 'Tenés que aceptar los términos y condiciones de compra' }, 400);
 
   const envio = b.envio;
   const labels = {
@@ -221,6 +222,7 @@ async function createOrder(request, env) {
     fecha: new Date().toISOString(),
     estado: 'pendiente',
     buyer,
+    terminos: 'Aceptados el ' + new Date().toISOString() + ' · términos de compra vigentes desde ' + (site.terminosCompraFecha || 'sin fecha'),
     envio,
     envioLabel: labels[envio],
     envioCosto,
@@ -554,6 +556,7 @@ async function createEncargo(request, env) {
   }
   if (b.terminos !== true) return json({ error: 'Tenés que aceptar los términos y condiciones' }, 400);
   const m = b.medidas && typeof b.medidas === 'object' ? b.medidas : {};
+  const siteNow = await siteOf(env);
   const encargo = {
     id: 'EN' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(),
     fecha: new Date().toISOString(), estado: 'nuevo',
@@ -561,7 +564,7 @@ async function createEncargo(request, env) {
     colores: clean(b.colores, 300),
     medidas: { alto: clean(m.alto, 20), ancho: clean(m.ancho, 20), profundidad: clean(m.profundidad, 20) },
     accesorios: clean(b.accesorios, 300), iniciales: '',
-    terminos: 'Aceptados el ' + new Date().toISOString() + ' (versión 1)', bocetos: [],
+    terminos: 'Aceptados el ' + new Date().toISOString() + ' · términos de Crea tu ïnna vigentes desde ' + (siteNow.terminosMedidaFecha || 'sin fecha'), bocetos: [],
     descripcion, otros: clean(b.otros, 1000), fechaDeseada: clean(b.fechaDeseada, 20),
     fotos: cleanList(b.fotos, 3, 200).filter(u => u.startsWith('/img/')),
     presupuesto: null, detalle: '', plazo: '', enviado: null

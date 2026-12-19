@@ -274,6 +274,8 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .terms-text{max-width:640px;margin:0 auto;text-align:left;font-size:14px;line-height:1.8;color:var(--cream)}
 .terms-text h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;margin:30px 0 10px}
 .terms-text p{margin:0 0 12px}
+.hero .cta{display:block;width:260px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+.hero .cta + .cta{margin-top:10px}
 .terms-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;margin-top:18px;cursor:pointer}
 .terms-check input{margin-top:4px;flex:0 0 auto}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) center/100% 100% no-repeat;pointer-events:none}
@@ -334,7 +336,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
     <img class="wordmark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna">
     <p class="lead" id="t-lead"></p>
     <a class="cta" id="t-cta" href="#productos"></a>
-    <br><a class="cta" href="#a-medida" style="margin-top:14px">Crea tu ïnna</a>
+    <a class="cta" href="#a-medida">Crea tu ïnna</a>
   </section>
 </main>
 
@@ -400,7 +402,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 <section class="view" id="view-medida" hidden>
   <div class="coll-head">
     <h2>Crea tu ïnna</h2>
-    <p class="intro">Contanos qué pieza imaginás: colores, medidas, accesorios y fotos de referencia. Te mandamos el presupuesto por mail.</p>
+    <p class="intro" id="t-crearintro"></p>
   </div>
   <form class="form" id="medida-form" novalidate>
     <div class="name-row">
@@ -432,53 +434,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 </section>
 <section class="view" id="view-terminos" hidden>
   <div class="coll-head">
-    <h2>Términos y condiciones</h2>
-    <p class="intro">Crea tu ïnna · Versión 1</p>
+    <h2 id="terms-title"></h2>
+    <p class="intro" id="terms-date"></p>
   </div>
-  <div class="terms-text">
-    <h3>1. Qué es "Crea tu ïnna"</h3>
-    <p>Crea tu ïnna es un servicio de piezas de cuero hechas a medida, a partir de una idea, una descripción y, si querés, fotos de referencia. Enviar el formulario no es una compra: es un pedido de presupuesto. No estás obligado a aceptar el presupuesto que te enviemos.</p>
-    <h3>2. Presupuesto</h3>
-    <p>El presupuesto se envía por mail e indica el precio, el detalle del trabajo y el tiempo estimado de entrega. Tiene una validez de 15 días corridos desde su envío. Pasado ese plazo, puede cambiar el precio de los materiales y deberá volver a cotizarse.</p>
-    <h3>3. Confirmación y seña</h3>
-    <p>Para confirmar un encargo hay que abonar la seña indicada en el presupuesto, por transferencia bancaria. Hasta que la seña esté acreditada, no hay compromiso de fabricación ni reserva de materiales.</p>
-    <h3>4. Bocetos y aprobación previa</h3>
-    <p>Antes de fabricar la pieza, te enviamos por mail bocetos o fotos previas para que la revises. Tenés 5 días corridos desde ese envío para pedir cambios. Se permiten hasta dos ajustes de detalle sin costo adicional, como color, tamaño dentro de un rango razonable o ubicación de un accesorio. Los cambios de diseño (forma, estructura, tipo de pieza o elementos nuevos) se presupuestan aparte y pueden demorar la entrega.</p>
-    <p>Una vez que confirmás por escrito el boceto final, la pieza entra en producción y no se aceptan cambios posteriores. Si no respondés dentro del plazo, entendemos que aprobás el boceto.</p>
-    <h3>5. Medidas, colores y accesorios</h3>
-    <p>Las medidas, colores y accesorios se toman de lo que indiques en el formulario, y sos responsable de que esa información sea correcta. Las medidas son orientativas: puede haber variaciones razonables de hasta un 3 % respecto de lo pedido.</p>
-    <h3>6. Piezas artesanales y únicas</h3>
-    <p>Cada pieza se hace a mano. El cuero es un material natural: puede tener variaciones de color, textura, vetas, marcas o pequeñas diferencias entre una pieza y otra. Por eso no hay dos piezas exactamente iguales, las fotos de referencia son orientativas y esas variaciones no se consideran defectos.</p>
-    <h3>7. Imágenes de referencia de terceros</h3>
-    <p>Si nos enviás fotos tomadas de internet u otras fuentes, declarás que tenés derecho a usarlas para este encargo y que no infringen derechos de autor, de imagen ni de marca de terceros. Usamos esas imágenes solo como inspiración: no las reproducimos, no las publicamos ni las comercializamos como propias. Si una imagen genera un reclamo de un tercero, la responsabilidad es de quien la envió.</p>
-    <h3>8. Diseño, reproducción y venta de la pieza</h3>
-    <p>Las ideas, bocetos, patrones, técnicas y piezas que desarrollamos en un encargo forman parte del trabajo de ïnna. Por eso, una vez entregada la pieza, ïnna puede reproducir, vender, mostrar y publicar ese diseño o una versión similar en su tienda, en sus redes y en otros canales, incluso para otras personas, sin pagarte regalías ni compensación.</p>
-    <p>Tu encargo no te da derechos exclusivos sobre el diseño. Si querés exclusividad (que esa pieza no se vuelva a fabricar ni a vender), puede acordarse por escrito con un costo adicional. Lo mismo aplica a las fotos del proceso y de la pieza final: podemos publicarlas, salvo que nos pidas por escrito que no lo hagamos antes de la entrega. Tus datos personales no se publican.</p>
-    <h3>9. Sin cambios ni devoluciones por gusto</h3>
-    <p>Como son piezas confeccionadas según tus especificaciones, no aceptamos cambios ni devoluciones por cambio de opinión, gusto o diferencia con lo imaginado, una vez aprobado el boceto final y comenzada la producción. Esto no afecta los derechos que te reconoce la ley: la garantía legal por defectos de fabricación y el derecho de revocación o arrepentimiento en los casos en que la ley lo prevé.</p>
-    <h3>10. Cancelación</h3>
-    <p>Podés cancelar el encargo antes de que comience la producción. En ese caso, se devuelve la seña descontando los materiales ya comprados y el trabajo realizado hasta ese momento, que te informaremos por escrito. Una vez iniciada la producción, la seña no es reembolsable, salvo que la falla sea nuestra.</p>
-    <h3>11. Precios y pagos</h3>
-    <p>Los precios están expresados en pesos argentinos. El saldo se abona por transferencia antes de la entrega o del envío. No se entrega la pieza con saldo pendiente.</p>
-    <h3>12. Plazos de entrega</h3>
-    <p>Los plazos son estimados y se cuentan desde la confirmación de la seña y la aprobación del boceto. Pueden variar por causas ajenas a nuestro control, como proveedores, feriados o demoras del envío. Si hay una demora importante, te avisamos por mail.</p>
-    <h3>13. Envío y retiro</h3>
-    <p>El envío se coordina por mail y su costo figura en el presupuesto. Desde que la pieza se entrega al correo o a la empresa de envíos, el riesgo de pérdida o daño pasa a ser tuyo, salvo que la pérdida sea responsabilidad nuestra. También podés retirarla en el lugar que coordinemos.</p>
-    <h3>14. Garantía</h3>
-    <p>Cada pieza tiene la garantía legal por defectos de fabricación, de acuerdo con la Ley de Defensa del Consumidor (Ley 24.240) y sus modificaciones. No cubre el uso indebido, la exposición a agua o humedad excesiva, los químicos, los golpes, el desgaste normal por uso, ni la pátina o los cambios naturales que el cuero adquiere con el tiempo.</p>
-    <h3>15. Cuidado de la pieza</h3>
-    <p>Recomendamos evitar el contacto con agua, el sol directo prolongado, los perfumes y los productos químicos. Ante la duda, consultanos antes de limpiarla.</p>
-    <h3>16. Datos personales</h3>
-    <p>Los datos que nos das (nombre, mail, teléfono, medidas y fotos) se usan solo para atender tu encargo, enviarte el presupuesto y los bocetos, y contactarte por tu pedido. Los tratamos de acuerdo con la Ley 25.326 de Protección de los Datos Personales. Podés pedir acceso, corrección o eliminación de tus datos escribiendo al mail de la tienda.</p>
-    <h3>17. Fuerza mayor</h3>
-    <p>No somos responsables por demoras o incumplimientos causados por hechos fuera de nuestro control razonable, como cortes de servicios, incendios, inundaciones, medidas de autoridades o problemas graves de transporte.</p>
-    <h3>18. Cambios en estos términos</h3>
-    <p>Podemos actualizar estos términos. La versión que rige un encargo es la vigente al momento en que lo aceptaste, y queda registrada junto con la fecha de aceptación.</p>
-    <h3>19. Ley aplicable y conflictos</h3>
-    <p>Estos términos se rigen por las leyes de la República Argentina. Ante cualquier conflicto, primero intentaremos resolverlo de manera amistosa. Sin perjuicio de ello, el consumidor puede elegir la jurisdicción que le corresponda según la ley, incluido su domicilio.</p>
-    <h3>20. Aceptación</h3>
-    <p>Al marcar la casilla "Acepto los términos y condiciones" al enviar un pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación.</p>
-  </div>
+  <div class="terms-text" id="terms-body"></div>
 </section>
 <section class="view" id="view-fidelizacion" hidden>
   <div class="coll-head">
@@ -536,6 +495,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
     <h3>Pago por transferencia</h3>
     <div class="transfer-box" id="transfer-box"></div>
 
+    <label class="terms-check"><input type="checkbox" id="b-terms"> <span>Acepto los <a href="#terminos-compra" target="_blank" rel="noopener">términos y condiciones de compra</a></span></label>
     <div class="form-actions">
       <button class="btn solid" id="buy-send" type="submit">Confirmar pedido</button>
       <span class="msg" id="buy-msg"></span>
@@ -584,6 +544,150 @@ const DEFAULTS = {
   site: {
     heroLead: 'Piezas únicas\nhechas a mano',
     ctaText: 'Ver la colección',
+    crearIntro: 'Contanos qué pieza imaginás: colores, medidas, accesorios y fotos de referencia. Te mandamos el presupuesto por mail.',
+    terminosMedida: `## 1. Qué es "Crea tu ïnna"
+
+Crea tu ïnna es un servicio de piezas de cuero hechas a medida, a partir de una idea, una descripción y, si querés, fotos de referencia. Enviar el formulario no es una compra: es un pedido de presupuesto. No estás obligado a aceptar el presupuesto que te enviemos.
+
+## 2. Presupuesto
+
+El presupuesto se envía por mail e indica el precio, el detalle del trabajo y el tiempo estimado de entrega. Tiene una validez de 15 días corridos desde su envío. Pasado ese plazo, puede cambiar el precio de los materiales y deberá volver a cotizarse.
+
+## 3. Confirmación y seña
+
+Para confirmar un encargo hay que abonar la seña indicada en el presupuesto, por transferencia bancaria. Hasta que la seña esté acreditada, no hay compromiso de fabricación ni reserva de materiales.
+
+## 4. Bocetos y aprobación previa
+
+Antes de fabricar la pieza, te enviamos por mail bocetos o fotos previas para que la revises. Tenés 5 días corridos desde ese envío para pedir cambios. Se permiten hasta dos ajustes de detalle sin costo adicional, como color, tamaño dentro de un rango razonable o ubicación de un accesorio. Los cambios de diseño (forma, estructura, tipo de pieza o elementos nuevos) se presupuestan aparte y pueden demorar la entrega.
+
+Una vez que confirmás por escrito el boceto final, la pieza entra en producción y no se aceptan cambios posteriores. Si no respondés dentro del plazo, entendemos que aprobás el boceto.
+
+## 5. Medidas, colores y accesorios
+
+Las medidas, colores y accesorios se toman de lo que indiques en el formulario, y sos responsable de que esa información sea correcta. Las medidas son orientativas: puede haber variaciones razonables de hasta un 3 % respecto de lo pedido.
+
+## 6. Piezas artesanales y únicas
+
+Cada pieza se hace a mano. El cuero es un material natural: puede tener variaciones de color, textura, vetas, marcas o pequeñas diferencias entre una pieza y otra. Por eso no hay dos piezas exactamente iguales, las fotos de referencia son orientativas y esas variaciones no se consideran defectos.
+
+## 7. Imágenes de referencia de terceros
+
+Si nos enviás fotos tomadas de internet u otras fuentes, declarás que tenés derecho a usarlas para este encargo y que no infringen derechos de autor, de imagen ni de marca de terceros. Usamos esas imágenes solo como inspiración: no las reproducimos, no las publicamos ni las comercializamos como propias. Si una imagen genera un reclamo de un tercero, la responsabilidad es de quien la envió.
+
+## 8. Diseño, reproducción y venta de la pieza
+
+Las ideas, bocetos, patrones, técnicas y piezas que desarrollamos en un encargo forman parte del trabajo de ïnna. Por eso, una vez entregada la pieza, ïnna puede reproducir, vender, mostrar y publicar ese diseño o una versión similar en su tienda, en sus redes y en otros canales, incluso para otras personas, sin pagarte regalías ni compensación.
+
+Tu encargo no te da derechos exclusivos sobre el diseño. Si querés exclusividad (que esa pieza no se vuelva a fabricar ni a vender), puede acordarse por escrito con un costo adicional. Lo mismo aplica a las fotos del proceso y de la pieza final: podemos publicarlas, salvo que nos pidas por escrito que no lo hagamos antes de la entrega. Tus datos personales no se publican.
+
+## 9. Sin cambios ni devoluciones por gusto
+
+Como son piezas confeccionadas según tus especificaciones, no aceptamos cambios ni devoluciones por cambio de opinión, gusto o diferencia con lo imaginado, una vez aprobado el boceto final y comenzada la producción. Esto no afecta los derechos que te reconoce la ley: la garantía legal por defectos de fabricación y el derecho de revocación o arrepentimiento en los casos en que la ley lo prevé.
+
+## 10. Cancelación
+
+Podés cancelar el encargo antes de que comience la producción. En ese caso, se devuelve la seña descontando los materiales ya comprados y el trabajo realizado hasta ese momento, que te informaremos por escrito. Una vez iniciada la producción, la seña no es reembolsable, salvo que la falla sea nuestra.
+
+## 11. Precios y pagos
+
+Los precios están expresados en pesos argentinos. El saldo se abona por transferencia antes de la entrega o del envío. No se entrega la pieza con saldo pendiente.
+
+## 12. Plazos de entrega
+
+Los plazos son estimados y se cuentan desde la confirmación de la seña y la aprobación del boceto. Pueden variar por causas ajenas a nuestro control, como proveedores, feriados o demoras del envío. Si hay una demora importante, te avisamos por mail.
+
+## 13. Envío y retiro
+
+El envío se coordina por mail y su costo figura en el presupuesto. Desde que la pieza se entrega al correo o a la empresa de envíos, el riesgo de pérdida o daño pasa a ser tuyo, salvo que la pérdida sea responsabilidad nuestra. También podés retirarla en el lugar que coordinemos.
+
+## 14. Garantía
+
+Cada pieza tiene la garantía legal por defectos de fabricación, de acuerdo con la Ley de Defensa del Consumidor (Ley 24.240) y sus modificaciones. No cubre el uso indebido, la exposición a agua o humedad excesiva, los químicos, los golpes, el desgaste normal por uso, ni la pátina o los cambios naturales que el cuero adquiere con el tiempo.
+
+## 15. Cuidado de la pieza
+
+Recomendamos evitar el contacto con agua, el sol directo prolongado, los perfumes y los productos químicos. Ante la duda, consultanos antes de limpiarla.
+
+## 16. Datos personales
+
+Los datos que nos das (nombre, mail, teléfono, medidas y fotos) se usan solo para atender tu encargo, enviarte el presupuesto y los bocetos, y contactarte por tu pedido. Los tratamos de acuerdo con la Ley 25.326 de Protección de los Datos Personales. Podés pedir acceso, corrección o eliminación de tus datos escribiendo al mail de la tienda.
+
+## 17. Fuerza mayor
+
+No somos responsables por demoras o incumplimientos causados por hechos fuera de nuestro control razonable, como cortes de servicios, incendios, inundaciones, medidas de autoridades o problemas graves de transporte.
+
+## 18. Cambios en estos términos
+
+Podemos actualizar estos términos. La versión que rige un encargo es la vigente al momento en que lo aceptaste, y queda registrada junto con la fecha de aceptación.
+
+## 19. Ley aplicable y conflictos
+
+Estos términos se rigen por las leyes de la República Argentina. Ante cualquier conflicto, primero intentaremos resolverlo de manera amistosa. Sin perjuicio de ello, el consumidor puede elegir la jurisdicción que le corresponda según la ley, incluido su domicilio.
+
+## 20. Aceptación
+
+Al marcar la casilla "Acepto los términos y condiciones" al enviar un pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación.`,
+    terminosMedidaFecha: '2026-12-19T19:00:00.000-03:00',
+    terminosCompra: `## 1. Quién vende
+La tienda ïnna vende piezas de cuero hechas a mano. Los datos de contacto de la tienda figuran en el mail de confirmación de tu pedido y en los datos de pago.
+
+## 2. Precios y forma de pago
+Los precios están expresados en pesos argentinos y se muestran en el carrito antes de confirmar la compra. Los descuentos por transferencia, los cupones y los beneficios de fidelización se calculan al momento de la compra según las condiciones vigentes en ese momento.
+
+El pago se hace por transferencia bancaria a los datos que se muestran al confirmar el pedido. El pedido queda confirmado cuando la tienda acredita el pago. Hasta entonces, la pieza puede quedar reservada, pero no está vendida.
+
+## 3. Stock y disponibilidad
+Las piezas tienen stock limitado. Si una pieza se agota después de que hiciste el pedido y antes de la confirmación del pago, te avisamos por mail y te devolvemos el dinero que hayas pagado por esa pieza, o te ofrecemos una alternativa si la aceptás.
+
+## 4. Cupones y fidelización
+Los cupones son personales e intransferibles, tienen las condiciones de uso que se indican al momento de aplicarlos, no son acumulables entre sí y no tienen valor en efectivo.
+
+Los beneficios de fidelización se generan por compras confirmadas, se aplican según las condiciones publicadas en la página y no son transferibles. La tienda puede modificar estas condiciones para compras futuras, sin afectar los beneficios ya generados.
+
+## 5. Envío y retiro
+Las opciones de entrega son retiro en CABA sin costo, envío a CABA con el costo indicado en el carrito, o envío a coordinar. Los plazos de entrega son estimados.
+
+Desde que la pieza se entrega al correo o a la empresa de envíos, el riesgo de pérdida o daño corresponde al comprador, salvo que la falla sea responsabilidad de la tienda. Si el paquete llega dañado, avisanos dentro de las 48 horas de recibido, con fotos del paquete y de la pieza.
+
+## 6. Derecho de arrepentimiento
+Si comprás a distancia, por esta página, podés revocar la compra dentro de los 10 días corridos desde la recepción de la pieza, en los términos del artículo 34 de la Ley 24.240 de Defensa del Consumidor. Para ejercerlo, escribinos al mail de la tienda.
+
+Te devolvemos el dinero por el mismo medio de pago que usaste. La pieza debe devolverse sin uso, en el mismo estado en que la recibiste y con su envoltorio. Los costos de devolución los asume la tienda cuando la ley así lo prevé.
+
+## 7. Cambios y devoluciones por falla
+Si recibís una pieza con defectos de fabricación, o distinta a la que compraste, la cambiamos o te devolvemos el dinero, sin cargo para vos. Los cambios por gusto se aceptan dentro del plazo de arrepentimiento, siempre que la pieza esté sin uso, con su envoltorio y sujeta a disponibilidad.
+
+## 8. Garantía legal
+Todas las piezas tienen la garantía legal por defectos de fabricación prevista en la Ley 24.240 y sus modificaciones. La garantía no cubre el uso indebido, la exposición a agua o humedad excesiva, los químicos, los golpes, el desgaste normal por uso, ni la pátina o los cambios naturales que el cuero adquiere con el tiempo.
+
+## 9. Cuidado de la pieza
+Recomendamos evitar el contacto con agua, el sol directo prolongado, los perfumes y los productos químicos. Ante la duda, consultanos antes de limpiarla.
+
+## 10. Cancelación
+Podés cancelar tu pedido antes de que el pago sea acreditado, sin cargo. Si el pago no se acredita dentro de los 3 días corridos desde que hiciste el pedido, el pedido puede cancelarse y la pieza vuelve a quedar disponible. Una vez acreditado el pago, la cancelación se rige por las reglas de los puntos 6 y 7.
+
+## 11. Datos personales
+Los datos que nos das (nombre, mail, teléfono, domicilio y datos de envío) se usan para procesar tu compra, enviarla, emitir los comprobantes que correspondan y contactarte sobre tu pedido. Los tratamos de acuerdo con la Ley 25.326 de Protección de los Datos Personales. Solo los compartimos con quien necesitamos para el envío o cuando la ley lo exige.
+
+Podés pedir acceso, corrección o eliminación de tus datos escribiendo al mail de la tienda.
+
+## 12. Comunicaciones
+Los avisos sobre tu pedido se envían al mail que indicaste al comprar. Te pedimos mantener tus datos actualizados.
+
+## 13. Fuerza mayor
+No somos responsables por demoras o incumplimientos causados por hechos fuera de nuestro control razonable, como cortes de servicios, incendios, inundaciones, medidas de autoridades o problemas graves de transporte.
+
+## 14. Cambios en estos términos
+Podemos actualizar estos términos. La versión que rige tu compra es la vigente al momento en que la aceptaste, y queda registrada junto con la fecha de aceptación.
+
+## 15. Ley aplicable y conflictos
+Estos términos se rigen por las leyes de la República Argentina. Ante cualquier conflicto, primero intentaremos resolverlo de manera amistosa. Sin perjuicio de ello, el consumidor puede elegir la jurisdicción que le corresponda según la ley, incluido su domicilio.
+
+## 16. Aceptación
+Al marcar la casilla "Acepto los términos y condiciones de compra" al confirmar tu pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación junto con tu pedido.
+`,
+    terminosCompraFecha: '2026-12-19T19:00:00.000-03:00',
     productsTitle: 'Colección',
     productsSub: 'Piezas únicas hechas a mano',
     productsIntro: 'Accesorios de cuero que exploran colores, texturas y combinaciones, pensados para salir de lo convencional.',
@@ -635,12 +739,13 @@ const DEFAULTS = {
 const ADMIN_SECS = [
   { k: 'tienda', label: 'Tienda' }, { k: 'productos', label: 'Productos' }, { k: 'pedidos', label: 'Compras' },
   { k: 'clientes', label: 'Clientes' }, { k: 'estadisticas', label: 'Estadísticas' }, { k: 'presencial', label:'Presencial' },
-  { k: 'encargos', label: 'A medida' }, { k: 'mensajes', label: 'Mensajes' }, { k: 'apagar', label: 'Apagar tienda' }
+  { k: 'encargos', label: 'Crea tu ïnna' }, { k: 'mensajes', label: 'Mensajes' }, { k: 'apagar', label: 'Apagar tienda' }
 ];
-const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','fidelidad','transferencia','about','contacto','generales'];
+const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','fidelidad','transferencia','about','contacto','legal','generales'];
 const ADMIN_TABS = {
   inicio:        { label: 'Inicio', fields: [['heroLead','Texto debajo del logo',true],['ctaText','Botón "ver la colección"'],['productsTitle','Título de la colección'],['productsSub','Subtítulo de la colección'],['productsIntro','Frase de la marca en la colección',true]], images: [['wordmark','Logo ïnna'],['mono','Moño']] },
   anuncio:       { label: 'Anuncio', announce: true },
+  legal:         { label: 'Textos legales', fields: [['crearIntro','Texto de la página Crea tu ïnna',true],['terminosMedida','Términos de Crea tu ïnna (## al inicio marca un título; dejá una línea en blanco entre párrafos)',true],['terminosCompra','Términos de compra (mismo formato)',true]] },
   productos:     { label: 'Productos' },
   carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
   cupones: { label: 'Cupones', coupons: true },
@@ -986,8 +1091,9 @@ function route() {
     return;
   }
   if (h === '#contacto') { show('contacto'); window.scrollTo(0, 0); return; }
-  if (h === '#a-medida') { show('medida'); window.scrollTo(0, 0); return; }
-  if (h === '#terminos') { show('terminos'); window.scrollTo(0, 0); return; }
+  if (h === '#a-medida') { show('medida'); renderMedidaText(); window.scrollTo(0, 0); return; }
+  if (h === '#terminos') { show('terminos'); renderTerms('medida'); window.scrollTo(0, 0); return; }
+  if (h === '#terminos-compra') { show('terminos'); renderTerms('compra'); window.scrollTo(0, 0); return; }
   if (h === '#cuenta') { show('cuenta'); renderCuenta(); window.scrollTo(0, 0); return; }
   if (h === '#fidelizacion') { show('fidelizacion'); renderFidelizacion(); window.scrollTo(0, 0); return; }
   if (h === '#compra') { show('compra'); renderCompra(); window.scrollTo(0, 0); return; }
@@ -1003,6 +1109,24 @@ function route() {
 addEventListener('hashchange', route);
 
 /* Contact form */
+/* ---------- Textos legales ---------- */
+const TERMS_KEYS = {
+  medida: ['terminosMedida', 'terminosMedidaFecha', 'Términos y condiciones de Crea tu ïnna'],
+  compra: ['terminosCompra', 'terminosCompraFecha', 'Términos y condiciones de compra']
+};
+const fmtFecha = iso => { const d = new Date(iso); return isNaN(d) ? 'sin fecha' : d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }); };
+function termsHTML(text) {
+  return String(text || '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
+    .map(b => b.startsWith('## ') ? `<h3>${esc(b.slice(3))}</h3>` : `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('');
+}
+function renderTerms(kind) {
+  const [txt, fk, title] = TERMS_KEYS[kind];
+  $('#terms-title').textContent = title;
+  $('#terms-date').textContent = 'Última modificación: ' + fmtFecha(S[fk]);
+  $('#terms-body').innerHTML = termsHTML(S[txt]);
+}
+function renderMedidaText() { const el = $('#t-crearintro'); if (el) el.textContent = S.crearIntro || ''; }
+
 /* ---------- A medida ---------- */
 $('#medida-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1146,6 +1270,7 @@ async function sendOrder(e) {
     provincia: $('#b-provincia').value, notas: $('#b-notas').value
   };
   if (!envio) { msg.textContent = 'Elegí una forma de envío'; return; }
+  if (!$('#b-terms').checked) { msg.textContent = 'Tenés que aceptar los términos y condiciones de compra'; return; }
   if (!buyer.nombre.trim() || !buyer.apellido.trim() || !buyer.telefono.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email.trim())) {
     msg.textContent = 'Completá nombre, apellido, mail y teléfono';
     return;
@@ -1158,7 +1283,7 @@ async function sendOrder(e) {
   btn.disabled = true;
   msg.textContent = 'Enviando pedido…';
   try {
-    const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items, buyer, envio, cupon: getCoupon() }) });
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items, buyer, envio, cupon: getCoupon(), terminos: true }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'No se pudo enviar el pedido');
     cart = {};
@@ -1903,6 +2028,7 @@ adminRoot.addEventListener('input', e => {
   if (t.dataset.pvf && ADMIN.pv) { ADMIN.pv[t.dataset.pvf] = t.value; if (t.dataset.pvf === 'metodo') updatePvTotal(); return; }
   if (t.dataset.fidn) { ADMIN.draft.site.fidelidad[t.dataset.fidn] = Number(t.value) || 0; return; }
   if (t.dataset.site) setPath(ADMIN.draft.site, t.dataset.site, t.value);
+  if (t.dataset.site === 'terminosMedida' || t.dataset.site === 'terminosCompra') ADMIN.draft.site[t.dataset.site + 'Fecha'] = new Date().toISOString();
   if (t.dataset.snum) ADMIN.draft.site[t.dataset.snum] = Number(t.value) || 0;
   if (t.dataset.imgurl) ADMIN.draft.site.images[t.dataset.imgurl] = t.value;
   if (t.dataset.pi !== undefined && t.dataset.f) {
