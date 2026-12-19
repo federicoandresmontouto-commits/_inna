@@ -271,6 +271,11 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .cuenta-grid h3{margin:0 0 14px}
 .flink{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
 .fid-text{max-width:640px;margin:0 auto;text-align:center;font-size:14px;line-height:1.9;color:var(--cream);white-space:pre-line}
+.terms-text{max-width:640px;margin:0 auto;text-align:left;font-size:14px;line-height:1.8;color:var(--cream)}
+.terms-text h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;margin:30px 0 10px}
+.terms-text p{margin:0 0 12px}
+.terms-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;margin-top:18px;cursor:pointer}
+.terms-check input{margin-top:4px;flex:0 0 auto}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) center/100% 100% no-repeat;pointer-events:none}
 @media (max-width:760px){body::before{background-size:cover}}
 .cuenta-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:900px;margin:0 auto;text-align:left}
@@ -406,25 +411,74 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
       <div class="field"><label for="m-email">Mail</label><input id="m-email" type="email" autocomplete="email"></div>
       <div class="field"><label for="m-tel">Teléfono (opcional)</label><input id="m-tel" type="tel" autocomplete="tel"></div>
     </div>
-    <div class="field"><label for="m-tipo">¿Qué pieza querés?</label>
-      <select id="m-tipo"><option>Clutch</option><option>Cartera</option><option>Billetera</option><option>Sobre</option><option>Cinturón</option><option>Otra</option></select></div>
+    <div class="field"><label for="m-tipo">¿Qué pieza querés?</label><input id="m-tipo" placeholder="Ej: clutch, cartera, cinturón, o lo que imaginés"></div>
     <div class="field"><label for="m-colores">Colores</label><input id="m-colores" placeholder="Ej: camel con apliques bronce"></div>
     <div class="name-row">
       <div class="field"><label for="m-alto">Alto (cm)</label><input id="m-alto" inputmode="decimal"></div>
       <div class="field"><label for="m-ancho">Ancho (cm)</label><input id="m-ancho" inputmode="decimal"></div>
       <div class="field"><label for="m-prof">Profundidad (cm)</label><input id="m-prof" inputmode="decimal"></div>
     </div>
-    <fieldset class="field" id="m-acc"><legend>Accesorios</legend><div class="acc-list" id="m-acc-list"></div></fieldset>
-    <div class="field"><label for="m-ini">Iniciales para grabar (opcional)</label><input id="m-ini" maxlength="20"></div>
+    <div class="field"><label for="m-acc">Accesorios que querés</label><input id="m-acc" placeholder="Ej: apliques, cadena, cierre magnético"></div>
     <div class="field"><label for="m-desc">Contanos la idea</label><textarea id="m-desc" placeholder="Qué querés, para qué lo usás, cómo te imaginás la pieza"></textarea></div>
     <div class="field"><label for="m-otros">Otros detalles (opcional)</label><textarea id="m-otros"></textarea></div>
     <div class="field"><label for="m-fecha">¿Para cuándo la necesitás? (opcional)</label><input id="m-fecha" type="date"></div>
     <div class="field"><label for="m-fotos">Fotos de referencia (hasta 3, de internet o tuyas)</label><input id="m-fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
-    <div class="form-actions">
+    <label class="terms-check"><input type="checkbox" id="m-terms"> <span>Acepto los <a href="#terminos" target="_blank" rel="noopener">términos y condiciones</a></span></label>
+    <div class="form-actions" style="margin-bottom:64px">
       <button class="btn solid" id="m-send" type="submit">Pedir presupuesto</button>
       <span class="msg" id="m-msg"></span>
     </div>
   </form>
+</section>
+<section class="view" id="view-terminos" hidden>
+  <div class="coll-head">
+    <h2>Términos y condiciones</h2>
+    <p class="intro">Crea tu ïnna · Versión 1</p>
+  </div>
+  <div class="terms-text">
+    <h3>1. Qué es "Crea tu ïnna"</h3>
+    <p>Crea tu ïnna es un servicio de piezas de cuero hechas a medida, a partir de una idea, una descripción y, si querés, fotos de referencia. Enviar el formulario no es una compra: es un pedido de presupuesto. No estás obligado a aceptar el presupuesto que te enviemos.</p>
+    <h3>2. Presupuesto</h3>
+    <p>El presupuesto se envía por mail e indica el precio, el detalle del trabajo y el tiempo estimado de entrega. Tiene una validez de 15 días corridos desde su envío. Pasado ese plazo, puede cambiar el precio de los materiales y deberá volver a cotizarse.</p>
+    <h3>3. Confirmación y seña</h3>
+    <p>Para confirmar un encargo hay que abonar la seña indicada en el presupuesto, por transferencia bancaria. Hasta que la seña esté acreditada, no hay compromiso de fabricación ni reserva de materiales.</p>
+    <h3>4. Bocetos y aprobación previa</h3>
+    <p>Antes de fabricar la pieza, te enviamos por mail bocetos o fotos previas para que la revises. Tenés 5 días corridos desde ese envío para pedir cambios. Se permiten hasta dos ajustes de detalle sin costo adicional, como color, tamaño dentro de un rango razonable o ubicación de un accesorio. Los cambios de diseño (forma, estructura, tipo de pieza o elementos nuevos) se presupuestan aparte y pueden demorar la entrega.</p>
+    <p>Una vez que confirmás por escrito el boceto final, la pieza entra en producción y no se aceptan cambios posteriores. Si no respondés dentro del plazo, entendemos que aprobás el boceto.</p>
+    <h3>5. Medidas, colores y accesorios</h3>
+    <p>Las medidas, colores y accesorios se toman de lo que indiques en el formulario, y sos responsable de que esa información sea correcta. Las medidas son orientativas: puede haber variaciones razonables de hasta un 3 % respecto de lo pedido.</p>
+    <h3>6. Piezas artesanales y únicas</h3>
+    <p>Cada pieza se hace a mano. El cuero es un material natural: puede tener variaciones de color, textura, vetas, marcas o pequeñas diferencias entre una pieza y otra. Por eso no hay dos piezas exactamente iguales, las fotos de referencia son orientativas y esas variaciones no se consideran defectos.</p>
+    <h3>7. Imágenes de referencia de terceros</h3>
+    <p>Si nos enviás fotos tomadas de internet u otras fuentes, declarás que tenés derecho a usarlas para este encargo y que no infringen derechos de autor, de imagen ni de marca de terceros. Usamos esas imágenes solo como inspiración: no las reproducimos, no las publicamos ni las comercializamos como propias. Si una imagen genera un reclamo de un tercero, la responsabilidad es de quien la envió.</p>
+    <h3>8. Diseño, reproducción y venta de la pieza</h3>
+    <p>Las ideas, bocetos, patrones, técnicas y piezas que desarrollamos en un encargo forman parte del trabajo de ïnna. Por eso, una vez entregada la pieza, ïnna puede reproducir, vender, mostrar y publicar ese diseño o una versión similar en su tienda, en sus redes y en otros canales, incluso para otras personas, sin pagarte regalías ni compensación.</p>
+    <p>Tu encargo no te da derechos exclusivos sobre el diseño. Si querés exclusividad (que esa pieza no se vuelva a fabricar ni a vender), puede acordarse por escrito con un costo adicional. Lo mismo aplica a las fotos del proceso y de la pieza final: podemos publicarlas, salvo que nos pidas por escrito que no lo hagamos antes de la entrega. Tus datos personales no se publican.</p>
+    <h3>9. Sin cambios ni devoluciones por gusto</h3>
+    <p>Como son piezas confeccionadas según tus especificaciones, no aceptamos cambios ni devoluciones por cambio de opinión, gusto o diferencia con lo imaginado, una vez aprobado el boceto final y comenzada la producción. Esto no afecta los derechos que te reconoce la ley: la garantía legal por defectos de fabricación y el derecho de revocación o arrepentimiento en los casos en que la ley lo prevé.</p>
+    <h3>10. Cancelación</h3>
+    <p>Podés cancelar el encargo antes de que comience la producción. En ese caso, se devuelve la seña descontando los materiales ya comprados y el trabajo realizado hasta ese momento, que te informaremos por escrito. Una vez iniciada la producción, la seña no es reembolsable, salvo que la falla sea nuestra.</p>
+    <h3>11. Precios y pagos</h3>
+    <p>Los precios están expresados en pesos argentinos. El saldo se abona por transferencia antes de la entrega o del envío. No se entrega la pieza con saldo pendiente.</p>
+    <h3>12. Plazos de entrega</h3>
+    <p>Los plazos son estimados y se cuentan desde la confirmación de la seña y la aprobación del boceto. Pueden variar por causas ajenas a nuestro control, como proveedores, feriados o demoras del envío. Si hay una demora importante, te avisamos por mail.</p>
+    <h3>13. Envío y retiro</h3>
+    <p>El envío se coordina por mail y su costo figura en el presupuesto. Desde que la pieza se entrega al correo o a la empresa de envíos, el riesgo de pérdida o daño pasa a ser tuyo, salvo que la pérdida sea responsabilidad nuestra. También podés retirarla en el lugar que coordinemos.</p>
+    <h3>14. Garantía</h3>
+    <p>Cada pieza tiene la garantía legal por defectos de fabricación, de acuerdo con la Ley de Defensa del Consumidor (Ley 24.240) y sus modificaciones. No cubre el uso indebido, la exposición a agua o humedad excesiva, los químicos, los golpes, el desgaste normal por uso, ni la pátina o los cambios naturales que el cuero adquiere con el tiempo.</p>
+    <h3>15. Cuidado de la pieza</h3>
+    <p>Recomendamos evitar el contacto con agua, el sol directo prolongado, los perfumes y los productos químicos. Ante la duda, consultanos antes de limpiarla.</p>
+    <h3>16. Datos personales</h3>
+    <p>Los datos que nos das (nombre, mail, teléfono, medidas y fotos) se usan solo para atender tu encargo, enviarte el presupuesto y los bocetos, y contactarte por tu pedido. Los tratamos de acuerdo con la Ley 25.326 de Protección de los Datos Personales. Podés pedir acceso, corrección o eliminación de tus datos escribiendo al mail de la tienda.</p>
+    <h3>17. Fuerza mayor</h3>
+    <p>No somos responsables por demoras o incumplimientos causados por hechos fuera de nuestro control razonable, como cortes de servicios, incendios, inundaciones, medidas de autoridades o problemas graves de transporte.</p>
+    <h3>18. Cambios en estos términos</h3>
+    <p>Podemos actualizar estos términos. La versión que rige un encargo es la vigente al momento en que lo aceptaste, y queda registrada junto con la fecha de aceptación.</p>
+    <h3>19. Ley aplicable y conflictos</h3>
+    <p>Estos términos se rigen por las leyes de la República Argentina. Ante cualquier conflicto, primero intentaremos resolverlo de manera amistosa. Sin perjuicio de ello, el consumidor puede elegir la jurisdicción que le corresponda según la ley, incluido su domicilio.</p>
+    <h3>20. Aceptación</h3>
+    <p>Al marcar la casilla "Acepto los términos y condiciones" al enviar un pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación.</p>
+  </div>
 </section>
 <section class="view" id="view-fidelizacion" hidden>
   <div class="coll-head">
@@ -905,6 +959,7 @@ function show(view) {
   $('#view-cuenta').hidden = view !== 'cuenta';
   $('#view-fidelizacion').hidden = view !== 'fidelizacion';
   $('#view-medida').hidden = view !== 'medida';
+  $('#view-terminos').hidden = view !== 'terminos';
   const isAdmin = view === 'admin';
   document.title = isAdmin ? 'Ïnna · Administrador' : 'Ïnna';
   document.body.classList.toggle('is-admin', isAdmin);
@@ -931,7 +986,8 @@ function route() {
     return;
   }
   if (h === '#contacto') { show('contacto'); window.scrollTo(0, 0); return; }
-  if (h === '#a-medida') { show('medida'); renderMedida(); window.scrollTo(0, 0); return; }
+  if (h === '#a-medida') { show('medida'); window.scrollTo(0, 0); return; }
+  if (h === '#terminos') { show('terminos'); window.scrollTo(0, 0); return; }
   if (h === '#cuenta') { show('cuenta'); renderCuenta(); window.scrollTo(0, 0); return; }
   if (h === '#fidelizacion') { show('fidelizacion'); renderFidelizacion(); window.scrollTo(0, 0); return; }
   if (h === '#compra') { show('compra'); renderCompra(); window.scrollTo(0, 0); return; }
@@ -948,18 +1004,17 @@ addEventListener('hashchange', route);
 
 /* Contact form */
 /* ---------- A medida ---------- */
-const ACCESORIOS = ['Apliques de bronce', 'Cierre magnético', 'Cierre de cremallera', 'Correa desmontable', 'Bolsillo interior', 'Cadena', 'Hebilla', 'Bordado o grabado', 'Forro de gamuza', 'Relieve'];
-function renderMedida() {
-  const box = $('#m-acc-list');
-  if (box && !box.children.length) box.innerHTML = ACCESORIOS.map(a => `<label class="acc"><input type="checkbox" value="${esc(a)}"> ${esc(a)}</label>`).join('');
-}
 $('#medida-form').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = $('#m-msg'), btn = $('#m-send');
   const v = id => $(id).value.trim();
   const files = [...$('#m-fotos').files].slice(0, 3);
-  if (!v('#m-nombre') || !v('#m-apellido') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('#m-email')) || !v('#m-desc')) {
-    msg.textContent = 'Completá nombre, mail y contanos la idea';
+  if (!v('#m-nombre') || !v('#m-apellido') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('#m-email')) || !v('#m-tipo') || !v('#m-desc')) {
+    msg.textContent = 'Completá nombre, mail, qué pieza querés y contanos la idea';
+    return;
+  }
+  if (!$('#m-terms').checked) {
+    msg.textContent = 'Tenés que aceptar los términos y condiciones para enviar el pedido';
     return;
   }
   btn.disabled = true;
@@ -974,21 +1029,19 @@ $('#medida-form').addEventListener('submit', async e => {
       if (!r.ok) throw new Error(d.error || 'No se pudo subir una foto');
       fotos.push(d.url);
     }
-    const acc = [...document.querySelectorAll('#m-acc-list input:checked')].map(i => i.value);
     const r = await fetch('/api/encargos', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         nombre: v('#m-nombre'), apellido: v('#m-apellido'), email: v('#m-email'), telefono: v('#m-tel'),
-        tipo: $('#m-tipo').value, colores: v('#m-colores'),
+        tipo: v('#m-tipo'), colores: v('#m-colores'),
         medidas: { alto: v('#m-alto'), ancho: v('#m-ancho'), profundidad: v('#m-prof') },
-        accesorios: acc, iniciales: v('#m-ini'), descripcion: v('#m-desc'), otros: v('#m-otros'),
-        fechaDeseada: v('#m-fecha'), fotos
+        accesorios: v('#m-acc'), descripcion: v('#m-desc'), otros: v('#m-otros'),
+        fechaDeseada: v('#m-fecha'), fotos, terminos: true
       })
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
     e.target.reset();
-    document.querySelectorAll('#m-acc-list input').forEach(i => { i.checked = false; });
     msg.textContent = '¡Listo! Te vamos a mandar el presupuesto por mail.';
   } catch (err) {
     msg.textContent = err.message;
@@ -1361,11 +1414,14 @@ function encargosHTML() {
       <b>${esc(en.tipo)} · ${esc(en.nombre)} ${esc(en.apellido)}</b>
       <small> · ${esc(en.email)}${en.telefono ? ' · ' + esc(en.telefono) : ''} · ${new Date(en.fecha).toLocaleString('es-AR')}</small>
       <p>${esc(en.descripcion)}</p>
-      <p class="kv">Colores: ${esc(en.colores || '—')} · Medidas: ${esc(med)} cm · Accesorios: ${esc((en.accesorios || []).join(', ') || '—')}${en.iniciales ? ' · Iniciales: ' + esc(en.iniciales) : ''}${en.fechaDeseada ? ' · Para: ' + esc(en.fechaDeseada) : ''}${en.otros ? ' · Otros: ' + esc(en.otros) : ''}</p>
+      <p class="kv">Colores: ${esc(en.colores || '—')} · Medidas: ${esc(med)} cm · Accesorios: ${esc(en.accesorios || '—')}${en.fechaDeseada ? ' · Para: ' + esc(en.fechaDeseada) : ''}${en.otros ? ' · Otros: ' + esc(en.otros) : ''}</p>
       ${(en.fotos || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" style="width:90px;height:90px;object-fit:cover;margin:4px 4px 4px 0"></a>`).join('')}
       <div class="field"><label>Presupuesto (pesos)</label><input type="number" min="0" data-enc="${esc(en.id)}" data-fe="monto" value="${en.presupuesto || ''}"></div>
       <div class="field"><label>Detalle (opcional)</label><textarea data-enc="${esc(en.id)}" data-fe="detalle">${esc(en.detalle || '')}</textarea></div>
       <div class="field"><label>Tiempo de entrega (opcional)</label><input data-enc="${esc(en.id)}" data-fe="plazo" value="${esc(en.plazo || '')}"></div>
+      <div class="field"><label>Bocetos o fotos previas para el cliente</label><input type="file" accept="image/*" multiple data-bocetos="${esc(en.id)}"></div>
+      <div class="pbtns"><button class="btn" data-eact="bocetos" data-eid="${esc(en.id)}" type="button">Subir y enviar bocetos</button></div>
+      ${(en.bocetos || []).length ? `<p class="kv">Bocetos enviados: ${en.bocetos.length}${en.bocetosEnviados ? ' · ' + new Date(en.bocetosEnviados).toLocaleString('es-AR') : ''}</p>` : ''}
       <div class="pbtns">
         <button class="btn solid" data-eact="send" data-eid="${esc(en.id)}" type="button">${en.enviado ? 'Reenviar presupuesto' : 'Enviar presupuesto por mail'}</button>
         <button class="btn" data-eact="del" data-eid="${esc(en.id)}" type="button">${ADMIN.confirmId === en.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
@@ -1373,6 +1429,35 @@ function encargosHTML() {
       ${en.enviado ? `<p class="kv">Presupuesto enviado el ${new Date(en.enviado).toLocaleString('es-AR')}</p>` : ''}
     </div>`;
   }).join('');
+}
+async function sendBocetos(id, btn) {
+  const box = btn.closest('.card-admin');
+  const files = [...box.querySelector(`[data-bocetos="${id}"]`).files];
+  if (!files.length) { amsg('Elegí las imágenes de los bocetos'); return; }
+  btn.disabled = true;
+  amsg('Subiendo bocetos…');
+  try {
+    const urls = [];
+    for (const f of files) {
+      const fd = new FormData();
+      fd.append('file', f);
+      const r = await authFetch('/api/upload', { method: 'POST', body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se pudo subir una imagen');
+      urls.push(d.url);
+    }
+    amsg('Enviando bocetos al cliente…');
+    const r = await authFetch('/api/encargos/bocetos', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, urls })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
+    amsg('Bocetos enviados por mail ✓');
+    loadList('encargos');
+  } catch (err) {
+    amsg(err.message);
+    btn.disabled = false;
+  }
 }
 async function sendPresupuesto(id, btn) {
   const box = btn.closest('.card-admin');
@@ -1709,6 +1794,7 @@ adminRoot.addEventListener('click', e => {
   if (eb && ADMIN.encargos) {
     const id = eb.dataset.eid;
     if (eb.dataset.eact === 'send') { sendPresupuesto(id, eb); return; }
+    if (eb.dataset.eact === 'bocetos') { sendBocetos(id, eb); return; }
     if (ADMIN.confirmId === id) { ADMIN.confirmId = null; saveList('encargos', ADMIN.encargos.filter(x => x.id !== id)); }
     else { ADMIN.confirmId = id; renderTab(); }
     return;

@@ -536,7 +536,7 @@ const encargoStoreBody = (e, origin) => `
 <p><b>Pieza:</b> ${escH(e.tipo)}</p>
 <p><b>Colores:</b> ${escH(e.colores || '—')}</p>
 <p><b>Medidas (cm):</b> alto ${escH(e.medidas.alto || '?')} · ancho ${escH(e.medidas.ancho || '?')} · profundidad ${escH(e.medidas.profundidad || '?')}</p>
-<p><b>Accesorios:</b> ${escH((e.accesorios || []).join(', ') || '—')}</p>
+<p><b>Accesorios:</b> ${escH(e.accesorios || '—')}</p>
 ${e.iniciales ? `<p><b>Iniciales:</b> ${escH(e.iniciales)}</p>` : ''}
 ${e.fechaDeseada ? `<p><b>La necesita para:</b> ${escH(e.fechaDeseada)}</p>` : ''}
 <p><b>La idea:</b><br>${escH(e.descripcion).replace(/\n/g, '<br>')}</p>
@@ -552,6 +552,7 @@ async function createEncargo(request, env) {
   if (!nombre || !apellido || !emailOk(email) || !tipo || !descripcion) {
     return json({ error: 'Completá nombre, mail, tipo de pieza y contanos la idea' }, 400);
   }
+  if (b.terminos !== true) return json({ error: 'Tenés que aceptar los términos y condiciones' }, 400);
   const m = b.medidas && typeof b.medidas === 'object' ? b.medidas : {};
   const encargo = {
     id: 'EN' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(),
@@ -559,7 +560,8 @@ async function createEncargo(request, env) {
     nombre, apellido, email, telefono: clean(b.telefono, 40), tipo,
     colores: clean(b.colores, 300),
     medidas: { alto: clean(m.alto, 20), ancho: clean(m.ancho, 20), profundidad: clean(m.profundidad, 20) },
-    accesorios: cleanList(b.accesorios, 30, 80), iniciales: clean(b.iniciales, 20),
+    accesorios: clean(b.accesorios, 300), iniciales: '',
+    terminos: 'Aceptados el ' + new Date().toISOString() + ' (versión 1)', bocetos: [],
     descripcion, otros: clean(b.otros, 1000), fechaDeseada: clean(b.fechaDeseada, 20),
     fotos: cleanList(b.fotos, 3, 200).filter(u => u.startsWith('/img/')),
     presupuesto: null, detalle: '', plazo: '', enviado: null
@@ -572,13 +574,39 @@ async function createEncargo(request, env) {
   return json({ ok: true, id: encargo.id });
 }
 
-const presupuestoBody = e => `
+const presupuestoBody = (e, origin) => `
 <p>Hola ${escH(e.nombre)}, gracias por tu encargo.</p>
 <p>Este es el presupuesto para tu ${escH(e.tipo.toLowerCase())}:</p>
 <p style="font-size:20px;margin:18px 0;"><b>${money(e.presupuesto)}</b></p>
 ${e.detalle ? `<p>${escH(e.detalle).replace(/\n/g, '<br>')}</p>` : ''}
 ${e.plazo ? `<p>Tiempo de entrega: ${escH(e.plazo)}.</p>` : ''}
-<p>Si te cierra, respondé este mail y te pasamos los datos para reservar tu pieza.</p>`;
+<p>Si te cierra, respondé este mail y te pasamos los datos para reservar tu pieza. Antes de fabricarla te mandamos bocetos o fotos previas para que los revises.</p>
+<p>Al confirmar, aceptás nuestros <a href="${escH(origin)}/#terminos">términos y condiciones</a>.</p>`;
+
+async function encargoBocetos(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const b = await request.json().catch(() => ({}));
+  const urls = cleanList(b.urls, 10, 200).filter(u => u.startsWith('/img/'));
+  if (!urls.length) return json({ error: 'Subí al menos una imagen' }, 400);
+  const list = await readList(env, 'encargos');
+  const e = list.find(x => x.id === b.id);
+  if (!e) return json({ error: 'No encontramos ese encargo' }, 404);
+  e.bocetos = [...(e.bocetos || []), ...urls].slice(-20);
+  e.estado = 'boceto enviado';
+  e.bocetosEnviados = new Date().toISOString();
+  await env.INNA_KV.put('encargos', JSON.stringify(list));
+  if (emailOk(e.email)) {
+    const origin = new URL(request.url).origin;
+    const body = `
+<p>Hola ${escH(e.nombre)}, te mandamos los bocetos de tu ${escH(e.tipo.toLowerCase())}.</p>
+${urls.map(u => `<p><img src="${escH(origin + u)}" alt="Boceto" width="480" style="display:block;max-width:100%;height:auto;border:0;margin:10px 0;"></p>`).join('')}
+<p>Revisalos y respondé este mail si querés algún cambio. Tenés 5 días corridos para pedirlos. Cuando nos confirmes, pasamos a fabricarla.</p>
+<p>Los cambios de detalle (color, tamaño o ubicación de accesorios) se pueden hacer sin costo, hasta dos veces. Si el cambio es de diseño, lo presupuestamos aparte.</p>
+<p>Más información en <a href="${escH(origin)}/#terminos">nuestros términos y condiciones</a>.</p>`;
+    await sendMail(env, e.email, 'Bocetos de tu pieza · ïnna ' + e.id, mailShell(origin, 'Bocetos de tu pieza', body, (await siteOf(env)).bg));
+  }
+  return json({ ok: true });
+}
 
 async function encargoPresupuesto(request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
@@ -593,7 +621,7 @@ async function encargoPresupuesto(request, env) {
   await env.INNA_KV.put('encargos', JSON.stringify(list));
   if (emailOk(e.email)) {
     await sendMail(env, e.email, 'Tu presupuesto · ïnna ' + e.id,
-      mailShell(new URL(request.url).origin, 'Tu presupuesto', presupuestoBody(e), (await siteOf(env)).bg));
+      mailShell(new URL(request.url).origin, 'Tu presupuesto', presupuestoBody(e, new URL(request.url).origin), (await siteOf(env)).bg));
   }
   return json({ ok: true });
 }
@@ -619,6 +647,7 @@ export default {
     if (pathname === '/api/encargos' && m === 'GET') return listAdmin('encargos', request, env);
     if (pathname === '/api/encargos' && m === 'PUT') return saveAdmin('encargos', request, env);
     if (pathname === '/api/encargos/presupuesto' && m === 'POST') return encargoPresupuesto(request, env);
+    if (pathname === '/api/encargos/bocetos' && m === 'POST') return encargoBocetos(request, env);
     if (pathname === '/api/contact' && m === 'POST') return contact(request, env);
     if (pathname === '/api/orders' && m === 'POST') return createOrder(request, env);
     if (pathname === '/api/orders' && m === 'GET') return listAdmin('orders', request, env);
