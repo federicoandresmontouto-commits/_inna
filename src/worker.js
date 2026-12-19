@@ -83,6 +83,15 @@ async function putContent(request, env) {
   if (!body || typeof body.site !== 'object' || !Array.isArray(body.products)) {
     return json({ error: 'Datos inválidos' }, 400);
   }
+  // Guardas contra borrar el catálogo: nunca se pisa una lista con productos por una vacía (salvo pedido explícito),
+  // y antes de cada cambio se guarda la versión anterior en 'content_prev' para poder recuperarla
+  const prevRaw = await env.INNA_KV.get('content');
+  const prev = prevRaw ? JSON.parse(prevRaw) : null;
+  const hadProducts = Array.isArray(prev && prev.products) && prev.products.length > 0;
+  if (hadProducts && body.products.length === 0 && body.allowEmpty !== true) {
+    return json({ error: 'Bloqueado: el guardado dejaba la tienda sin productos' }, 409);
+  }
+  if (prevRaw) await env.INNA_KV.put('content_prev', prevRaw);
   await env.INNA_KV.put('content', JSON.stringify({ site: body.site, products: body.products }));
   return json({ ok: true });
 }

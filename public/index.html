@@ -1856,7 +1856,8 @@ async function loadContent(first) {
     const r = await fetch('/api/content', { cache: 'no-store', headers: TOKEN ? { authorization: 'Bearer ' + TOKEN } : {} });
     const c = await r.json();
     if (c.site) S = mergeSite(c.site);
-    if (c.products) PDOCS = c.products;
+    // Con la tienda cerrada, quien no es admin recibe la lista vacía: no la usamos para vaciar el catálogo del admin
+    if (c.products && (c.products.length || !PDOCS.length)) PDOCS = c.products;
   } catch (e) { /* sin conexión: quedan los valores por defecto */ }
   renderSite();
   renderCart();
