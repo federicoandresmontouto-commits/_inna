@@ -72,11 +72,6 @@ body.menu-open .cart-fab{display:none}
 .hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(90px + var(--bar-h)) 20px 50px}
 .mono{width:clamp(120px,15vw,180px);display:block;margin:0 auto 14px}
 .wordmark{width:clamp(250px,46vw,500px);display:block;margin:0 auto}
-/* Logo con textura de impresión antigua: desenfoque leve y trama de puntos constante, sólo sobre las letras */
-.wm-type{position:relative;width:clamp(250px,46vw,500px);margin:0 auto;--wm:url(assets/wordmark.png)}
-.wm-type .wordmark{width:100%;filter:blur(.35px) contrast(1.04)}
-.wm-type::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(20,16,12,.85) .8px,transparent 1.25px) 0 0/3.5px 3.5px;-webkit-mask:var(--wm) center/100% 100% no-repeat;mask:var(--wm) center/100% 100% no-repeat;mix-blend-mode:multiply;opacity:.3;animation:wm-flicker 5s ease-in-out infinite}
-@keyframes wm-flicker{0%,100%{opacity:.26}50%{opacity:.36}}
 .lead{max-width:560px;margin:22px auto 0;font-size:13px;line-height:1.85;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .hero .lead{white-space:pre-line;color:var(--cream);font-size:12px;letter-spacing:.16em;line-height:1.8;margin-top:22px}
 .cta{display:inline-block;margin-top:34px;padding:14px 26px;border:1px solid var(--cream);color:var(--cream);text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:none;cursor:pointer}
@@ -321,6 +316,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
   <div class="nd-links">
     <a href="#inicio">Inicio</a>
     <a href="#productos">Productos</a>
+    <a href="#a-medida">Crea tu ïnna</a>
     <a href="#contacto">Contacto</a>
     <a href="#about">Nosotras</a>
   </div>
@@ -330,9 +326,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 <main id="view-home">
   <section class="hero" id="inicio">
     <img class="mono" data-img="mono" src="assets/mono.png" alt="">
-    <div class="wm-type"><img class="wordmark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna"></div>
+    <img class="wordmark" data-img="wordmark" src="assets/wordmark.png" alt="ïnna">
     <p class="lead" id="t-lead"></p>
     <a class="cta" id="t-cta" href="#productos"></a>
+    <br><a class="cta" href="#a-medida" style="margin-top:14px">Crea tu ïnna</a>
   </section>
 </main>
 
@@ -395,6 +392,40 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
   </div>
 </section>
 
+<section class="view" id="view-medida" hidden>
+  <div class="coll-head">
+    <h2>Crea tu ïnna</h2>
+    <p class="intro">Contanos qué pieza imaginás: colores, medidas, accesorios y fotos de referencia. Te mandamos el presupuesto por mail.</p>
+  </div>
+  <form class="form" id="medida-form" novalidate>
+    <div class="name-row">
+      <div class="field"><label for="m-nombre">Nombre</label><input id="m-nombre" autocomplete="given-name"></div>
+      <div class="field"><label for="m-apellido">Apellido</label><input id="m-apellido" autocomplete="family-name"></div>
+    </div>
+    <div class="name-row">
+      <div class="field"><label for="m-email">Mail</label><input id="m-email" type="email" autocomplete="email"></div>
+      <div class="field"><label for="m-tel">Teléfono (opcional)</label><input id="m-tel" type="tel" autocomplete="tel"></div>
+    </div>
+    <div class="field"><label for="m-tipo">¿Qué pieza querés?</label>
+      <select id="m-tipo"><option>Clutch</option><option>Cartera</option><option>Billetera</option><option>Sobre</option><option>Cinturón</option><option>Otra</option></select></div>
+    <div class="field"><label for="m-colores">Colores</label><input id="m-colores" placeholder="Ej: camel con apliques bronce"></div>
+    <div class="name-row">
+      <div class="field"><label for="m-alto">Alto (cm)</label><input id="m-alto" inputmode="decimal"></div>
+      <div class="field"><label for="m-ancho">Ancho (cm)</label><input id="m-ancho" inputmode="decimal"></div>
+      <div class="field"><label for="m-prof">Profundidad (cm)</label><input id="m-prof" inputmode="decimal"></div>
+    </div>
+    <fieldset class="field" id="m-acc"><legend>Accesorios</legend><div class="acc-list" id="m-acc-list"></div></fieldset>
+    <div class="field"><label for="m-ini">Iniciales para grabar (opcional)</label><input id="m-ini" maxlength="20"></div>
+    <div class="field"><label for="m-desc">Contanos la idea</label><textarea id="m-desc" placeholder="Qué querés, para qué lo usás, cómo te imaginás la pieza"></textarea></div>
+    <div class="field"><label for="m-otros">Otros detalles (opcional)</label><textarea id="m-otros"></textarea></div>
+    <div class="field"><label for="m-fecha">¿Para cuándo la necesitás? (opcional)</label><input id="m-fecha" type="date"></div>
+    <div class="field"><label for="m-fotos">Fotos de referencia (hasta 3, de internet o tuyas)</label><input id="m-fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+    <div class="form-actions">
+      <button class="btn solid" id="m-send" type="submit">Pedir presupuesto</button>
+      <span class="msg" id="m-msg"></span>
+    </div>
+  </form>
+</section>
 <section class="view" id="view-fidelizacion" hidden>
   <div class="coll-head">
     <h2 id="t-ftitle"></h2>
@@ -550,7 +581,7 @@ const DEFAULTS = {
 const ADMIN_SECS = [
   { k: 'tienda', label: 'Tienda' }, { k: 'productos', label: 'Productos' }, { k: 'pedidos', label: 'Compras' },
   { k: 'clientes', label: 'Clientes' }, { k: 'estadisticas', label: 'Estadísticas' }, { k: 'presencial', label:'Presencial' },
-  { k: 'mensajes', label: 'Mensajes' }, { k: 'apagar', label: 'Apagar tienda' }
+  { k: 'encargos', label: 'A medida' }, { k: 'mensajes', label: 'Mensajes' }, { k: 'apagar', label: 'Apagar tienda' }
 ];
 const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','fidelidad','transferencia','about','contacto','generales'];
 const ADMIN_TABS = {
@@ -590,7 +621,7 @@ let TOKEN = null;
 let CLI_TOKEN = null;
 try { CLI_TOKEN = localStorage.getItem('inna-cliente'); } catch (e) {}
 try { TOKEN = sessionStorage.getItem('inna-token'); } catch (e) {}
-const ADMIN = { sec: 'tienda', tab: 'inicio', draft: null, confirmId: null, msgs: null, orders: null, sel: null, clientes: null, presencial: null, pv: null };
+const ADMIN = { sec: 'tienda', tab: 'inicio', draft: null, confirmId: null, encargos: null, msgs: null, orders: null, sel: null, clientes: null, presencial: null, pv: null };
 let compraDone = false;
 let catFilter = '';
 
@@ -873,6 +904,7 @@ function show(view) {
   $('#view-cerrada').hidden = view !== 'cerrada';
   $('#view-cuenta').hidden = view !== 'cuenta';
   $('#view-fidelizacion').hidden = view !== 'fidelizacion';
+  $('#view-medida').hidden = view !== 'medida';
   const isAdmin = view === 'admin';
   document.title = isAdmin ? 'Ïnna · Administrador' : 'Ïnna';
   document.body.classList.toggle('is-admin', isAdmin);
@@ -899,6 +931,7 @@ function route() {
     return;
   }
   if (h === '#contacto') { show('contacto'); window.scrollTo(0, 0); return; }
+  if (h === '#a-medida') { show('medida'); renderMedida(); window.scrollTo(0, 0); return; }
   if (h === '#cuenta') { show('cuenta'); renderCuenta(); window.scrollTo(0, 0); return; }
   if (h === '#fidelizacion') { show('fidelizacion'); renderFidelizacion(); window.scrollTo(0, 0); return; }
   if (h === '#compra') { show('compra'); renderCompra(); window.scrollTo(0, 0); return; }
@@ -914,6 +947,55 @@ function route() {
 addEventListener('hashchange', route);
 
 /* Contact form */
+/* ---------- A medida ---------- */
+const ACCESORIOS = ['Apliques de bronce', 'Cierre magnético', 'Cierre de cremallera', 'Correa desmontable', 'Bolsillo interior', 'Cadena', 'Hebilla', 'Bordado o grabado', 'Forro de gamuza', 'Relieve'];
+function renderMedida() {
+  const box = $('#m-acc-list');
+  if (box && !box.children.length) box.innerHTML = ACCESORIOS.map(a => `<label class="acc"><input type="checkbox" value="${esc(a)}"> ${esc(a)}</label>`).join('');
+}
+$('#medida-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#m-msg'), btn = $('#m-send');
+  const v = id => $(id).value.trim();
+  const files = [...$('#m-fotos').files].slice(0, 3);
+  if (!v('#m-nombre') || !v('#m-apellido') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('#m-email')) || !v('#m-desc')) {
+    msg.textContent = 'Completá nombre, mail y contanos la idea';
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = 'Enviando…';
+  try {
+    const fotos = [];
+    for (const f of files) {
+      const fd = new FormData();
+      fd.append('file', f);
+      const r = await fetch('/api/encargos/foto', { method: 'POST', body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se pudo subir una foto');
+      fotos.push(d.url);
+    }
+    const acc = [...document.querySelectorAll('#m-acc-list input:checked')].map(i => i.value);
+    const r = await fetch('/api/encargos', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        nombre: v('#m-nombre'), apellido: v('#m-apellido'), email: v('#m-email'), telefono: v('#m-tel'),
+        tipo: $('#m-tipo').value, colores: v('#m-colores'),
+        medidas: { alto: v('#m-alto'), ancho: v('#m-ancho'), profundidad: v('#m-prof') },
+        accesorios: acc, iniciales: v('#m-ini'), descripcion: v('#m-desc'), otros: v('#m-otros'),
+        fechaDeseada: v('#m-fecha'), fotos
+      })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
+    e.target.reset();
+    document.querySelectorAll('#m-acc-list input').forEach(i => { i.checked = false; });
+    msg.textContent = '¡Listo! Te vamos a mandar el presupuesto por mail.';
+  } catch (err) {
+    msg.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 $('#contact-form').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = $('#c-msg'), btn = $('#c-send');
@@ -1109,7 +1191,8 @@ function renderAdmin() {
   if (!ADMIN.draft) resetDraft();
   const pendingOrders = ADMIN.orders ? ADMIN.orders.filter(o => o.estado === 'pendiente').length : 0;
   const unread = ADMIN.msgs ? ADMIN.msgs.filter(m => !m.leido).length : 0;
-  const badge = { pedidos: pendingOrders, mensajes: unread };
+  const pendingEnc = ADMIN.encargos ? ADMIN.encargos.filter(x => x.estado === 'nuevo').length : 0;
+  const badge = { pedidos: pendingOrders, mensajes: unread, encargos: pendingEnc };
   const sec = ADMIN.sec;
   root.innerHTML = `
     <div class="secnav">
@@ -1268,6 +1351,50 @@ function ordersHTML() {
   }).join('');
 }
 
+function encargosHTML() {
+  if (!ADMIN.encargos) return '<p class="lead">Cargando encargos…</p>';
+  if (!ADMIN.encargos.length) return '<p class="lead">Todavía no llegó ningún encargo a medida.</p>';
+  return ADMIN.encargos.map(en => {
+    const med = [en.medidas?.alto, en.medidas?.ancho, en.medidas?.profundidad].map(x => x || '?').join(' × ');
+    return `
+    <div class="card-admin ${en.estado === 'nuevo' ? 'unread' : ''}">
+      <b>${esc(en.tipo)} · ${esc(en.nombre)} ${esc(en.apellido)}</b>
+      <small> · ${esc(en.email)}${en.telefono ? ' · ' + esc(en.telefono) : ''} · ${new Date(en.fecha).toLocaleString('es-AR')}</small>
+      <p>${esc(en.descripcion)}</p>
+      <p class="kv">Colores: ${esc(en.colores || '—')} · Medidas: ${esc(med)} cm · Accesorios: ${esc((en.accesorios || []).join(', ') || '—')}${en.iniciales ? ' · Iniciales: ' + esc(en.iniciales) : ''}${en.fechaDeseada ? ' · Para: ' + esc(en.fechaDeseada) : ''}${en.otros ? ' · Otros: ' + esc(en.otros) : ''}</p>
+      ${(en.fotos || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" style="width:90px;height:90px;object-fit:cover;margin:4px 4px 4px 0"></a>`).join('')}
+      <div class="field"><label>Presupuesto (pesos)</label><input type="number" min="0" data-enc="${esc(en.id)}" data-fe="monto" value="${en.presupuesto || ''}"></div>
+      <div class="field"><label>Detalle (opcional)</label><textarea data-enc="${esc(en.id)}" data-fe="detalle">${esc(en.detalle || '')}</textarea></div>
+      <div class="field"><label>Tiempo de entrega (opcional)</label><input data-enc="${esc(en.id)}" data-fe="plazo" value="${esc(en.plazo || '')}"></div>
+      <div class="pbtns">
+        <button class="btn solid" data-eact="send" data-eid="${esc(en.id)}" type="button">${en.enviado ? 'Reenviar presupuesto' : 'Enviar presupuesto por mail'}</button>
+        <button class="btn" data-eact="del" data-eid="${esc(en.id)}" type="button">${ADMIN.confirmId === en.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
+      </div>
+      ${en.enviado ? `<p class="kv">Presupuesto enviado el ${new Date(en.enviado).toLocaleString('es-AR')}</p>` : ''}
+    </div>`;
+  }).join('');
+}
+async function sendPresupuesto(id, btn) {
+  const box = btn.closest('.card-admin');
+  const val = f => box.querySelector(`[data-enc="${id}"][data-fe="${f}"]`).value;
+  const monto = Number(val('monto'));
+  if (!monto) { amsg('Poné el monto del presupuesto'); return; }
+  btn.disabled = true;
+  amsg('Enviando presupuesto…');
+  try {
+    const r = await authFetch('/api/encargos/presupuesto', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, monto, detalle: val('detalle'), plazo: val('plazo') })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
+    amsg('Presupuesto enviado por mail ✓');
+    loadList('encargos');
+  } catch (err) {
+    amsg(err.message);
+    btn.disabled = false;
+  }
+}
 function messagesHTML() {
   if (!ADMIN.msgs) return '<p class="lead">Cargando mensajes…</p>';
   if (!ADMIN.msgs.length) return '<p class="lead">Todavía no llegó ningún mensaje.</p>';
@@ -1283,7 +1410,7 @@ function messagesHTML() {
     </div>`).join('');
 }
 
-const KIND = { orders: ['/api/orders', 'orders'], messages: ['/api/messages', 'msgs'], presencial: ['/api/presencial', 'presencial'] };
+const KIND = { orders: ['/api/orders', 'orders'], messages: ['/api/messages', 'msgs'], presencial: ['/api/presencial', 'presencial'], encargos: ['/api/encargos', 'encargos'] };
 async function loadList(kind) {
   const [url, key] = KIND[kind];
   try {
@@ -1347,6 +1474,7 @@ function renderTab() {
   const d = ADMIN.draft;
   if (ADMIN.sec === 'pedidos') { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
   if (ADMIN.sec === 'mensajes') { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
+  if (ADMIN.sec === 'encargos') { b.innerHTML = encargosHTML(); if (ADMIN.encargos === null) loadList('encargos'); return; }
   if (ADMIN.sec === 'productos') { b.innerHTML = productsHTML(); return; }
   if (ADMIN.sec === 'apagar') { b.innerHTML = closedHTML(); return; }
   if (ADMIN.sec === 'clientes') { b.innerHTML = clientesHTML(); if (ADMIN.clientes === null) loadClientes(); return; }
@@ -1577,6 +1705,14 @@ adminRoot.addEventListener('click', e => {
   if (tab) { ADMIN.tab = tab.dataset.tab; renderAdmin(); return; }
   const bg = e.target.closest('[data-bg]');
   if (bg && ADMIN.draft) { ADMIN.draft.site.bg = bg.dataset.bg; renderTab(); return; }
+  const eb = e.target.closest('[data-eact]');
+  if (eb && ADMIN.encargos) {
+    const id = eb.dataset.eid;
+    if (eb.dataset.eact === 'send') { sendPresupuesto(id, eb); return; }
+    if (ADMIN.confirmId === id) { ADMIN.confirmId = null; saveList('encargos', ADMIN.encargos.filter(x => x.id !== id)); }
+    else { ADMIN.confirmId = id; renderTab(); }
+    return;
+  }
   const mb = e.target.closest('[data-mact]');
   if (mb && ADMIN.msgs) {
     const id = mb.dataset.mid;
@@ -1872,7 +2008,6 @@ async function loadContent(first) {
     if (c.products && (c.products.length || !PDOCS.length)) PDOCS = c.products;
   } catch (e) { /* sin conexión: quedan los valores por defecto */ }
   renderSite();
-  document.querySelectorAll('.wm-type').forEach(el => el.style.setProperty('--wm', `url("${el.querySelector('img').getAttribute('src')}")`));
   renderCart();
   if (first || JSON.stringify(PDOCS) !== prevProducts) renderGrid();
   if (location.hash === '#admin') { if (first) { ADMIN.draft = null; renderAdmin(); } }

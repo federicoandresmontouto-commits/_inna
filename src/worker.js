@@ -513,6 +513,91 @@ async function presencialMail(request, env) {
   return json({ ok: true });
 }
 
+// ---------- Encargos a medida ----------
+const storeMail = env => env.STORE_EMAIL || 'pedidosinna@gmail.com';
+const cleanList = (v, n, max) => (Array.isArray(v) ? v : []).slice(0, n).map(x => clean(x, max)).filter(Boolean);
+
+async function encargoFoto(request, env) {
+  // Foto de referencia que sube quien pide el encargo: solo imágenes, hasta 5 MB
+  const form = await request.formData().catch(() => null);
+  const file = form && form.get('file');
+  if (!file || typeof file === 'string' || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    return json({ error: 'Subí una foto en JPG, PNG o WEBP' }, 400);
+  }
+  if (file.size > 5 * 1024 * 1024) return json({ error: 'La foto supera los 5 MB' }, 400);
+  const safe = (file.name || 'foto').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const key = `encargo-${crypto.randomUUID()}-${safe}`;
+  await env.INNA_KV.put('img:' + key, await file.arrayBuffer(), { metadata: { contentType: file.type } });
+  return json({ url: `/img/${encodeURIComponent(key)}` });
+}
+
+const encargoStoreBody = (e, origin) => `
+<p><b>${escH(e.nombre)} ${escH(e.apellido)}</b> · ${escH(e.email)}${e.telefono ? ' · ' + escH(e.telefono) : ''}</p>
+<p><b>Pieza:</b> ${escH(e.tipo)}</p>
+<p><b>Colores:</b> ${escH(e.colores || '—')}</p>
+<p><b>Medidas (cm):</b> alto ${escH(e.medidas.alto || '?')} · ancho ${escH(e.medidas.ancho || '?')} · profundidad ${escH(e.medidas.profundidad || '?')}</p>
+<p><b>Accesorios:</b> ${escH((e.accesorios || []).join(', ') || '—')}</p>
+${e.iniciales ? `<p><b>Iniciales:</b> ${escH(e.iniciales)}</p>` : ''}
+${e.fechaDeseada ? `<p><b>La necesita para:</b> ${escH(e.fechaDeseada)}</p>` : ''}
+<p><b>La idea:</b><br>${escH(e.descripcion).replace(/\n/g, '<br>')}</p>
+${e.otros ? `<p><b>Otros detalles:</b><br>${escH(e.otros).replace(/\n/g, '<br>')}</p>` : ''}
+${(e.fotos || []).map(u => `<p><a href="${escH(origin + u)}">Ver foto de referencia</a></p>`).join('')}
+<p>Para mandarle el presupuesto, entrá al admin → A medida.</p>`;
+
+async function createEncargo(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b !== 'object') return json({ error: 'Datos inválidos' }, 400);
+  const nombre = clean(b.nombre, 80), apellido = clean(b.apellido, 80), email = normEmail(b.email);
+  const tipo = clean(b.tipo, 80), descripcion = clean(b.descripcion, 2000);
+  if (!nombre || !apellido || !emailOk(email) || !tipo || !descripcion) {
+    return json({ error: 'Completá nombre, mail, tipo de pieza y contanos la idea' }, 400);
+  }
+  const m = b.medidas && typeof b.medidas === 'object' ? b.medidas : {};
+  const encargo = {
+    id: 'EN' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(),
+    fecha: new Date().toISOString(), estado: 'nuevo',
+    nombre, apellido, email, telefono: clean(b.telefono, 40), tipo,
+    colores: clean(b.colores, 300),
+    medidas: { alto: clean(m.alto, 20), ancho: clean(m.ancho, 20), profundidad: clean(m.profundidad, 20) },
+    accesorios: cleanList(b.accesorios, 30, 80), iniciales: clean(b.iniciales, 20),
+    descripcion, otros: clean(b.otros, 1000), fechaDeseada: clean(b.fechaDeseada, 20),
+    fotos: cleanList(b.fotos, 3, 200).filter(u => u.startsWith('/img/')),
+    presupuesto: null, detalle: '', plazo: '', enviado: null
+  };
+  const list = await readList(env, 'encargos');
+  list.unshift(encargo);
+  await env.INNA_KV.put('encargos', JSON.stringify(list.slice(0, 300)));
+  await sendMail(env, storeMail(env), 'Nuevo encargo a medida · ' + encargo.id,
+    mailShell(new URL(request.url).origin, 'Nuevo encargo a medida', encargoStoreBody(encargo, new URL(request.url).origin), (await siteOf(env)).bg));
+  return json({ ok: true, id: encargo.id });
+}
+
+const presupuestoBody = e => `
+<p>Hola ${escH(e.nombre)}, gracias por tu encargo.</p>
+<p>Este es el presupuesto para tu ${escH(e.tipo.toLowerCase())}:</p>
+<p style="font-size:20px;margin:18px 0;"><b>${money(e.presupuesto)}</b></p>
+${e.detalle ? `<p>${escH(e.detalle).replace(/\n/g, '<br>')}</p>` : ''}
+${e.plazo ? `<p>Tiempo de entrega: ${escH(e.plazo)}.</p>` : ''}
+<p>Si te cierra, respondé este mail y te pasamos los datos para reservar tu pieza.</p>`;
+
+async function encargoPresupuesto(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const b = await request.json().catch(() => ({}));
+  const monto = Math.max(0, Math.round(Number(b.monto) || 0));
+  if (!monto) return json({ error: 'Poné el monto del presupuesto' }, 400);
+  const list = await readList(env, 'encargos');
+  const e = list.find(x => x.id === b.id);
+  if (!e) return json({ error: 'No encontramos ese encargo' }, 404);
+  e.presupuesto = monto; e.detalle = clean(b.detalle, 1000); e.plazo = clean(b.plazo, 120);
+  e.estado = 'presupuestado'; e.enviado = new Date().toISOString();
+  await env.INNA_KV.put('encargos', JSON.stringify(list));
+  if (emailOk(e.email)) {
+    await sendMail(env, e.email, 'Tu presupuesto · ïnna ' + e.id,
+      mailShell(new URL(request.url).origin, 'Tu presupuesto', presupuestoBody(e), (await siteOf(env)).bg));
+  }
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -529,6 +614,11 @@ export default {
     if (pathname === '/api/presencial/mail' && m === 'POST') return presencialMail(request, env);
     if (pathname === '/api/content' && m === 'PUT') return putContent(request, env);
     if (pathname === '/api/upload' && m === 'POST') return upload(request, env);
+    if (pathname === '/api/encargos/foto' && m === 'POST') return encargoFoto(request, env);
+    if (pathname === '/api/encargos' && m === 'POST') return createEncargo(request, env);
+    if (pathname === '/api/encargos' && m === 'GET') return listAdmin('encargos', request, env);
+    if (pathname === '/api/encargos' && m === 'PUT') return saveAdmin('encargos', request, env);
+    if (pathname === '/api/encargos/presupuesto' && m === 'POST') return encargoPresupuesto(request, env);
     if (pathname === '/api/contact' && m === 'POST') return contact(request, env);
     if (pathname === '/api/orders' && m === 'POST') return createOrder(request, env);
     if (pathname === '/api/orders' && m === 'GET') return listAdmin('orders', request, env);
