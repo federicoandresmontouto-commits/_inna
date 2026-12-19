@@ -276,6 +276,9 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .terms-text p{margin:0 0 12px}
 .hero .cta{display:block;width:260px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .hero .cta + .cta{margin-top:10px}
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:12px}
+.foot-links a{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);text-decoration:none;opacity:.6;padding:2px 4px;transition:opacity .25s}
+.foot-links a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
 .terms-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;margin-top:18px;cursor:pointer}
 .terms-check input{margin-top:4px;flex:0 0 auto}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) center/100% 100% no-repeat;pointer-events:none}
@@ -439,6 +442,33 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
   </div>
   <div class="terms-text" id="terms-body"></div>
 </section>
+<section class="view" id="view-arrepentimiento" hidden>
+  <div class="coll-head">
+    <h2>Botón de arrepentimiento</h2>
+    <p class="intro">Si querés arrepentirte de una compra, completá este formulario.</p>
+  </div>
+  <div class="terms-text">
+    <p>Según el artículo 34 de la Ley 24.240 de Defensa del Consumidor, podés revocar una compra realizada a distancia dentro de los 10 días corridos desde la recepción de la pieza. Si todavía no te la entregamos, podés pedirlo en cualquier momento antes de que la recibas.</p>
+    <p>Después de recibir tu solicitud, te escribimos por mail para coordinar la devolución. La pieza tiene que llegar sin uso y con su envoltorio. El reembolso se hace por el mismo medio de pago que usaste, y los costos de devolución los asume la tienda, según lo previsto por la ley.</p>
+  </div>
+  <form class="form" id="arrep-form" novalidate>
+    <div class="name-row">
+      <div class="field"><label for="ar-nombre">Nombre</label><input id="ar-nombre" autocomplete="given-name"></div>
+      <div class="field"><label for="ar-apellido">Apellido</label><input id="ar-apellido" autocomplete="family-name"></div>
+    </div>
+    <div class="field"><label for="ar-email">Mail con el que compraste</label><input id="ar-email" type="email" autocomplete="email"></div>
+    <div class="name-row">
+      <div class="field"><label for="ar-pedido">Número de pedido</label><input id="ar-pedido" placeholder="Ej: IN..."></div>
+      <div class="field"><label for="ar-fecha">Fecha de compra (opcional)</label><input id="ar-fecha" type="date"></div>
+    </div>
+    <div class="field"><label for="ar-motivo">Motivo (opcional)</label><textarea id="ar-motivo"></textarea></div>
+    <label class="terms-check"><input type="checkbox" id="ar-confirmo"> <span>Confirmo que quiero arrepentirme de esta compra.</span></label>
+    <div class="form-actions" style="margin-bottom:64px">
+      <button class="btn solid" id="arrep-send" type="submit">Enviar solicitud</button>
+      <span class="msg" id="arrep-msg"></span>
+    </div>
+  </form>
+</section>
 <section class="view" id="view-fidelizacion" hidden>
   <div class="coll-head">
     <h2 id="t-ftitle"></h2>
@@ -515,6 +545,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
     <a data-soc="ig" href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram"><img src="assets/ig-logo.png" alt=""></a>
     <a data-soc="wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" hidden><img src="assets/wa-logo.png" alt=""></a>
   </div>
+  <nav class="foot-links"><a href="#terminos-compra">Términos y condiciones</a><a href="#arrepentimiento">Botón de arrepentimiento</a></nav>
   <div class="support" id="support-box" hidden>
     Contacto con soporte<br>
     <a href="https://wa.me/5491155878715?text=Hola%2C%20necesito%20soporte%20con%20la%20tienda." target="_blank" rel="noopener" aria-label="Contacto con soporte por WhatsApp"><img src="assets/wa-logo.png" alt=""></a>
@@ -651,7 +682,7 @@ Las opciones de entrega son retiro en CABA sin costo, envío a CABA con el costo
 Desde que la pieza se entrega al correo o a la empresa de envíos, el riesgo de pérdida o daño corresponde al comprador, salvo que la falla sea responsabilidad de la tienda. Si el paquete llega dañado, avisanos dentro de las 48 horas de recibido, con fotos del paquete y de la pieza.
 
 ## 6. Derecho de arrepentimiento
-Si comprás a distancia, por esta página, podés revocar la compra dentro de los 10 días corridos desde la recepción de la pieza, en los términos del artículo 34 de la Ley 24.240 de Defensa del Consumidor. Para ejercerlo, escribinos al mail de la tienda.
+Si comprás a distancia, por esta página, podés revocar la compra dentro de los 10 días corridos desde la recepción de la pieza, en los términos del artículo 34 de la Ley 24.240 de Defensa del Consumidor. Para ejercerlo, usá el botón de arrepentimiento del pie de página o escribinos al mail de la tienda.
 
 Te devolvemos el dinero por el mismo medio de pago que usaste. La pieza debe devolverse sin uso, en el mismo estado en que la recibiste y con su envoltorio. Los costos de devolución los asume la tienda cuando la ley así lo prevé.
 
@@ -1065,6 +1096,7 @@ function show(view) {
   $('#view-fidelizacion').hidden = view !== 'fidelizacion';
   $('#view-medida').hidden = view !== 'medida';
   $('#view-terminos').hidden = view !== 'terminos';
+  $('#view-arrepentimiento').hidden = view !== 'arrepentimiento';
   const isAdmin = view === 'admin';
   document.title = isAdmin ? 'Ïnna · Administrador' : 'Ïnna';
   document.body.classList.toggle('is-admin', isAdmin);
@@ -1094,6 +1126,7 @@ function route() {
   if (h === '#a-medida') { show('medida'); renderMedidaText(); window.scrollTo(0, 0); return; }
   if (h === '#terminos') { show('terminos'); renderTerms('medida'); window.scrollTo(0, 0); return; }
   if (h === '#terminos-compra') { show('terminos'); renderTerms('compra'); window.scrollTo(0, 0); return; }
+  if (h === '#arrepentimiento') { show('arrepentimiento'); window.scrollTo(0, 0); return; }
   if (h === '#cuenta') { show('cuenta'); renderCuenta(); window.scrollTo(0, 0); return; }
   if (h === '#fidelizacion') { show('fidelizacion'); renderFidelizacion(); window.scrollTo(0, 0); return; }
   if (h === '#compra') { show('compra'); renderCompra(); window.scrollTo(0, 0); return; }
@@ -1116,8 +1149,16 @@ const TERMS_KEYS = {
 };
 const fmtFecha = iso => { const d = new Date(iso); return isNaN(d) ? 'sin fecha' : d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }); };
 function termsHTML(text) {
-  return String(text || '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
-    .map(b => b.startsWith('## ') ? `<h3>${esc(b.slice(3))}</h3>` : `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('');
+  const out = []; let buf = [];
+  const flush = () => { if (buf.length) { out.push(`<p>${esc(buf.join('\n')).replace(/\n/g, '<br>')}</p>`); buf = []; } };
+  for (const line of String(text || '').split('\n')) {
+    const t = line.trim();
+    if (t.startsWith('## ')) { flush(); out.push(`<h3>${esc(t.slice(3))}</h3>`); }
+    else if (!t) flush();
+    else buf.push(t);
+  }
+  flush();
+  return out.join('');
 }
 function renderTerms(kind) {
   const [txt, fk, title] = TERMS_KEYS[kind];
@@ -1126,6 +1167,37 @@ function renderTerms(kind) {
   $('#terms-body').innerHTML = termsHTML(S[txt]);
 }
 function renderMedidaText() { const el = $('#t-crearintro'); if (el) el.textContent = S.crearIntro || ''; }
+
+/* ---------- Arrepentimiento ---------- */
+$('#arrep-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#arrep-msg'), btn = $('#arrep-send');
+  const v = id => $(id).value.trim();
+  if (!v('#ar-nombre') || !v('#ar-apellido') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('#ar-email')) || !v('#ar-pedido')) {
+    msg.textContent = 'Completá nombre, mail y número de pedido';
+    return;
+  }
+  if (!$('#ar-confirmo').checked) {
+    msg.textContent = 'Marcá la casilla para confirmar el arrepentimiento';
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = 'Enviando…';
+  try {
+    const r = await fetch('/api/arrepentimiento', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nombre: v('#ar-nombre'), apellido: v('#ar-apellido'), email: v('#ar-email'), pedido: v('#ar-pedido'), fechaCompra: v('#ar-fecha'), motivo: v('#ar-motivo'), confirmo: true })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
+    e.target.reset();
+    msg.textContent = 'Recibimos tu solicitud. Te escribimos por mail para coordinar la devolución.';
+  } catch (err) {
+    msg.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /* ---------- A medida ---------- */
 $('#medida-form').addEventListener('submit', async e => {
@@ -1511,6 +1583,7 @@ function ordersHTML() {
       : `<div class="kv">Envío: <b>${o.envioCosto ? fmt(o.envioCosto) : 'gratis'}</b></div>`;
     return `
     <div class="card-admin ${o.estado === 'pendiente' ? 'pendiente' : ''}">
+      ${o.arrepentimiento ? `<div class="kv" style="color:#e8a08a"><b>Pidió arrepentimiento</b> el ${new Date(o.arrepentimiento.fecha).toLocaleString('es-AR')}${o.arrepentimiento.motivo ? ' · ' + esc(o.arrepentimiento.motivo) : ''}</div>` : ''}
       <b>${esc(o.id)}</b><span class="status">${o.estado === 'enviado' && o.envio === 'retiro' ? 'Entregado' : (ESTADO[o.estado] || o.estado)}</span>
       <small> · ${new Date(o.fecha).toLocaleString('es-AR')}</small>
       <div class="kv"><b>${esc(b.nombre)} ${esc(b.apellido)}</b> · ${esc(b.email)} · ${esc(b.telefono)}</div>

@@ -629,6 +629,44 @@ async function encargoPresupuesto(request, env) {
   return json({ ok: true });
 }
 
+// ---------- Botón de arrepentimiento ----------
+const arrepentimientoStoreBody = (r, o) => `
+<p><b>Pedido:</b> ${escH(o.id)} · ${money(o.total)}</p>
+<p><b>Quien lo pide:</b> ${escH(r.nombre)} ${escH(r.apellido)} · ${escH(r.email)}</p>
+<p><b>Fecha de compra:</b> ${escH(r.fechaCompra || '—')}</p>
+<p><b>Estado del pedido:</b> ${r.entregado ? 'ya entregado (el derecho vale dentro de los 10 días desde la recepción)' : 'todavía no entregado'}</p>
+<p><b>Motivo:</b> ${escH(r.motivo || '—')}</p>
+<p>Para coordinar la devolución y el reembolso, entrá a Compras en el admin.</p>`;
+
+const arrepentimientoClienteBody = r => `
+<p>Hola ${escH(r.nombre)}, recibimos tu solicitud de arrepentimiento para el pedido ${escH(r.pedido)}.</p>
+<p>Te vamos a escribir a este mail para coordinar la devolución de la pieza. Tiene que llegar sin uso y con su envoltorio. El reembolso se hace por el mismo medio de pago que usaste.</p>`;
+
+async function arrepentimiento(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b !== 'object') return json({ error: 'Datos inválidos' }, 400);
+  const nombre = clean(b.nombre, 80), apellido = clean(b.apellido, 80), email = normEmail(b.email);
+  const pedido = clean(b.pedido, 40).toUpperCase(), motivo = clean(b.motivo, 1000), fechaCompra = clean(b.fechaCompra, 20);
+  if (!nombre || !apellido || !emailOk(email) || !pedido) return json({ error: 'Completá nombre, mail y número de pedido' }, 400);
+  if (b.confirmo !== true) return json({ error: 'Confirmá que querés arrepentirte de la compra' }, 400);
+  const orders = await readList(env, 'orders');
+  const o = orders.find(x => x.id === pedido);
+  if (!o || normEmail(o.buyer && o.buyer.email) !== email) return json({ error: 'No encontramos un pedido con ese número y ese mail' }, 404);
+  if (o.arrepentimiento) return json({ error: 'Ya recibimos una solicitud de arrepentimiento para este pedido' }, 409);
+  const now = new Date().toISOString();
+  o.arrepentimiento = { fecha: now, motivo, fechaCompra };
+  await env.INNA_KV.put('orders', JSON.stringify(orders));
+  const rec = { id: 'AR' + Date.now().toString(36).toUpperCase(), fecha: now, pedido: o.id, nombre, apellido, email, motivo, fechaCompra, entregado: o.estado === 'entregado', estado: 'nuevo' };
+  const lista = await readList(env, 'arrepentimientos');
+  lista.unshift(rec);
+  await env.INNA_KV.put('arrepentimientos', JSON.stringify(lista.slice(0, 300)));
+  const origin = new URL(request.url).origin;
+  const bg = (await siteOf(env)).bg;
+  await sendMail(env, storeMail(env), 'Arrepentimiento · ' + o.id, mailShell(origin, 'Arrepentimiento', arrepentimientoStoreBody(rec, o), bg));
+  await sendMail(env, email, 'Recibimos tu solicitud · ' + o.id, mailShell(origin, 'Recibimos tu solicitud', arrepentimientoClienteBody(rec), bg));
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -651,6 +689,7 @@ export default {
     if (pathname === '/api/encargos' && m === 'PUT') return saveAdmin('encargos', request, env);
     if (pathname === '/api/encargos/presupuesto' && m === 'POST') return encargoPresupuesto(request, env);
     if (pathname === '/api/encargos/bocetos' && m === 'POST') return encargoBocetos(request, env);
+    if (pathname === '/api/arrepentimiento' && m === 'POST') return arrepentimiento(request, env);
     if (pathname === '/api/contact' && m === 'POST') return contact(request, env);
     if (pathname === '/api/orders' && m === 'POST') return createOrder(request, env);
     if (pathname === '/api/orders' && m === 'GET') return listAdmin('orders', request, env);
