@@ -344,6 +344,14 @@ async function saveAdmin(key, request, env) {
     body.filter(s => !prevSales.some(p => p.id === s.id)).forEach(s => mover(s, -1));
     prevSales.filter(s => !body.some(n => n.id === s.id)).forEach(s => mover(s, 1));
     await adjustStock(env, d);
+    const origin = new URL(request.url).origin;
+    for (const s of body.filter(x => !prevSales.some(p => p.id === x.id))) {
+      const to = normEmail(s.cliente && s.cliente.email);
+      if (!emailOk(to)) continue;
+      try {
+        await sendMail(env, to, 'Tu ticket · ïnna ' + s.id, mailShell(origin, 'Tu ticket', ticketBody(s), (await siteOf(env)).bg));
+      } catch (err) { /* la venta ya quedó guardada; el ticket se puede reenviar */ }
+    }
   }
   if (key === 'orders') {
     const prev = JSON.parse((await env.INNA_KV.get('orders')) || '[]');
@@ -502,7 +510,8 @@ const ticketBody = s => `<p>${s.evento ? 'Gracias por tu compra en ' + escH(s.ev
 ${(s.items || []).map(i => `<tr><td style="color:${INK};padding:6px 0;">${escH(i.qty)} × ${escH(i.name)}</td><td align="right" style="color:${INK};padding:6px 0;">${money(i.unit * i.qty)}</td></tr>`).join('')}
 ${s.descuento ? `<tr><td style="color:${INK};padding:6px 0;">Descuento ${escH(s.metodo)} ${escH(s.descuentoPct)}%</td><td align="right" style="color:${INK};padding:6px 0;">− ${money(s.descuento)}</td></tr>` : ''}
 <tr><td style="color:${INK};padding:12px 0 0;border-top:1px solid ${RULE};font-weight:700;">Total</td><td align="right" style="color:${INK};padding:12px 0 0;border-top:1px solid ${RULE};font-weight:700;">${money(s.total)}</td></tr></table>
-<p>Pago: ${escH(s.metodo)}.</p>`;
+<p>Pago: ${escH(s.metodo)}.</p>
+<p>Esta compra suma a tu fidelización con este mismo mail.</p>`;
 
 async function presencialMail(request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
@@ -519,11 +528,15 @@ async function presencialMail(request, env) {
 async function resumen(request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
   const [orders, encargos, msgs] = await Promise.all([readList(env, 'orders'), readList(env, 'encargos'), readList(env, 'messages')]);
-  return json({
-    pedidos: orders.filter(o => o.estado === 'pendiente').length,
-    encargos: encargos.filter(x => x.estado === 'nuevo').length,
-    mensajes: msgs.filter(m => !m.leido).length
-  });
+  const pedidos = orders.filter(o => o.estado === 'pendiente');
+  const nuevos = encargos.filter(x => x.estado === 'nuevo');
+  const sinLeer = msgs.filter(m => !m.leido);
+  const items = [
+    ...pedidos.map(o => ({ tipo: 'pedido', sec: 'pedidos', id: o.id, fecha: o.fecha, texto: [(o.buyer && o.buyer.nombre) || '', (o.buyer && o.buyer.apellido) || ''].join(' ').trim() + ' · ' + money(o.total) })),
+    ...nuevos.map(e => ({ tipo: 'encargo', sec: 'encargos', id: e.id, fecha: e.fecha, texto: [e.nombre, e.apellido].filter(Boolean).join(' ') + ' · ' + (e.tipo || 'pieza') })),
+    ...sinLeer.map(m => ({ tipo: 'mensaje', sec: 'mensajes', id: m.id, fecha: m.fecha, texto: [m.nombre, m.apellido].filter(Boolean).join(' ') }))
+  ].sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))).slice(0, 40);
+  return json({ pedidos: pedidos.length, encargos: nuevos.length, mensajes: sinLeer.length, items });
 }
 
 // ---------- Opciones del paso a paso (Crea tu ïnna) ----------

@@ -361,6 +361,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .sop-form{display:flex;gap:10px;align-items:center;background:rgba(20,16,12,.55);border:1px solid var(--line);border-radius:30px;padding:6px 6px 6px 20px}
 .adm .sop-form input.sop-in{flex:1;width:auto;border:0 !important;background:transparent !important;padding:10px 0;margin:0;color:var(--cream);font:inherit;outline:none;box-shadow:none}
 .sop-form .btn{border-radius:30px;padding:11px 20px}
+.adm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:700px;margin:6px auto 18px}
+.adm-left{display:flex;align-items:center;gap:14px;min-height:44px}
+.adm-bellwrap{position:relative}
+.adm-bell{position:relative;background:none;border:1px solid var(--line);color:var(--cream);width:44px;height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.adm-bell .bcount{position:absolute;top:-7px;right:-7px;background:var(--cream);color:var(--ink);font-size:11px;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.adm-notifs{position:absolute;right:0;top:54px;width:min(340px,88vw);max-height:60vh;overflow:auto;background:#1c1915;border:1px solid var(--line);padding:6px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.adm-notif{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--cream);padding:12px 8px;font:inherit;font-size:13px;line-height:1.5;cursor:pointer}
+.adm-notif:last-child{border-bottom:0}
+.adm-notif:hover{background:rgba(243,232,207,.08)}
+.adm-notif small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -570,10 +580,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
     <a data-soc="wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" hidden><img src="assets/wa-logo.png" alt=""></a>
   </div>
   <nav class="foot-links"><a href="#terminos-compra">Términos y condiciones</a><a href="#arrepentimiento">Botón de arrepentimiento</a></nav>
-  <div class="support" id="support-box" hidden>
-    Contacto con soporte<br>
-    <a href="https://wa.me/5491155878715?text=Hola%2C%20necesito%20soporte%20con%20la%20tienda." target="_blank" rel="noopener" aria-label="Contacto con soporte por WhatsApp"><img src="assets/wa-logo.png" alt=""></a>
-  </div>
 </footer>
 
 <div class="scrim" id="scrim"></div>
@@ -1131,7 +1137,6 @@ function show(view) {
   $('#site-footer').hidden = false;
   const fs = document.querySelector('footer .social');
   if (fs) fs.hidden = isAdmin || view === 'contacto';
-  $('#support-box').hidden = !isAdmin;
 }
 function route() {
   const h = location.hash || '#inicio';
@@ -1596,35 +1601,48 @@ function needsSave() {
   return ['productos', 'apagar', 'presencial'].includes(sec);
 }
 function adminCount(k) { return ADMIN.counts ? ADMIN.counts[k] : 0; }
+const GROUPS = {
+  ventas: { label: 'Ventas y pedidos', items: ['presencial', 'pedidos', 'encargos', 'mensajes'] },
+  tienda: { label: 'Tienda y más', items: ['tienda', 'productos', 'clientes', 'estadisticas', 'apagar'] }
+};
+const SECTION_GROUP = {};
+Object.entries(GROUPS).forEach(([g, v]) => v.items.forEach(s => { SECTION_GROUP[s] = 'grupo-' + g; }));
+function tileHTML(k, label, n) {
+  return `<button class="adm-tile" data-sec="${k}" type="button">${n ? `<span class="tcount">${n}</span>` : ''}<span>${label}</span></button>`;
+}
 function homeHTML() {
-  const tile = (k, label, n) => `<button class="adm-tile" data-sec="${k}" type="button">${n ? `<span class="tcount">${n}</span>` : ''}<span>${label}</span></button>`;
+  const ventas = adminCount('pedidos') + adminCount('encargos') + adminCount('mensajes');
   return `<div class="adm-home">
-    ${tile('tienda', 'Tienda')}
-    ${tile('productos', 'Productos')}
-    ${tile('pedidos', 'Compras', adminCount('pedidos'))}
-    ${tile('encargos', 'Crea tu ïnna', adminCount('encargos'))}
-    ${tile('mensajes', 'Mensajes', adminCount('mensajes'))}
-    ${tile('soporte', 'Soporte')}
-    ${tile('clientes', 'Clientes')}
-    ${tile('estadisticas', 'Estadísticas')}
-    ${tile('presencial', 'Venta presencial')}
-    ${tile('apagar', 'Apagar tienda')}
+    ${tileHTML('grupo-ventas', GROUPS.ventas.label, ventas)}
+    ${tileHTML('soporte', 'Soporte')}
+    ${tileHTML('grupo-tienda', GROUPS.tienda.label)}
   </div>
   <div style="text-align:center;margin-top:26px"><button class="btn" data-act="logout" type="button">Salir</button></div>`;
+}
+function groupHTML(g) {
+  const G = GROUPS[g];
+  return `<div class="adm-home">${G.items.map(k => {
+    const s = ADMIN_SECS.find(x => x.k === k);
+    const n = ['pedidos', 'encargos', 'mensajes'].includes(k) ? adminCount(k) : 0;
+    return tileHTML(k, s ? s.label : k, n);
+  }).join('')}</div>`;
 }
 function tiendaListHTML() {
   return `<div class="adm-home">${TIENDA_TABS.map(k => `<button class="adm-tile" data-tab="${k}" type="button"><span>${ADMIN_TABS[k].label}</span></button>`).join('')}</div>`;
 }
 function currentTitle() {
+  if (ADMIN.sec.startsWith('grupo-')) return GROUPS[ADMIN.sec.slice(6)].label;
   if (ADMIN.sec === 'tienda' && ADMIN.tab) return ADMIN_TABS[ADMIN.tab].label;
   const s = ADMIN_SECS.find(x => x.k === ADMIN.sec);
   return s ? s.label : '';
 }
 function goBack() {
   if (ADMIN.sec === 'tienda' && ADMIN.tab) ADMIN.tab = null;
-  else ADMIN.sec = 'home';
+  else if (ADMIN.sec.startsWith('grupo-')) ADMIN.sec = 'home';
+  else ADMIN.sec = SECTION_GROUP[ADMIN.sec] || 'home';
   renderAdmin();
 }
+
 // Soporte: asistente de dudas sobre el panel. Lo que es código se deriva a WhatsApp.
 const SOP_WA = 'https://wa.me/5491155878715';
 const SOP_CHIPS = ['Cargar una pieza', 'Confirmar un pago', 'Crea tu ïnna', 'Cupones', 'Apagar la tienda', 'Guardar cambios'];
@@ -1688,14 +1706,25 @@ function soporteHTML() {
   </div>`;
 }
 
+const NOTIF_LABEL = { pedido: 'Compra', encargo: 'Crea tu ïnna', mensaje: 'Mensaje' };
+function bellHTML() {
+  const items = ADMIN.notifs || [];
+  const svg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
+  const panel = ADMIN.bellOpen ? `<div class="adm-notifs">${items.length ? items.map(i => `<button class="adm-notif" data-notif="${esc(i.sec)}" type="button"><small>${esc(NOTIF_LABEL[i.tipo] || 'Aviso')}${i.fecha ? ' · ' + fechaC(i.fecha) : ''}</small>${esc(i.texto || '')}</button>`).join('') : '<p class="kv" style="padding:12px 8px;margin:0">No tenés notificaciones nuevas.</p>'}</div>` : '';
+  return `<button class="adm-bell" data-act="bell" type="button" aria-label="Notificaciones">${svg}${items.length ? `<span class="bcount">${items.length}</span>` : ''}</button>${panel}`;
+}
+function renderBell() {
+  const w = $('#adm-bellwrap');
+  if (w) w.innerHTML = bellHTML();
+}
 function renderAdmin() {
   const root = $('#adm-root');
   if (!TOKEN) { renderGate(); return; }
   if (!ADMIN.draft) resetDraft();
   const sec = ADMIN.sec;
-  const top = sec === 'home' ? '' : `<div class="adm-top"><button class="adm-back" data-act="back" type="button" aria-label="Volver">←</button><span class="adm-title">${esc(currentTitle())}</span></div>`;
+  const left = sec === 'home' ? '' : `<button class="adm-back" data-act="back" type="button" aria-label="Volver">←</button><span class="adm-title">${esc(currentTitle())}</span>`;
   root.innerHTML = `
-    ${top}
+    <div class="adm-head"><div class="adm-left">${left}</div><div class="adm-bellwrap" id="adm-bellwrap">${bellHTML()}</div></div>
     ${sec === 'home' ? homeHTML() : ''}
     ${sec !== 'home' ? '<div id="tabbody"></div>' : ''}
     ${needsSave() ? `<div class="sticky-save">
@@ -1729,6 +1758,8 @@ async function pollResumen() {
     const n = await r.json();
     const prev = ADMIN.counts;
     ADMIN.counts = n;
+    ADMIN.notifs = n.items || [];
+    renderBell();
     const adminOpen = !$('#view-admin').hidden;
     const changed = [];
     if (prev) {
@@ -1737,7 +1768,7 @@ async function pollResumen() {
       if (n.mensajes > prev.mensajes && adminOpen) toast('Nuevo mensaje', 'mensajes');
       for (const k of Object.keys(SEC_KIND)) if (prev[k] !== n[k]) changed.push(k);
     }
-    if (ADMIN.sec === 'home') { renderAdmin(); return; }
+    if (ADMIN.sec === 'home' || ADMIN.sec.startsWith('grupo-')) { renderAdmin(); return; }
     const sec = ADMIN.sec;
     if (changed.includes(sec)) { ADMIN[SEC_KEY[sec]] = null; loadList(SEC_KIND[sec]); }
     else if (changed.length) { changed.forEach(k => { ADMIN[SEC_KEY[k]] = null; }); }
@@ -2123,6 +2154,7 @@ function renderTab() {
   const b = $('#tabbody');
   if (!b) return;
   const d = ADMIN.draft;
+  if (ADMIN.sec.startsWith('grupo-')) { b.innerHTML = groupHTML(ADMIN.sec.slice(6)); return; }
   if (ADMIN.sec === 'tienda' && !ADMIN.tab) { b.innerHTML = tiendaListHTML(); return; }
   if (ADMIN.sec === 'soporte') { b.innerHTML = soporteHTML(); const log = $('#sop-log'); if (log) log.scrollTop = log.scrollHeight; return; }
   if (ADMIN.sec === 'pedidos') { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
@@ -2263,17 +2295,25 @@ function metodosHTML() {
       <div class="pbtns" style="margin:0"><button class="btn" data-act="mpdel" data-i="${i}" type="button">${ADMIN.confirmId === 'mp' + m.id ? 'Confirmar' : 'Quitar'}</button></div></div>`).join('')}
     <div class="pbtns"><button class="btn" data-act="mpadd" type="button">+ Agregar medio de pago</button></div></div>`;
 }
-const PV_TABS = [['cargar', 'Cargar venta'], ['metodos', 'Métodos de pago'], ['ventas', 'Ventas cargadas']];
+const PV_TABS = [['cargar', 'Cargar venta'], ['eventos', 'Eventos anteriores'], ['metodos', 'Métodos de pago']];
 const fechaEv = f => (f ? String(f).split('-').reverse().join('/') : '');
 function pvSeg() {
   const t = ADMIN.pvTab || 'cargar';
   return `<div class="adm-seg">${PV_TABS.map(([k, l]) => `<button class="btn ${t === k ? 'on' : ''}" data-pvtab="${k}" type="button">${l}</button>`).join('')}</div>`;
 }
 function eventosLista() { return ADMIN.draft.site.eventos || []; }
+function salesDeEvento(id) {
+  const ev = eventosLista().find(x => x.id === id);
+  return (ADMIN.presencial || []).filter(s => {
+    if (id === '__sin') return !s.eventoId && !s.evento;
+    if (!ev) return false;
+    return s.eventoId === id || (!s.eventoId && s.evento === ev.nombre);
+  }).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+}
 function presencialHTML() {
   const t = ADMIN.pvTab || 'cargar';
   if (t === 'metodos') return pvSeg() + metodosHTML();
-  if (t === 'ventas') return pvSeg() + ventasHTML();
+  if (t === 'eventos') return pvSeg() + (ADMIN.pvEv ? eventoDetalleHTML(ADMIN.pvEv) : eventosAnterioresHTML());
   return pvSeg() + cargarVentaHTML();
 }
 function cargarVentaHTML() {
@@ -2294,14 +2334,12 @@ function cargarVentaHTML() {
         <label for="ev-nombre">Nombre</label><input id="ev-nombre" placeholder="Ej: Feria de diseño">
         <label for="ev-fecha">Fecha (opcional)</label><input id="ev-fecha" type="date">
         <div class="pbtns"><button class="btn solid" data-pvact="evcrear" type="button">Crear evento</button><button class="btn" data-pvact="evcancel" type="button">Cancelar</button></div></div>` : '';
-  const lista = EV.length
-    ? EV.map(ev => `<div class="pvsale"><span>${esc(ev.nombre)}${ev.fecha ? ' · ' + fechaEv(ev.fecha) : ''}</span> <button class="btn" data-pvact="evdel" data-id="${esc(ev.id)}" type="button">${ADMIN.confirmId === 'ev' + ev.id ? 'Confirmar quitar' : 'Quitar'}</button></div>`).join('')
-    : '<p class="kv">Todavía no hay eventos. Creá uno para separar las ventas por feria.</p>';
-  return `<div class="box"><p class="kv">Elegí el evento y cargá las piezas vendidas. El precio sale de cada pieza y lo podés cambiar para esta venta.</p>
-    <label>Evento</label>
-    <select data-pvf="eventoId"><option value="">Sin evento</option>${EV.map(ev => `<option value="${esc(ev.id)}" ${pv.eventoId === ev.id ? 'selected' : ''}>${esc(ev.nombre)}${ev.fecha ? ' · ' + fechaEv(ev.fecha) : ''}</option>`).join('')}</select>
-    <div class="pbtns"><button class="btn" data-pvact="evnuevo" type="button">+ Nuevo evento</button></div>
-    ${nuevo}
+  const eventoBox = (EV.length ? `<label>Evento de esta venta</label>
+    <select data-pvf="eventoId"><option value="">Elegí un evento</option>${EV.map(ev => `<option value="${esc(ev.id)}" ${pv.eventoId === ev.id ? 'selected' : ''}>${esc(ev.nombre)}${ev.fecha ? ' · ' + fechaEv(ev.fecha) : ''}</option>`).join('')}</select>`
+    : '<p class="kv">Primero creá el evento de la feria o del día. Todas las ventas se cargan dentro de un evento.</p>')
+    + `<div class="pbtns"><button class="btn" data-pvact="evnuevo" type="button">+ Nuevo evento</button></div>${nuevo}`;
+  return `<div class="box"><p class="kv">Cargá las piezas vendidas. El precio sale de cada pieza y lo podés cambiar para esta venta.</p>
+    ${eventoBox}
     <div class="pvrow" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)"><span>Pieza</span><span>Cant.</span><span>Precio</span></div>
     ${rows || '<p class="kv">No hay piezas cargadas.</p>'}
     <p style="margin-top:14px">Subtotal: <b id="pv-sub">${money(pvSubtotal())}</b> · Descuento: <b id="pv-desc">${money(pvDescuento())}</b></p>
@@ -2309,45 +2347,45 @@ function cargarVentaHTML() {
     <label>Medio de pago</label>
     <select data-pvf="metodo">${M.map(m => `<option value="${esc(m.id)}" ${pv.metodo === m.id ? 'selected' : ''}>${esc(m.nombre)}${Number(m.descuento) ? ` (−${Number(m.descuento)}%)` : ''}</option>`).join('')}</select>
     <label>Nombre de la clienta (opcional)</label><input data-pvf="nombre" value="${esc(pv.nombre)}">
-    <label>Mail de la clienta (opcional, para mandarle el ticket)</label><input data-pvf="email" type="email" value="${esc(pv.email)}">
+    <label>Mail de la clienta (opcional)</label><input data-pvf="email" type="email" value="${esc(pv.email)}">
+    <p class="kv">Si cargás el mail, se le manda el ticket con lo que compró y la compra suma a su fidelización.</p>
     <label>Nota (opcional)</label><input data-pvf="nota" value="${esc(pv.nota)}">
     <div class="pbtns"><button class="btn solid" data-pvact="registrar" type="button">Registrar venta</button><button class="btn" data-pvact="limpiar" type="button">Limpiar</button></div>
-  </div>
-  <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:26px">Eventos</h3>
-  ${lista}`;
+  </div>`;
 }
-function ventasHTML() {
-  const EV = eventosLista();
-  const F = ADMIN.pvFiltro || '';
-  const evNombre = F && F !== '__sin' ? (EV.find(x => x.id === F) || {}).nombre : null;
-  const todas = (ADMIN.presencial || []).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  const sales = todas.filter(s => {
-    if (!F) return true;
-    if (F === '__sin') return !s.evento;
-    return evNombre ? s.evento === evNombre : false;
-  });
+function resumenEventoCard(id, nombre, fecha, sales) {
   const total = sales.reduce((a, s) => a + (Number(s.total) || 0), 0);
-  return `<div class="box"><label for="pv-filtro">Ver ventas de</label>
-    <select id="pv-filtro" data-pvfiltro="1"><option value="">Todas</option><option value="__sin" ${F === '__sin' ? 'selected' : ''}>Sin evento</option>${EV.map(ev => `<option value="${esc(ev.id)}" ${F === ev.id ? 'selected' : ''}>${esc(ev.nombre)}${ev.fecha ? ' · ' + fechaEv(ev.fecha) : ''}</option>`).join('')}</select>
-    <p style="margin-top:12px">Ventas: <b>${sales.length}</b> · Total: <b>${money(total)}</b></p></div>
-  ${sales.length ? sales.slice(0, 80).map(s => `<div class="pvsale"><b>${esc(s.id)}</b> · ${fechaC(s.fecha)} · ${money(s.total)} · ${esc(s.metodo)}${s.evento ? ' · ' + esc(s.evento) : ''}${s.cliente && s.cliente.email ? ' · ' + esc(s.cliente.email) : ''}
-    <div class="pbtns"><button class="btn" data-pvact="imprimir" data-id="${esc(s.id)}" type="button">Imprimir ticket</button><button class="btn" data-pvact="del" data-id="${esc(s.id)}" type="button">${ADMIN.confirmId === 'pv' + s.id ? 'Confirmar eliminar' : 'Eliminar venta'}</button>${s.cliente && s.cliente.email ? `<button class="btn" data-pvact="mail" data-id="${esc(s.id)}" type="button">Enviar al mail</button>` : ''}</div></div>`).join('') : '<p class="kv">Todavía no hay ventas para mostrar.</p>'}`;
+  return `<div class="pvsale"><b>${esc(nombre)}</b>${fecha ? ` · ${fechaEv(fecha)}` : ''}<br>${sales.length} ventas · ${money(total)}
+    <div class="pbtns"><button class="btn" data-pvact="ver" data-id="${esc(id)}" type="button">Ver evento</button></div></div>`;
 }
-function ticketHTML(s) {
-  return `<div class="tk"><div class="tk-h">ïnna</div>${s.evento ? `<div style="text-align:center">${esc(s.evento)}</div>` : ''}
-    <div>Ticket ${esc(s.id)} · ${fechaC(s.fecha)}</div><hr>
-    ${(s.items || []).map(i => `<div class="tk-r"><span>${i.qty} × ${esc(i.name)}</span><span>${money(i.unit * i.qty)}</span></div>`).join('')}
-    ${s.descuento ? `<div class="tk-r"><span>Descuento ${esc(s.metodo)} ${s.descuentoPct}%</span><span>− ${money(s.descuento)}</span></div>` : ''}
-    <hr><div class="tk-r tk-t"><span>Total</span><span>${money(s.total)}</span></div>
-    <div>Pago: ${esc(s.metodo)}</div>${s.cliente && s.cliente.nombre ? `<div>Cliente: ${esc(s.cliente.nombre)}</div>` : ''}
-    <div class="tk-f">Gracias por tu compra</div></div>`;
+function eventosAnterioresHTML() {
+  const EV = eventosLista().slice().sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+  const cards = EV.map(ev => resumenEventoCard(ev.id, ev.nombre, ev.fecha, salesDeEvento(ev.id))).join('');
+  const sin = salesDeEvento('__sin');
+  const sinCard = sin.length ? resumenEventoCard('__sin', 'Ventas sin evento', '', sin) : '';
+  return (cards + sinCard) || '<p class="kv">Todavía no hay eventos anteriores. Cuando cargues ventas en un evento, aparece acá.</p>';
 }
-function imprimirTicket(s) {
-  $('#ticket-print').innerHTML = ticketHTML(s);
-  window.print();
+function eventoDetalleHTML(id) {
+  const ev = eventosLista().find(x => x.id === id);
+  const nombre = id === '__sin' ? 'Ventas sin evento' : (ev ? ev.nombre : 'Evento');
+  const sales = salesDeEvento(id);
+  const total = sales.reduce((a, s) => a + (Number(s.total) || 0), 0);
+  const porMetodo = {};
+  sales.forEach(s => { const k = s.metodo || 'Sin medio'; porMetodo[k] = (porMetodo[k] || 0) + (Number(s.total) || 0); });
+  const metodosTxt = Object.entries(porMetodo).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ') || 'Sin ventas';
+  return `<div class="box"><button class="btn" data-pvact="volver" type="button">← Eventos anteriores</button>
+    <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin:18px 0 6px">${esc(nombre)}</h3>
+    ${ev && ev.fecha ? `<p class="kv">${fechaEv(ev.fecha)}</p>` : ''}
+    <p>Ventas: <b>${sales.length}</b> · Total: <b>${money(total)}</b></p>
+    <p class="kv">${metodosTxt}</p>
+    ${ev ? `<div class="pbtns"><button class="btn" data-pvact="evdel" data-id="${esc(id)}" type="button">${ADMIN.confirmId === 'ev' + id ? 'Confirmar quitar evento' : 'Quitar evento'}</button></div><p class="kv">Quitar el evento no borra sus ventas.</p>` : ''}
+  </div>
+  ${sales.length ? sales.map(s => `<div class="pvsale"><b>${esc(s.id)}</b> · ${fechaC(s.fecha)} · ${money(s.total)} · ${esc(s.metodo)}${s.cliente && s.cliente.email ? ' · ' + esc(s.cliente.email) : ''}
+    <div class="pbtns">${s.cliente && s.cliente.email ? `<button class="btn" data-pvact="mail" data-id="${esc(s.id)}" type="button">Reenviar ticket</button>` : ''}<button class="btn" data-pvact="del" data-id="${esc(s.id)}" type="button">${ADMIN.confirmId === 'pv' + s.id ? 'Confirmar eliminar' : 'Eliminar venta'}</button></div></div>`).join('') : '<p class="kv">Este evento todavía no tiene ventas.</p>'}`;
 }
 async function registrarVenta() {
   const pv = ADMIN.pv;
+  if (!pv.eventoId) { alert('Elegí el evento de esta venta'); return; }
   const items = Object.entries(pv.lineas).filter(([, l]) => l.qty > 0).map(([id, l]) => {
     const p = ADMIN.draft.products.find(x => x.id === id);
     return { id, name: p ? p.name : 'Pieza', qty: Math.max(1, Math.round(l.qty)), unit: Math.max(0, Math.round(l.unit)) };
@@ -2394,6 +2432,8 @@ const adminRoot = $('#adm-root');
 adminRoot.addEventListener('click', e => {
   const sc = e.target.closest('[data-sec]');
   if (sc) { ADMIN.sec = sc.dataset.sec; if (ADMIN.sec === 'tienda') ADMIN.tab = null; renderAdmin(); return; }
+  const nt = e.target.closest('[data-notif]');
+  if (nt) { ADMIN.sec = nt.dataset.notif; ADMIN.bellOpen = false; renderAdmin(); return; }
   const es = e.target.closest('[data-encsub]');
   if (es) { ADMIN.encSub = es.dataset.encsub; renderAdmin(); return; }
   const sq = e.target.closest('[data-sopq]');
@@ -2446,6 +2486,8 @@ adminRoot.addEventListener('click', e => {
   const pvb = e.target.closest('[data-pvact]');
   if (pvb) {
     const a = pvb.dataset.pvact;
+    if (a === 'ver') { ADMIN.pvEv = pvb.dataset.id; renderTab(); return; }
+    if (a === 'volver') { ADMIN.pvEv = null; renderTab(); return; }
     if (a === 'evnuevo') { ADMIN.pvNuevoEv = true; renderTab(); return; }
     if (a === 'evcancel') { ADMIN.pvNuevoEv = false; renderTab(); return; }
     if (a === 'evcrear') {
@@ -2462,6 +2504,7 @@ adminRoot.addEventListener('click', e => {
       const id = pvb.dataset.id;
       if (ADMIN.confirmId === 'ev' + id) {
         ADMIN.confirmId = null;
+        ADMIN.pvEv = null;
         ADMIN.draft.site.eventos = eventosLista().filter(x => x.id !== id);
         if (ADMIN.pv && ADMIN.pv.eventoId === id) ADMIN.pv.eventoId = '';
         return saveAll();
@@ -2470,8 +2513,6 @@ adminRoot.addEventListener('click', e => {
     }
     if (a === 'registrar') return registrarVenta();
     if (a === 'limpiar') { ADMIN.pv.lineas = {}; renderTab(); return; }
-    const s = (ADMIN.presencial || []).find(x => x.id === pvb.dataset.id);
-    if (a === 'imprimir' && s) return imprimirTicket(s);
     if (a === 'mail') return mailTicket(pvb.dataset.id);
     if (a === 'del') {
       const id = pvb.dataset.id;
@@ -2510,6 +2551,7 @@ adminRoot.addEventListener('click', e => {
   if (act === 'login') return login();
   if (act === 'logout') return logout();
   if (act === 'back') { goBack(); return; }
+  if (act === 'bell') { ADMIN.bellOpen = !ADMIN.bellOpen; renderBell(); return; }
   if (act === 'discard') { resetDraft(); renderAdmin(); return; }
   if (act === 'save') return saveAll();
   if (act === 'restore') {
@@ -2534,9 +2576,6 @@ adminRoot.addEventListener('click', e => {
   }
 });
 
-adminRoot.addEventListener('change', e => {
-  if (e.target && e.target.dataset && e.target.dataset.pvfiltro !== undefined) { ADMIN.pvFiltro = e.target.value; renderTab(); }
-});
 adminRoot.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'sop-in') { e.preventDefault(); sopAsk(e.target.value); }
 });
