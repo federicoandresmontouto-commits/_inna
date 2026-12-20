@@ -587,7 +587,7 @@ ${e.fechaDeseada ? `<p><b>La necesita para:</b> ${escH(e.fechaDeseada)}</p>` : '
 <p><b>La idea:</b><br>${escH(e.descripcion).replace(/\n/g, '<br>')}</p>
 ${e.otros ? `<p><b>Otros detalles:</b><br>${escH(e.otros).replace(/\n/g, '<br>')}</p>` : ''}
 ${(e.fotos || []).map(u => `<p><a href="${escH(origin + u)}">Ver foto de referencia</a></p>`).join('')}
-<p>Para mandarle el presupuesto, entrá al admin → A medida.</p>`;
+<p>Para contactarla por WhatsApp y pasarle el presupuesto, entrá al admin → Crea tu ïnna.</p>`;
 
 const encargoClienteBody = (e, env) => `
 <p>Hola ${escH(e.nombre)}, recibimos tu pedido de <b>Crea tu ïnna</b>. Gracias por contarnos tu idea.</p>
@@ -644,15 +644,6 @@ async function createEncargo(request, env) {
   return json({ ok: true, id: encargo.id });
 }
 
-const presupuestoBody = (e, origin) => `
-<p>Hola ${escH(e.nombre)}, gracias por tu encargo.</p>
-<p>Este es el presupuesto para tu ${escH(e.tipo.toLowerCase())}:</p>
-<p style="font-size:20px;margin:18px 0;"><b>${money(e.presupuesto)}</b></p>
-${e.detalle ? `<p>${escH(e.detalle).replace(/\n/g, '<br>')}</p>` : ''}
-${e.plazo ? `<p>Tiempo de entrega: ${escH(e.plazo)}.</p>` : ''}
-<p>Si te cierra, respondé este mail y te pasamos los datos para reservar tu pieza. Antes de fabricarla te mandamos bocetos o fotos previas para que los revises.</p>
-<p>Al confirmar, aceptás nuestros <a href="${escH(origin)}/#terminos">términos y condiciones</a>.</p>`;
-
 async function encargoBocetos(request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
   const b = await request.json().catch(() => ({}));
@@ -687,12 +678,9 @@ async function encargoPresupuesto(request, env) {
   const e = list.find(x => x.id === b.id);
   if (!e) return json({ error: 'No encontramos ese encargo' }, 404);
   e.presupuesto = monto; e.detalle = clean(b.detalle, 1000); e.plazo = clean(b.plazo, 120);
-  e.estado = 'presupuestado'; e.enviado = new Date().toISOString();
+  // El presupuesto se pasa por WhatsApp: no se manda mail a la clienta.
+  e.estado = 'presupuestado'; e.presupuestoFecha = new Date().toISOString();
   await env.INNA_KV.put('encargos', JSON.stringify(list));
-  if (emailOk(e.email)) {
-    await sendMail(env, e.email, 'Tu presupuesto · ïnna ' + e.id,
-      mailShell(new URL(request.url).origin, 'Tu presupuesto', presupuestoBody(e, new URL(request.url).origin), (await siteOf(env)).bg));
-  }
   return json({ ok: true });
 }
 

@@ -73,7 +73,7 @@ body.menu-open .cart-fab{display:none}
 .mono{width:clamp(120px,15vw,180px);display:block;margin:0 auto 14px}
 .wordmark{width:clamp(250px,46vw,500px);display:block;margin:0 auto}
 .medida-title{display:flex;align-items:center;justify-content:center;gap:.35em;margin:0 0 6px;flex-wrap:wrap;font-size:clamp(18px,2.6vw,24px)}
-.medida-logo{width:clamp(72px,16vw,96px);height:auto;display:block}
+.medida-logo{width:clamp(60px,13vw,78px);height:auto;display:block}
 .lead{max-width:560px;margin:22px auto 0;font-size:13px;line-height:1.85;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .hero .lead{white-space:pre-line;color:var(--cream);font-size:12px;letter-spacing:.16em;line-height:1.8;margin-top:22px}
 .cta{display:inline-block;margin-top:34px;padding:14px 26px;border:1px solid var(--cream);color:var(--cream);text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:none;cursor:pointer}
@@ -430,8 +430,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 <section class="view" id="view-medida" hidden>
   <div class="coll-head">
     <h2 class="medida-title"><span>Creá tu</span><img class="medida-logo" data-img="wordmark" src="assets/wordmark.png" alt="ïnna"></h2>
+    <p class="intro" id="t-crearintro"></p>
+    <p class="terms-note" id="medida-note">Las piezas a medida no se pueden devolver ni cambiar por gusto. Antes de fabricarla te mandamos bocetos para que los revises.</p>
   </div>
-  <div id="medida-intro"><p class="intro" id="t-crearintro"></p></div>
   <div class="wiz" id="wiz"></div>
 </section>
 <section class="view" id="view-terminos" hidden>
@@ -575,14 +576,14 @@ const DEFAULTS = {
   site: {
     heroLead: 'Piezas únicas\nhechas a mano',
     ctaText: 'Ver la colección',
-    crearIntro: 'Contanos qué pieza imaginás: colores, medidas, accesorios y fotos de referencia. Te mandamos el presupuesto por mail.',
+    crearIntro: 'Contanos qué pieza imaginás: colores, medidas, accesorios y fotos de referencia. Te contactamos por WhatsApp con el presupuesto.',
     terminosMedida: `## 1. Qué es "Crea tu ïnna"
 
 Crea tu ïnna es un servicio de piezas de cuero hechas a medida, a partir de una idea, una descripción y, si querés, fotos de referencia. Enviar el formulario no es una compra: es un pedido de presupuesto. No estás obligado a aceptar el presupuesto que te enviemos.
 
 ## 2. Presupuesto
 
-El presupuesto se envía por mail e indica el precio, el detalle del trabajo y el tiempo estimado de entrega. Tiene una validez de 15 días corridos desde su envío. Pasado ese plazo, puede cambiar el precio de los materiales y deberá volver a cotizarse.
+El presupuesto se pasa por WhatsApp e indica el precio, el detalle del trabajo y el tiempo estimado de entrega. Tiene una validez de 15 días corridos desde su envío. Pasado ese plazo, puede cambiar el precio de los materiales y deberá volver a cotizarse.
 
 ## 3. Confirmación y seña
 
@@ -660,7 +661,7 @@ Estos términos se rigen por las leyes de la República Argentina. Ante cualquie
 ## 20. Aceptación
 
 Al marcar la casilla "Acepto los términos y condiciones" al enviar un pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación.`,
-    terminosMedidaFecha: '2026-12-19T20:20:00.000-03:00',
+    terminosMedidaFecha: '2026-12-19T23:45:00.000-03:00',
     terminosCompra: `## 1. Quién vende
 La tienda ïnna vende piezas de cuero hechas a mano. Los datos de contacto de la tienda figuran en el mail de confirmación de tu pedido y en los datos de pago.
 
@@ -1258,13 +1259,13 @@ function resumenHTML() {
 }
 function renderWiz() {
   const w = $('#wiz'), o = WIZ.opciones || OPCIONES_VACIAS, p = WIZ.paso;
-  const intro = document.getElementById('medida-intro');
-  if (intro) intro.hidden = !(p === 0 && !WIZ.enviado);
+  const mostrarIntro = p === 0 && !WIZ.enviado;
+  ['t-crearintro', 'medida-note'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = !mostrarIntro; });
   if (WIZ.enviado) {
     w.innerHTML = `<div class="wiz-ok">
       <h3>¡Pedido enviado!</h3>
       <p>Gracias${WIZ.enviadoNombre ? ', ' + esc(WIZ.enviadoNombre) : ''}. Ya tenemos tu idea.</p>
-      <p class="wiz-ok-mail">Te vamos a enviar el presupuesto por mail a <b>${esc(WIZ.enviadoA)}</b>.</p>
+      <p class="wiz-ok-mail">Te vamos a contactar por WhatsApp al <b>${esc(WIZ.enviadoTel)}</b> para pasarte el presupuesto.</p>
       <p>Dentro de las próximas 24 horas te vamos a contactar por WhatsApp. También te mandamos un mail con el resumen de tu pedido: si no lo ves en unos minutos, revisá spam o promociones.</p>
       <p>Antes de fabricar tu pieza te mandamos bocetos para que los revises y, si querés, pidas cambios.</p>
     </div>`;
@@ -1336,6 +1337,7 @@ async function enviarWiz(btn) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
     WIZ.enviadoA = WIZ.datos.email;
+    WIZ.enviadoTel = WIZ.datos.telefono;
     WIZ.enviadoNombre = WIZ.datos.nombre;
     WIZ.enviado = true;
     Object.assign(WIZ, { paso: 0, tipo: null, cuero: null, avios: [], medidas: { alto: '', ancho: '', profundidad: '' }, colores: '', idea: '', fotos: [], datos: { nombre: '', apellido: '', email: '', telefono: '' }, acepto: false });
@@ -1824,7 +1826,7 @@ function encargosListaHTML() {
       <div class="pbtns"><button class="btn" data-eact="bocetos" data-eid="${esc(en.id)}" type="button">Subir y enviar bocetos</button></div>
       ${(en.bocetos || []).length ? `<p class="kv">Bocetos enviados: ${en.bocetos.length}${en.bocetosEnviados ? ' · ' + new Date(en.bocetosEnviados).toLocaleString('es-AR') : ''}</p>` : ''}
       <div class="pbtns">
-        <button class="btn solid" data-eact="send" data-eid="${esc(en.id)}" type="button">${en.enviado ? 'Reenviar presupuesto' : 'Enviar presupuesto por mail'}</button>
+        <button class="btn solid" data-eact="send" data-eid="${esc(en.id)}" type="button">${en.presupuesto ? 'Actualizar presupuesto' : 'Guardar presupuesto'}</button>
         <button class="btn" data-eact="del" data-eid="${esc(en.id)}" type="button">${ADMIN.confirmId === en.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
       </div>
       ${en.enviado ? `<p class="kv">Presupuesto enviado el ${new Date(en.enviado).toLocaleString('es-AR')}</p>` : ''}
@@ -1866,7 +1868,7 @@ async function sendPresupuesto(id, btn) {
   const monto = Number(val('monto'));
   if (!monto) { amsg('Poné el monto del presupuesto'); return; }
   btn.disabled = true;
-  amsg('Enviando presupuesto…');
+  amsg('Guardando presupuesto…');
   try {
     const r = await authFetch('/api/encargos/presupuesto', {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1874,7 +1876,7 @@ async function sendPresupuesto(id, btn) {
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
-    amsg('Presupuesto enviado por mail ✓');
+    amsg('Presupuesto guardado. Contactala por WhatsApp ✓');
     loadList('encargos');
   } catch (err) {
     amsg(err.message);
