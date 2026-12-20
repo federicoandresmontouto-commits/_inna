@@ -376,6 +376,25 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .adm-notif:last-child{border-bottom:0}
 .adm-notif:hover{background:rgba(243,232,207,.08)}
 .adm-notif small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+
+.sop-msg.typing span{display:inline-flex;gap:5px;align-items:center;padding:4px 2px;white-space:normal}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3;animation:sopDot 1.2s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.18s}
+.dots i:nth-child(3){animation-delay:.36s}
+@keyframes sopDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+.cw-fab{position:fixed;right:16px;bottom:16px;z-index:70;width:54px;height:54px;border:1px solid var(--cream);background:var(--ink);color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.cw-fab:hover{background:var(--cream);color:var(--ink)}
+.cw-panel{position:fixed;right:16px;bottom:80px;z-index:70;width:min(360px,calc(100vw - 32px));height:min(500px,70vh);display:flex;flex-direction:column;background:var(--ink);border:1px solid var(--cream);color:var(--cream)}
+.cw-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.cw-head button{background:none;border:0;color:var(--cream);font-size:22px;cursor:pointer;line-height:1}
+.cw-log{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px;overflow-y:auto}
+.cw-log .sop-msg{max-width:88%;font-size:13px;line-height:1.55}
+.cw-log .sop-chips{flex-wrap:wrap;overflow:visible}
+.cw-log .sop-chips .btn{font-size:10px;padding:7px 12px}
+.cw-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.cw-form input{flex:1;min-width:0;background:transparent;border:1px solid var(--line);color:var(--cream);padding:10px 12px;font:inherit;font-size:14px;outline:none}
+.cw-form button{background:var(--cream);color:var(--ink);border:0;padding:0 14px;font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.on-admin .cw-fab,.on-admin .cw-panel{display:none !important}
 </style>
 </head>
 <body>
@@ -1130,6 +1149,7 @@ function show(view) {
   $('#view-contacto').hidden = view !== 'contacto';
   $('#view-compra').hidden = view !== 'compra';
   $('#view-admin').hidden = view !== 'admin';
+  document.body.classList.toggle('on-admin', view === 'admin');
   $('#view-cerrada').hidden = view !== 'cerrada';
   $('#view-cuenta').hidden = view !== 'cuenta';
   $('#view-fidelizacion').hidden = view !== 'fidelizacion';
@@ -1765,25 +1785,166 @@ function sopAnswer(pregunta) {
   if (otros.length) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
   return out;
 }
+function sopMsgHTML(m, attr) {
+  const body = m.typing ? '<span class="dots" aria-label="Escribiendo"><i></i><i></i><i></i></span>' : `<span>${esc(m.text)}</span>`;
+  const chips = m.chips ? `<div class="sop-chips">${m.chips.map(c => `<button class="btn" data-${attr}="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>` : '';
+  const link = m.link ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkText || 'Escribir por WhatsApp')}</a></div>` : '';
+  return `<div class="sop-msg ${m.who === 'me' ? 'me' : 'bot'}${m.typing ? ' typing' : ''}">${body}${chips}${link}</div>`;
+}
+function sopDelay(answers) {
+  const len = answers.reduce((n, m) => n + (m.text || '').length, 0);
+  return Math.min(1800, 700 + len * 6);
+}
 function sopAsk(texto) {
   const q = String(texto || '').trim();
-  if (!q) return;
+  if (!q || ADMIN.sopBusy) return;
   if (!ADMIN.chat) ADMIN.chat = [sopHello()];
   ADMIN.chat.push({ who: 'me', text: q });
-  ADMIN.chat.push(...sopAnswer(q));
+  const answers = sopAnswer(q);
+  const pend = { who: 'bot', typing: true };
+  ADMIN.chat.push(pend);
+  ADMIN.sopBusy = true;
   renderTab();
+  setTimeout(() => {
+    ADMIN.sopBusy = false;
+    const i = ADMIN.chat.indexOf(pend);
+    if (i >= 0) ADMIN.chat.splice(i, 1, ...answers);
+    if (ADMIN.sec === 'soporte') renderTab();
+  }, sopDelay(answers));
 }
 function sopHello() {
   return { who: 'bot', text: 'Hola, soy el asistente de soporte del panel. Te ayudo con cada sección. Tocá un tema o escribí tu duda.', chips: SOP_MENU };
 }
 function soporteHTML() {
   if (!ADMIN.chat) ADMIN.chat = [sopHello()];
-  const msgs = ADMIN.chat.map(m => `<div class="sop-msg ${m.who === 'me' ? 'me' : 'bot'}"><span>${esc(m.text)}</span>${m.chips ? `<div class="sop-chips">${m.chips.map(c => `<button class="btn" data-sopq="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>` : ''}${m.link ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkText || 'Escribir a Federico por WhatsApp')}</a></div>` : ''}</div>`).join('');
+  const msgs = ADMIN.chat.map(m => sopMsgHTML(m, 'sopq')).join('');
   return `<div class="sop">
     <div class="sop-log" id="sop-log">${msgs}</div>
     <div class="sop-form"><input class="sop-in" id="sop-in" placeholder="Escribí tu duda…" autocomplete="off"><button class="btn solid" data-sopact="send" type="button">Enviar</button></div>
   </div>`;
 }
+
+/* ---------- Ayuda para clientas (web) ---------- */
+const CUST_TOPICS = [
+  { id: 'comprar', menu: 'Cómo comprar', keys: ['comprar', 'compra', 'carrito', 'agregar', 'pedido', 'finalizar', 'confirmar pedido', 'como pido', 'quiero pedir'],
+    answer: 'Tocá Agregar al carrito en la pieza que te guste. Después abrí el carrito, elegí retiro o envío y completá tus datos para confirmar el pedido.' },
+  { id: 'pagos', menu: 'Formas de pago', keys: ['pago', 'pagar', 'transferencia', 'cbu', 'alias', 'tarjeta', 'efectivo', 'mercado pago', 'como pago', 'con que pago'],
+    answer: 'Los pagos son por transferencia. Al confirmar el pedido vas a ver los datos y el total. Si hay una promo por transferencia, se aplica al pagar así.' },
+  { id: 'confirmacion', menu: 'Confirmación de pago', keys: ['comprobante', 'ya pague', 'ya transferi', 'transferi', 'confirmacion', 'no me confirmaron', 'cuando confirman', 'confirmaron', 'esperando'],
+    answer: 'Tu compra se confirma cuando recibimos el pago, y te avisamos por mail. Si ya transferiste y pasó bastante tiempo, escribinos por WhatsApp con el comprobante.', wa: true },
+  { id: 'envios', menu: 'Envíos', keys: ['envio', 'envios', 'enviar', 'correo', 'cuanto sale el envio', 'codigo postal', 'caba', 'provincia', 'interior', 'a domicilio'],
+    answer: 'Hacemos envío a CABA y envío a coordinar. El de CABA aparece en el carrito. El envío a coordinar depende del código postal, así que lo vemos por WhatsApp.' },
+  { id: 'retiro', menu: 'Retiro', keys: ['retiro', 'retirar', 'donde retiro', 'punto de retiro', 'pasar a buscar', 'paso a buscar'],
+    answer: 'El retiro es en CABA y es gratis. Al confirmar el pedido te pasamos los datos para retirar.' },
+  { id: 'demoras', menu: 'Tiempos de entrega', keys: ['demora', 'tarda', 'cuando llega', 'cuanto tarda', 'tiempo de entrega', 'tiempos de entrega', 'tiempo de envio', 'cuando me llega', 'llega cuando', 'plazo'],
+    answer: 'Cada pedido se prepara a mano. Te confirmamos el plazo al confirmar el pedido, y cuando sale te avisamos.', wa: true },
+  { id: 'cambios', menu: 'Cambios y arrepentimiento', keys: ['cambio', 'cambiar', 'devolucion', 'devolver', 'arrepentimiento', 'arrepentirme', 'arrepiento', 'reembolso', 'no me gusta', 'me arrepiento', 'devuelvo'],
+    answer: 'Si querés arrepentirte de una compra, usá el Botón de arrepentimiento del pie de página y completá el formulario. Las piezas a medida no se pueden devolver, como se indica al pedirlas.' },
+  { id: 'terminos', menu: 'Términos y condiciones', keys: ['terminos', 'condiciones', 'legal', 'politica', 'reglas', 'letra chica'],
+    answer: 'Los términos y condiciones están en el pie de página. Ahí figura la fecha de la última modificación.' },
+  { id: 'medida', menu: 'Piezas a medida (Crea tu ïnna)', keys: ['a medida', 'crea tu', 'personalizada', 'personalizado', 'encargo', 'hacer una pieza', 'diseno propio', 'mi propio diseno', 'pieza especial', 'bocetos', 'boceto'],
+    answer: 'En Crea tu ïnna armás tu pieza paso a paso: elegís tipo, cuero, avíos, medidas y tus datos. Te llega un mail con el resumen y, dentro de las próximas 24 horas, te contactamos por WhatsApp.' },
+  { id: 'presupuesto', menu: 'Presupuesto', keys: ['presupuesto', 'cuanto sale', 'cuanto cuesta', 'precio a medida', 'cotizacion', 'cuanto me sale'],
+    answer: 'El presupuesto te llega por mail. Te avisamos también por WhatsApp para que lo revises. Si tenés dudas, escribinos.', wa: true },
+  { id: 'material', menu: 'Materiales y medidas', keys: ['material', 'cuero', 'de que es', 'medidas', 'tamano', 'grande', 'chica', 'chico', 'colores', 'color', 'textura'],
+    answer: 'Cada pieza está hecha a mano en cuero. Las medidas y los colores aparecen en su ficha. Como cada pieza es única, la textura y el tono pueden variar un poco.' },
+  { id: 'stock', menu: 'Disponibilidad', keys: ['stock', 'agotado', 'agotada', 'disponible', 'disponibilidad', 'queda', 'quedan', 'hay una', 'tienen'],
+    answer: 'Si una pieza figura como Agotado, ya no quedan unidades. Si te gusta, podemos ver una pieza a medida parecida. Escribinos por WhatsApp.', wa: true },
+  { id: 'cupones', menu: 'Cupones y descuentos', keys: ['cupon', 'cupones', 'codigo', 'descuento', 'promo', 'oferta', 'rebaja'],
+    answer: 'Si tenés un cupón, ingresalo en el carrito y tocá Aplicar. Los descuentos por transferencia y de fidelización se aplican solos cuando corresponden.' },
+  { id: 'fidelidad', menu: 'Programa de fidelización', keys: ['fidelidad', 'fidelizacion', 'puntos', 'recompensa', 'cada compra', 'compras frecuentes', 'cliente frecuente'],
+    answer: 'Si comprás varias veces con tu cuenta, te damos un descuento en tu próxima compra. Se aplica solo al pagar con el mismo mail de tu cuenta, y se usa una vez.' },
+  { id: 'cuenta', menu: 'Mi cuenta', keys: ['cuenta', 'crear cuenta', 'registrarme', 'registrar', 'iniciar sesion', 'mi cuenta', 'entrar', 'login', 'ingresar', 'clave de la cuenta', 'olvide'],
+    answer: 'Podés crear una cuenta con tu mail para seguir tus compras y tus descuentos. Usá el mismo mail al pagar para que se sumen.' },
+  { id: 'tienda_cerrada', menu: 'Tienda cerrada', keys: ['cerrada', 'cerraron', 'vacaciones', 'no puedo comprar', 'no compra', 'no me deja comprar', 'no se puede comprar'],
+    answer: 'Cuando la tienda está de vacaciones no se puede comprar por un rato. Te avisa un mensaje en la tienda. Si querés saber cuándo vuelve, escribinos por WhatsApp.', wa: true },
+  { id: 'factura', menu: 'Factura', keys: ['factura', 'facturar', 'afip', 'cuit', 'comprobante fiscal', 'nota de credito'],
+    answer: 'Para pedir factura, escribinos por WhatsApp con tus datos y lo vemos.', wa: true },
+  { id: 'contacto', menu: 'Contacto', keys: ['contacto', 'escribir', 'hablar', 'whatsapp', 'instagram', 'humano', 'persona', 'hablar con', 'comunicarme', 'mail de contacto'],
+    answer: 'Podés escribirnos por WhatsApp o por Instagram, o usar el formulario de Contacto del sitio.', wa: true },
+  { id: 'nosotras', menu: 'Sobre ïnna', keys: ['nosotras', 'quienes son', 'quien hace', 'historia', 'de donde', 'marca', 'sobre inna', 'que es inna'],
+    answer: 'ïnna es un proyecto de accesorios de cuero hechos a mano. Podés leer más en la sección Nosotras.' },
+  { id: 'danio', menu: 'Pieza dañada o equivocada', keys: ['roto', 'rota', 'danado', 'danada', 'llego mal', 'llego mal', 'defecto', 'rayado', 'golpeado', 'equivocado', 'me mandaron otra', 'no es lo que pedi'],
+    answer: 'Lamentamos que haya llegado así. Escribinos por WhatsApp con una foto de la pieza y el número de pedido, y lo resolvemos.', wa: true },
+  { id: 'tecnico', menu: 'Problemas en la página', keys: ['error', 'no funciona', 'no anda', 'no carga', 'no me deja', 'no abre', 'en blanco', 'se traba', 'pantalla', 'no me sale', 'problemas en la pagina', 'problema con la pagina', 'la pagina'],
+    answer: 'Probá recargar la página y volver a intentar. Si sigue igual, escribinos por WhatsApp y te ayudamos.', wa: true },
+  { id: 'saludo', menu: '', keys: ['hola', 'buenas', 'buen dia', 'buenas tardes', 'buenas noches', 'gracias', 'chau', 'como estas'],
+    answer: 'Hola, ¿en qué te ayudamos? Tocá un tema o escribí tu consulta.' }
+];
+const CUST_MENU = ['Cómo comprar', 'Formas de pago', 'Envíos', 'Retiro', 'Cambios y arrepentimiento', 'Piezas a medida (Crea tu ïnna)', 'Presupuesto', 'Disponibilidad', 'Cupones y descuentos', 'Contacto'];
+function storeWa() {
+  const d = String((typeof S !== 'undefined' && S && S.whatsapp) || '').replace(/\D/g, '');
+  return d ? 'https://wa.me/' + d : SOP_WA;
+}
+function custLink(pregunta) {
+  return storeWa() + '?text=' + encodeURIComponent('Hola, tengo una consulta desde la web: ' + pregunta);
+}
+function custAnswer(pregunta) {
+  const t = sopNorm(pregunta);
+  const words = t.split(' ');
+  const scored = CUST_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s > 0)
+    .sort((a, b) => b.s - a.s || a.i - b.i);
+  if (!scored.length) {
+    return [{ who: 'bot', text: 'No encontré esa respuesta, pero te ayudamos por WhatsApp. Mientras tanto, estos temas pueden servirte.', chips: CUST_MENU, link: custLink(pregunta), linkText: 'Escribir por WhatsApp' }];
+  }
+  const best = scored[0].tp;
+  const out = [{ who: 'bot', text: best.answer, link: best.wa ? custLink(pregunta) : null, linkText: 'Escribir por WhatsApp' }];
+  const otros = scored.slice(1, 4).map(x => x.tp.menu).filter(Boolean);
+  if (otros.length) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
+  return out;
+}
+const CW = { chat: null, busy: false };
+function cwHello() {
+  return { who: 'bot', text: 'Hola, soy el asistente de ïnna. Te ayudo con compras, pagos, envíos y piezas a medida. Tocá un tema o escribí tu consulta.', chips: CUST_MENU };
+}
+function cwRender() {
+  const log = document.getElementById('cw-log');
+  if (!log) return;
+  if (!CW.chat) CW.chat = [cwHello()];
+  log.innerHTML = CW.chat.map(m => sopMsgHTML(m, 'cwq')).join('');
+  log.scrollTop = log.scrollHeight;
+}
+function cwSend(texto) {
+  const q = String(texto || '').trim();
+  if (!q || CW.busy) return false;
+  if (!CW.chat) CW.chat = [cwHello()];
+  CW.chat.push({ who: 'me', text: q });
+  const answers = custAnswer(q);
+  const pend = { who: 'bot', typing: true };
+  CW.chat.push(pend);
+  CW.busy = true;
+  cwRender();
+  setTimeout(() => {
+    CW.busy = false;
+    const i = CW.chat.indexOf(pend);
+    if (i >= 0) CW.chat.splice(i, 1, ...answers);
+    cwRender();
+  }, sopDelay(answers));
+  return true;
+}
+function cwToggle(open) {
+  const p = document.getElementById('cw-panel');
+  if (!p) return;
+  p.hidden = !open;
+  if (open) {
+    cwRender();
+    setTimeout(() => { const i = document.getElementById('cw-in'); if (i) i.focus(); }, 50);
+  }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#cw-fab')) { cwToggle(document.getElementById('cw-panel').hidden); return; }
+  if (e.target.closest('#cw-close')) { cwToggle(false); return; }
+  const q = e.target.closest('[data-cwq]');
+  if (q) { cwSend(q.dataset.cwq); return; }
+  if (e.target.closest('#cw-send')) { const i = document.getElementById('cw-in'); if (i && cwSend(i.value)) i.value = ''; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'cw-in') {
+    e.preventDefault();
+    if (cwSend(e.target.value)) e.target.value = '';
+  }
+});
+
 
 const NOTIF_LABEL = { pedido: 'Compra', encargo: 'Crea tu ïnna', mensaje: 'Mensaje' };
 function bellHTML() {
@@ -2891,6 +3052,12 @@ setInterval(() => {
   tickClosed();
 }, 1000);
 </script>
+<button class="cw-fab" id="cw-fab" type="button" aria-label="Chat de ayuda"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-4 3v-3H4z"/></svg></button>
+<div class="cw-panel" id="cw-panel" hidden>
+  <div class="cw-head"><span>Ayuda de ïnna</span><button id="cw-close" type="button" aria-label="Cerrar">×</button></div>
+  <div class="cw-log" id="cw-log"></div>
+  <div class="cw-form"><input id="cw-in" placeholder="Escribí tu consulta…" autocomplete="off"><button id="cw-send" type="button">Enviar</button></div>
+</div>
 <div id="ticket-print"></div>
 </body>
 </html>
