@@ -350,6 +350,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .adm-title{font-size:13px;letter-spacing:.16em;text-transform:uppercase}
 .adm-seg{display:flex;gap:10px;justify-content:center;margin:0 0 18px;flex-wrap:wrap}
 .adm-toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;background:var(--cream);color:var(--ink);border:0;padding:12px 18px;font:inherit;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw}
+.sop-log{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding:4px 2px 14px}
+.sop-msg{max-width:88%;padding:10px 13px;font-size:13px;line-height:1.6;border:1px solid var(--line);background:rgba(20,16,12,.5);white-space:pre-line}
+.sop-msg.me{align-self:flex-end;background:rgba(243,232,207,.14)}
+.sop-msg .btn{margin-top:10px;display:inline-block}
+.sop-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sop-chips .btn{padding:7px 10px;font-size:10px;letter-spacing:.12em}
+.sop-form{display:flex;gap:8px;align-items:center}
+.sop-form input{flex:1}
+.sop-foot{margin-top:18px;text-align:center}
 </style>
 </head>
 <body>
@@ -787,7 +796,7 @@ Al marcar la casilla "Acepto los términos y condiciones de compra" al confirmar
 const ADMIN_SECS = [
   { k: 'tienda', label: 'Tienda' }, { k: 'productos', label: 'Productos' }, { k: 'pedidos', label: 'Compras' },
   { k: 'clientes', label: 'Clientes' }, { k: 'estadisticas', label: 'Estadísticas' }, { k: 'presencial', label:'Presencial' },
-  { k: 'encargos', label: 'Crea tu ïnna' }, { k: 'mensajes', label: 'Mensajes' }, { k: 'apagar', label: 'Apagar tienda' }
+  { k: 'encargos', label: 'Crea tu ïnna' }, { k: 'mensajes', label: 'Mensajes' }, { k: 'soporte', label: 'Soporte' }, { k: 'apagar', label: 'Apagar tienda' }
 ];
 const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','fidelidad','transferencia','about','contacto','legal','generales'];
 const ADMIN_TABS = {
@@ -828,7 +837,7 @@ let TOKEN = null;
 let CLI_TOKEN = null;
 try { CLI_TOKEN = localStorage.getItem('inna-cliente'); } catch (e) {}
 try { TOKEN = sessionStorage.getItem('inna-token'); } catch (e) {}
-const ADMIN = { sec: 'home', tab: null, encSub: 'pedidos', counts: null, draft: null, confirmId: null, encargos: null, msgs: null, orders: null, sel: null, clientes: null, presencial: null, pv: null };
+const ADMIN = { sec: 'home', tab: null, encSub: 'pedidos', counts: null, chat: null, draft: null, confirmId: null, encargos: null, msgs: null, orders: null, sel: null, clientes: null, presencial: null, pv: null };
 let compraDone = false;
 let catFilter = '';
 
@@ -1593,6 +1602,7 @@ function homeHTML() {
     ${tile('pedidos', 'Compras', adminCount('pedidos'))}
     ${tile('encargos', 'Crea tu ïnna', adminCount('encargos'))}
     ${tile('mensajes', 'Mensajes', adminCount('mensajes'))}
+    ${tile('soporte', 'Soporte')}
     ${tile('clientes', 'Clientes')}
     ${tile('estadisticas', 'Estadísticas')}
     ${tile('presencial', 'Presencial')}
@@ -1613,6 +1623,73 @@ function goBack() {
   else ADMIN.sec = 'home';
   renderAdmin();
 }
+// Soporte: asistente de dudas sobre el panel. Lo que es código se deriva a WhatsApp.
+const SOP_WA = 'https://wa.me/5491155878715';
+const SOP_CHIPS = ['Cargar una pieza', 'Confirmar un pago', 'Crea tu ïnna', 'Cupones', 'Apagar la tienda', 'Guardar cambios'];
+const SOP_FAQ = [
+  { keys: ['pieza', 'producto', 'agregar', 'nueva pieza', 'cargar una'], answer: 'Entrá a Productos y tocá + Agregar pieza (aparece arriba de todo). Completá nombre, precio, categoría y foto, y después tocá Guardar cambios.' },
+  { keys: ['stock', 'agotad', 'cantidad', 'quedan'], answer: 'En cada pieza, el campo stock indica cuántas quedan. Si lo dejás vacío, no hay límite. Con 0, la pieza aparece como Agotado.' },
+  { keys: ['guardar', 'guarde', 'no se guarda', 'descartar', 'perdi'], answer: 'Los cambios se guardan con el botón Guardar cambios, que está abajo. Descartar borra lo que no guardaste y vuelve a lo último guardado.' },
+  { keys: ['pago', 'transferencia', 'confirmar', 'comprobante', 'compra'], answer: 'En Compras aparecen los pedidos. Cuando te llega la transferencia, tocá el pedido y después Confirmar pago. La clienta recibe el aviso por mail.' },
+  { keys: ['encargo', 'crea tu', 'presupuesto', 'solicitud'], answer: 'En Crea tu ïnna, la pestaña Pedidos muestra las solicitudes. Tocá una, cargá monto, detalle y plazo, y después Enviar presupuesto por mail. Después avisale por WhatsApp para que lo revise.' },
+  { keys: ['opcion', 'cuero', 'avio', 'paso a paso', 'tipos de pieza', 'configurar'], answer: 'En Crea tu ïnna, la pestaña Configuración tiene los tipos de pieza, los cueros y los avíos. Agregá cada uno con + Agregar, subí la foto en PNG sin fondo y tocá Guardar opciones.' },
+  { keys: ['boceto'], answer: 'Dentro de la solicitud, subí las fotos de los bocetos y tocá Subir y enviar bocetos. La clienta los recibe por mail.' },
+  { keys: ['texto', 'termino', 'legal', 'politica'], answer: 'Los textos de Crea tu ïnna están en Crea tu ïnna → Configuración. Los términos de compra están en Tienda → Textos legales. Al cambiar un texto, la fecha de última modificación se actualiza sola. Después tocá Guardar cambios.' },
+  { keys: ['apagar', 'cerrar', 'vacaciones', 'cerrada', 'temporizador', 'reabr'], answer: 'En Apagar tienda, desmarcá Tienda abierta y tocá Guardar cambios. Si querés que se reabra sola, poné fecha y hora en el temporizador.' },
+  { keys: ['cupon', 'descuento'], answer: 'En Tienda → Cupones tocá + Agregar cupón, completá código, tipo y valor, y después Guardar cambios.' },
+  { keys: ['presencial', 'feria', 'en persona', 'ticket', 'venta'], answer: 'En Presencial elegís las piezas y el medio de pago, y tocás Registrar venta. Después podés Imprimir ticket o Enviar al mail.' },
+  { keys: ['mensaje', 'consulta'], answer: 'En Mensajes ves las consultas. Tocá una y después Marcar leído.' },
+  { keys: ['cliente', 'fidelidad', 'puntos'], answer: 'En Clientes ves cada cuenta con sus compras. El descuento por fidelidad se configura en Tienda → Fidelización.' },
+  { keys: ['estadistica', 'ingreso', 'ticket promedio', 'ventas por mes'], answer: 'En Estadísticas ves los ingresos por mes y el ticket promedio.' },
+  { keys: ['fondo', 'textura', 'generales'], answer: 'En Tienda → Generales elegís el fondo de la página.' }
+];
+const SOP_DERIVA = ['error', 'no funciona', 'bug', 'codigo fuente', 'programa', 'color', 'cloudflare', 'github', 'dominio', 'diseno', 'nueva funcion', 'nueva seccion', 'cambiar la pagina', 'contrasena', 'clave', 'emailjs', 'worker', 'se rompe', 'no anda'];
+const sopNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function sopLink(pregunta) {
+  const txt = 'Hola Federico, soy la administradora de ïnna. Tengo esta consulta desde el panel: ' + pregunta;
+  return `${SOP_WA}?text=${encodeURIComponent(txt)}`;
+}
+function sopAnswer(pregunta) {
+  const t = sopNorm(pregunta);
+  let best = null, score = 0;
+  for (const f of SOP_FAQ) {
+    const s = f.keys.filter(k => t.includes(k)).length;
+    if (s > score) { best = f; score = s; }
+  }
+  const deriva = SOP_DERIVA.some(k => t.includes(k));
+  if (deriva && score < 2) best = null;
+  const out = [];
+  if (best) out.push({ who: 'bot', text: best.answer });
+  if (deriva || !best) {
+    const texto = best
+      ? 'Si además necesitás un cambio en el código o en la página, eso lo ve Federico por WhatsApp.'
+      : deriva
+        ? 'Eso es un problema o un cambio que hay que revisar en el código, así que lo ve Federico. Escribile por WhatsApp y te ayuda.'
+        : 'No encontré una respuesta para eso. Probá con uno de los temas de arriba, o escribile a Federico por WhatsApp: él te ayuda con lo que haga falta.';
+    out.push({ who: 'bot', text: texto, link: sopLink(pregunta) });
+  }
+  return out;
+}
+function sopAsk(texto) {
+  const q = String(texto || '').trim();
+  if (!q) return;
+  if (!ADMIN.chat) ADMIN.chat = [{ who: 'bot', text: 'Hola, soy el asistente de soporte del panel. Te ayudo con cómo usar cada sección. Tocá un tema o escribí tu duda.' }];
+  ADMIN.chat.push({ who: 'me', text: q });
+  ADMIN.chat.push(...sopAnswer(q));
+  renderTab();
+}
+function soporteHTML() {
+  if (!ADMIN.chat) ADMIN.chat = [{ who: 'bot', text: 'Hola, soy el asistente de soporte del panel. Te ayudo con cómo usar cada sección. Tocá un tema o escribí tu duda.' }];
+  const msgs = ADMIN.chat.map(m => `<div class="sop-msg ${m.who === 'me' ? 'me' : ''}">${esc(m.text)}${m.link ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">Escribir a Federico por WhatsApp</a></div>` : ''}</div>`).join('');
+  return `<div class="card-admin">
+    <div class="sop-log" id="sop-log">${msgs}</div>
+    <div class="sop-chips">${SOP_CHIPS.map(c => `<button class="btn" data-sopq="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>
+    <div class="sop-form"><input id="sop-in" placeholder="Escribí tu duda…"><button class="btn solid" data-sopact="send" type="button">Enviar</button></div>
+    <div class="sop-foot"><a class="btn" href="${SOP_WA}" target="_blank" rel="noopener">Hablar con Federico por WhatsApp</a></div>
+    <p class="kv">Para cambios de código o de la página, escribile a Federico por WhatsApp.</p>
+  </div>`;
+}
+
 function renderAdmin() {
   const root = $('#adm-root');
   if (!TOKEN) { renderGate(); return; }
@@ -2049,6 +2126,7 @@ function renderTab() {
   if (!b) return;
   const d = ADMIN.draft;
   if (ADMIN.sec === 'tienda' && !ADMIN.tab) { b.innerHTML = tiendaListHTML(); return; }
+  if (ADMIN.sec === 'soporte') { b.innerHTML = soporteHTML(); const log = $('#sop-log'); if (log) log.scrollTop = log.scrollHeight; return; }
   if (ADMIN.sec === 'pedidos') { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
   if (ADMIN.sec === 'mensajes') { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
   if (ADMIN.sec === 'encargos') { if (!ADMIN.opDraft) cargarOpcionesAdmin(); b.innerHTML = encargosHTML(); if (ADMIN.encargos === null) loadList('encargos'); return; }
@@ -2280,6 +2358,9 @@ adminRoot.addEventListener('click', e => {
   if (sc) { ADMIN.sec = sc.dataset.sec; if (ADMIN.sec === 'tienda') ADMIN.tab = null; renderAdmin(); return; }
   const es = e.target.closest('[data-encsub]');
   if (es) { ADMIN.encSub = es.dataset.encsub; renderAdmin(); return; }
+  const sq = e.target.closest('[data-sopq]');
+  if (sq) { sopAsk(sq.dataset.sopq); return; }
+  if (e.target.closest('[data-sopact="send"]')) { const inp = $('#sop-in'); if (inp) { sopAsk(inp.value); } return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) { ADMIN.tab = tab.dataset.tab; renderAdmin(); return; }
   const bg = e.target.closest('[data-bg]');
@@ -2391,6 +2472,9 @@ adminRoot.addEventListener('click', e => {
   }
 });
 
+adminRoot.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'sop-in') { e.preventDefault(); sopAsk(e.target.value); }
+});
 adminRoot.addEventListener('input', e => {
   const t = e.target;
   if (!ADMIN.draft) return;
