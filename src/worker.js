@@ -515,6 +515,25 @@ async function presencialMail(request, env) {
   return json({ ok: true });
 }
 
+// ---------- Opciones del paso a paso (Crea tu ïnna) ----------
+const OPCIONES_VACIAS = { piezas: [], cueros: [], avios: [] };
+async function getOpciones(env) {
+  const data = JSON.parse((await env.INNA_KV.get('opciones')) || 'null') || OPCIONES_VACIAS;
+  return json(data);
+}
+async function putOpciones(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b !== 'object') return json({ error: 'Datos inválidos' }, 400);
+  const norm = (list, kind) => (Array.isArray(list) ? list : []).slice(0, 60).map((o, i) => ({
+    id: clean(String((o && o.id) || ''), 40) || (kind + i + Date.now().toString(36)),
+    nombre: clean(o && o.nombre, 60),
+    img: o && typeof o.img === 'string' && o.img.startsWith('/img/') ? o.img.slice(0, 200) : ''
+  })).filter(o => o.nombre);
+  await env.INNA_KV.put('opciones', JSON.stringify({ piezas: norm(b.piezas, 'p'), cueros: norm(b.cueros, 'c'), avios: norm(b.avios, 'a') }));
+  return json({ ok: true });
+}
+
 // ---------- Encargos a medida ----------
 const storeMail = env => env.STORE_EMAIL || 'pedidosinna@gmail.com';
 const cleanList = (v, n, max) => (Array.isArray(v) ? v : []).slice(0, n).map(x => clean(x, max)).filter(Boolean);
@@ -536,6 +555,7 @@ async function encargoFoto(request, env) {
 const encargoStoreBody = (e, origin) => `
 <p><b>${escH(e.nombre)} ${escH(e.apellido)}</b> · ${escH(e.email)}${e.telefono ? ' · ' + escH(e.telefono) : ''}</p>
 <p><b>Pieza:</b> ${escH(e.tipo)}</p>
+<p><b>Cuero:</b> ${escH(e.cuero || '—')}</p>
 <p><b>Colores:</b> ${escH(e.colores || '—')}</p>
 <p><b>Medidas (cm):</b> alto ${escH(e.medidas.alto || '?')} · ancho ${escH(e.medidas.ancho || '?')} · profundidad ${escH(e.medidas.profundidad || '?')}</p>
 <p><b>Accesorios:</b> ${escH(e.accesorios || '—')}</p>
@@ -563,7 +583,7 @@ async function createEncargo(request, env) {
     nombre, apellido, email, telefono: clean(b.telefono, 40), tipo,
     colores: clean(b.colores, 300),
     medidas: { alto: clean(m.alto, 20), ancho: clean(m.ancho, 20), profundidad: clean(m.profundidad, 20) },
-    accesorios: clean(b.accesorios, 300), iniciales: '',
+    cuero: clean(b.cuero, 120), accesorios: clean(b.accesorios, 300), iniciales: '',
     terminos: 'Aceptados el ' + new Date().toISOString() + ' · términos de Crea tu ïnna vigentes desde ' + (siteNow.terminosMedidaFecha || 'sin fecha'), bocetos: [],
     descripcion, otros: clean(b.otros, 1000), fechaDeseada: clean(b.fechaDeseada, 20),
     fotos: cleanList(b.fotos, 3, 200).filter(u => u.startsWith('/img/')),
@@ -690,6 +710,8 @@ export default {
     if (pathname === '/api/encargos/presupuesto' && m === 'POST') return encargoPresupuesto(request, env);
     if (pathname === '/api/encargos/bocetos' && m === 'POST') return encargoBocetos(request, env);
     if (pathname === '/api/arrepentimiento' && m === 'POST') return arrepentimiento(request, env);
+    if (pathname === '/api/opciones' && m === 'GET') return getOpciones(env);
+    if (pathname === '/api/opciones' && m === 'PUT') return putOpciones(request, env);
     if (pathname === '/api/contact' && m === 'POST') return contact(request, env);
     if (pathname === '/api/orders' && m === 'POST') return createOrder(request, env);
     if (pathname === '/api/orders' && m === 'GET') return listAdmin('orders', request, env);

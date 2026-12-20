@@ -280,6 +280,23 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .foot-links a{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);text-decoration:none;opacity:.6;padding:2px 4px;transition:opacity .25s}
 .foot-links a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
 .terms-note{max-width:520px;margin:0 auto 22px;text-align:center;font-size:12px;line-height:1.7;opacity:.85}
+.wiz{max-width:560px;margin:0 auto 64px}
+.wiz-prog{font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;text-align:center;margin-bottom:12px}
+.wiz h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;text-align:center;margin:0 0 16px}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.opt{background:transparent;border:1px solid var(--line);padding:12px 10px;cursor:pointer;color:var(--cream);font:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;transition:background .2s,border-color .2s}
+.opt img{width:100%;aspect-ratio:1/1;object-fit:contain}
+.opt span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;text-align:center}
+.opt.sel{border-color:var(--cream);background:rgba(243,232,207,.16)}
+.wiz-nav{display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+.wiz-err{text-align:center;color:#e8a08a;margin-top:14px;font-size:13px}
+.res-row{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--line);padding:14px 0;font-size:13px;line-height:1.6}
+.res-body{flex:1}
+.res-thumb{width:44px;height:44px;object-fit:contain;vertical-align:middle;margin-right:8px}
+.op-sec{margin:16px 0}
+.op-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.op-row input{flex:1 1 120px}
+.op-thumb{width:44px;height:44px;object-fit:contain;background:rgba(0,0,0,.18)}
 .terms-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;margin-top:18px;cursor:pointer}
 .terms-check input{margin-top:4px;flex:0 0 auto}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) center/100% 100% no-repeat;pointer-events:none}
@@ -409,33 +426,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
     <p class="intro" id="t-crearintro"></p>
     <p class="terms-note">Las piezas a medida no se pueden devolver ni cambiar por gusto. Antes de fabricarla te mandamos bocetos para que los revises.</p>
   </div>
-  <form class="form" id="medida-form" novalidate>
-    <div class="name-row">
-      <div class="field"><label for="m-nombre">Nombre</label><input id="m-nombre" autocomplete="given-name"></div>
-      <div class="field"><label for="m-apellido">Apellido</label><input id="m-apellido" autocomplete="family-name"></div>
-    </div>
-    <div class="name-row">
-      <div class="field"><label for="m-email">Mail</label><input id="m-email" type="email" autocomplete="email"></div>
-      <div class="field"><label for="m-tel">Teléfono (opcional)</label><input id="m-tel" type="tel" autocomplete="tel"></div>
-    </div>
-    <div class="field"><label for="m-tipo">¿Qué pieza querés?</label><input id="m-tipo" placeholder="Ej: clutch, cartera, cinturón, o lo que imaginés"></div>
-    <div class="field"><label for="m-colores">Colores</label><input id="m-colores" placeholder="Ej: camel con apliques bronce"></div>
-    <div class="name-row">
-      <div class="field"><label for="m-alto">Alto (cm)</label><input id="m-alto" inputmode="decimal"></div>
-      <div class="field"><label for="m-ancho">Ancho (cm)</label><input id="m-ancho" inputmode="decimal"></div>
-      <div class="field"><label for="m-prof">Profundidad (cm)</label><input id="m-prof" inputmode="decimal"></div>
-    </div>
-    <div class="field"><label for="m-acc">Accesorios que querés</label><input id="m-acc" placeholder="Ej: apliques, cadena, cierre magnético"></div>
-    <div class="field"><label for="m-desc">Contanos la idea</label><textarea id="m-desc" placeholder="Qué querés, para qué lo usás, cómo te imaginás la pieza"></textarea></div>
-    <div class="field"><label for="m-otros">Otros detalles (opcional)</label><textarea id="m-otros"></textarea></div>
-    <div class="field"><label for="m-fecha">¿Para cuándo la necesitás? (opcional)</label><input id="m-fecha" type="date"></div>
-    <div class="field"><label for="m-fotos">Fotos de referencia (hasta 3, de internet o tuyas)</label><input id="m-fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
-    <label class="terms-check"><input type="checkbox" id="m-terms"> <span>Acepto los <a href="#terminos" target="_blank" rel="noopener">términos y condiciones</a></span></label>
-    <div class="form-actions" style="margin-bottom:64px">
-      <button class="btn solid" id="m-send" type="submit">Pedir presupuesto</button>
-      <span class="msg" id="m-msg"></span>
-    </div>
-  </form>
+  <div class="wiz" id="wiz"></div>
 </section>
 <section class="view" id="view-terminos" hidden>
   <div class="coll-head">
@@ -1130,7 +1121,7 @@ function route() {
     return;
   }
   if (h === '#contacto') { show('contacto'); window.scrollTo(0, 0); return; }
-  if (h === '#a-medida') { show('medida'); renderMedidaText(); window.scrollTo(0, 0); return; }
+  if (h === '#a-medida') { show('medida'); renderMedidaText(); cargarOpciones().then(renderWiz); window.scrollTo(0, 0); return; }
   if (h === '#terminos') { show('terminos'); renderTerms('medida'); window.scrollTo(0, 0); return; }
   if (h === '#terminos-compra') { show('terminos'); renderTerms('compra'); window.scrollTo(0, 0); return; }
   if (h === '#arrepentimiento') { show('arrepentimiento'); window.scrollTo(0, 0); return; }
@@ -1206,25 +1197,106 @@ $('#arrep-form').addEventListener('submit', async e => {
   }
 });
 
-/* ---------- A medida ---------- */
-$('#medida-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const msg = $('#m-msg'), btn = $('#m-send');
-  const v = id => $(id).value.trim();
-  const files = [...$('#m-fotos').files].slice(0, 3);
-  if (!v('#m-nombre') || !v('#m-apellido') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('#m-email')) || !v('#m-tipo') || !v('#m-desc')) {
-    msg.textContent = 'Completá nombre, mail, qué pieza querés y contanos la idea';
-    return;
+/* ---------- Crea tu ïnna: paso a paso ---------- */
+const WIZ = { paso: 0, tipo: null, cuero: null, avios: [], medidas: { alto: '', ancho: '', profundidad: '' }, colores: '', idea: '', fotos: [], datos: { nombre: '', apellido: '', email: '', telefono: '' }, acepto: false, opciones: null, msg: '' };
+const WIZ_TOTAL = 8;
+const validMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const OPCIONES_VACIAS = { piezas: [], cueros: [], avios: [] };
+async function cargarOpciones() {
+  if (!WIZ.opciones) {
+    try {
+      const r = await fetch('/api/opciones');
+      if (r.ok) WIZ.opciones = await r.json();
+    } catch (err) { /* sin red: queda el mensaje de sin opciones */ }
+    if (!WIZ.opciones) WIZ.opciones = OPCIONES_VACIAS;
   }
-  if (!$('#m-terms').checked) {
-    msg.textContent = 'Tenés que aceptar los términos y condiciones para enviar el pedido';
-    return;
+  return WIZ.opciones;
+}
+function gridHTML(list, selected) {
+  if (!list || !list.length) return '<p class="kv" style="text-align:center">Todavía no cargamos opciones para este paso.</p>';
+  return `<div class="opts">${list.map(o => `<button type="button" class="opt${selected.includes(o.id) ? ' sel' : ''}" data-w="opt" data-opt="${esc(o.id)}" aria-pressed="${selected.includes(o.id)}">${o.img ? `<img src="${esc(o.img)}" alt="">` : ''}<span>${esc(o.nombre)}</span></button>`).join('')}</div>`;
+}
+function capturaPaso() {
+  const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  if (WIZ.paso === 4) { WIZ.medidas = { alto: val('w-alto'), ancho: val('w-ancho'), profundidad: val('w-prof') }; WIZ.colores = val('w-colores'); }
+  if (WIZ.paso === 5) WIZ.idea = val('w-idea');
+  if (WIZ.paso === 6) { const f = document.getElementById('w-fotos'); if (f && f.files.length) WIZ.fotos = [...f.files].slice(0, 3); }
+  if (WIZ.paso === 7) WIZ.datos = { nombre: val('w-nombre'), apellido: val('w-apellido'), email: val('w-email'), telefono: val('w-tel') };
+  if (WIZ.paso === 8) { const c = document.getElementById('w-terms'); WIZ.acepto = !!(c && c.checked); }
+}
+function validaPaso(p) {
+  if (p === 1 && !WIZ.tipo) return 'Elegí un tipo de pieza';
+  if (p === 2 && !WIZ.cuero) return 'Elegí un cuero';
+  if (p === 4 && (!WIZ.medidas.alto || !WIZ.medidas.ancho)) return 'Poné al menos el alto y el ancho';
+  if (p === 5 && WIZ.idea.length < 10) return 'Contanos un poco más de tu idea (mínimo 10 letras)';
+  if (p === 7 && (!WIZ.datos.nombre || !WIZ.datos.apellido || !validMail(WIZ.datos.email))) return 'Completá nombre, apellido y un mail válido';
+  if (p === 8 && !WIZ.acepto) return 'Tenés que aceptar los términos y condiciones';
+  return '';
+}
+function resumenHTML() {
+  const o = WIZ.opciones || OPCIONES_VACIAS;
+  const tipo = o.piezas.find(x => x.id === WIZ.tipo), cuero = o.cueros.find(x => x.id === WIZ.cuero);
+  const avios = WIZ.avios.map(id => o.avios.find(x => x.id === id)).filter(Boolean);
+  const thumb = x => (x && x.img ? `<img src="${esc(x.img)}" alt="" class="res-thumb">` : '');
+  const row = (titulo, cont, paso) => `<div class="res-row"><div class="res-body"><b>${titulo}</b><div>${cont}</div></div><button class="btn" data-w="edit" data-edit="${paso}" type="button">Editar</button></div>`;
+  return `<h3>Tu pieza</h3>
+  ${row('Tipo de pieza', tipo ? thumb(tipo) + esc(tipo.nombre) : '—', 1)}
+  ${row('Cuero', cuero ? thumb(cuero) + esc(cuero.nombre) : '—', 2)}
+  ${row('Avíos', avios.length ? avios.map(a => thumb(a) + esc(a.nombre)).join('<br>') : 'Sin avíos', 3)}
+  ${row('Medidas', `Alto ${esc(WIZ.medidas.alto || '?')} · Ancho ${esc(WIZ.medidas.ancho || '?')} · Profundidad ${esc(WIZ.medidas.profundidad || '?')} cm`, 4)}
+  ${row('Colores', esc(WIZ.colores || '—'), 4)}
+  ${row('Tu idea', esc(WIZ.idea || '—').replace(/\n/g, '<br>'), 5)}
+  ${row('Fotos', WIZ.fotos.length ? `${WIZ.fotos.length} foto(s)` : 'Sin fotos', 6)}
+  ${row('Tus datos', `${esc(WIZ.datos.nombre)} ${esc(WIZ.datos.apellido)} · ${esc(WIZ.datos.email)}`, 7)}`;
+}
+function renderWiz() {
+  const w = $('#wiz'), o = WIZ.opciones || OPCIONES_VACIAS, p = WIZ.paso;
+  const prog = p === 9 ? '<div class="wiz-prog">Resumen</div>' : p ? `<div class="wiz-prog">Paso ${p} de ${WIZ_TOTAL}</div>` : '';
+  const nav = (accion, label = 'Siguiente') => `<div class="wiz-nav">${p > 0 ? '<button class="btn" data-w="back" type="button">Atrás</button>' : ''}<button class="btn solid" data-w="${accion}" type="button">${label}</button></div>`;
+  const err = WIZ.msg ? `<p class="wiz-err">${esc(WIZ.msg)}</p>` : '';
+  let html = '';
+  switch (p) {
+    case 0: html = `<div class="wiz-nav"><button class="btn solid" data-w="next" type="button">Empezar</button></div>`; break;
+    case 1: html = `<h3>Elegí el tipo de pieza</h3>${gridHTML(o.piezas, [WIZ.tipo])}` + nav('next'); break;
+    case 2: html = `<h3>Elegí el cuero</h3>${gridHTML(o.cueros, [WIZ.cuero])}` + nav('next'); break;
+    case 3: html = `<h3>Elegí los avíos</h3><p class="kv" style="text-align:center">Podés elegir varios, o ninguno.</p>${gridHTML(o.avios, WIZ.avios)}` + nav('next'); break;
+    case 4: html = `<h3>Medidas y colores</h3>
+      <div class="name-row">
+        <div class="field"><label for="w-alto">Alto (cm)</label><input id="w-alto" inputmode="decimal" value="${esc(WIZ.medidas.alto)}"></div>
+        <div class="field"><label for="w-ancho">Ancho (cm)</label><input id="w-ancho" inputmode="decimal" value="${esc(WIZ.medidas.ancho)}"></div>
+        <div class="field"><label for="w-prof">Profundidad (cm)</label><input id="w-prof" inputmode="decimal" value="${esc(WIZ.medidas.profundidad)}"></div>
+      </div>
+      <div class="field"><label for="w-colores">Colores (si querés, además del cuero)</label><input id="w-colores" value="${esc(WIZ.colores)}" placeholder="Ej: detalles en verde"></div>` + nav('next'); break;
+    case 5: html = `<h3>Contanos tu idea</h3><div class="field"><label for="w-idea">Explayate: cómo la imaginás, para qué la vas a usar, qué le querés agregar</label><textarea id="w-idea" rows="7">${esc(WIZ.idea)}</textarea></div>` + nav('next'); break;
+    case 6: html = `<h3>Fotos de referencia</h3><div class="field"><label for="w-fotos">${WIZ.fotos.length ? `Ya elegiste ${WIZ.fotos.length} foto(s). Si elegís otras, reemplazan estas.` : 'Opcional. Hasta 3 fotos de lo que viste en internet o de tu idea.'}</label><input type="file" id="w-fotos" accept="image/jpeg,image/png,image/webp" multiple></div>` + nav('next'); break;
+    case 7: html = `<h3>Tus datos</h3>
+      <div class="name-row">
+        <div class="field"><label for="w-nombre">Nombre</label><input id="w-nombre" autocomplete="given-name" value="${esc(WIZ.datos.nombre)}"></div>
+        <div class="field"><label for="w-apellido">Apellido</label><input id="w-apellido" autocomplete="family-name" value="${esc(WIZ.datos.apellido)}"></div>
+      </div>
+      <div class="name-row">
+        <div class="field"><label for="w-email">Mail</label><input id="w-email" type="email" autocomplete="email" value="${esc(WIZ.datos.email)}"></div>
+        <div class="field"><label for="w-tel">Teléfono (opcional)</label><input id="w-tel" type="tel" autocomplete="tel" value="${esc(WIZ.datos.telefono)}"></div>
+      </div>` + nav('next'); break;
+    case 8: html = `<h3>Términos y condiciones</h3>
+      <label class="terms-check"><input type="checkbox" id="w-terms" ${WIZ.acepto ? 'checked' : ''}> <span>Acepto los <a href="#terminos" target="_blank" rel="noopener">términos y condiciones</a> de Crea tu ïnna</span></label>` + nav('next'); break;
+    case 9: html = `${resumenHTML()}<div class="wiz-nav"><button class="btn" data-w="back" type="button">Atrás</button><button class="btn solid" data-w="send" type="button">Enviar pedido</button></div>`; break;
   }
+  w.innerHTML = prog + html + err;
+}
+async function enviarWiz(btn) {
+  for (const p of [1, 2, 4, 5, 7, 8]) {
+    const err = validaPaso(p);
+    if (err) { WIZ.paso = p; WIZ.msg = err; renderWiz(); return; }
+  }
+  const o = WIZ.opciones || OPCIONES_VACIAS;
+  const tipo = o.piezas.find(x => x.id === WIZ.tipo), cuero = o.cueros.find(x => x.id === WIZ.cuero);
   btn.disabled = true;
-  msg.textContent = 'Enviando…';
+  WIZ.msg = 'Enviando…';
+  renderWiz();
   try {
     const fotos = [];
-    for (const f of files) {
+    for (const f of WIZ.fotos.slice(0, 3)) {
       const fd = new FormData();
       fd.append('file', f);
       const r = await fetch('/api/encargos/foto', { method: 'POST', body: fd });
@@ -1232,25 +1304,52 @@ $('#medida-form').addEventListener('submit', async e => {
       if (!r.ok) throw new Error(d.error || 'No se pudo subir una foto');
       fotos.push(d.url);
     }
+    const avios = WIZ.avios.map(id => o.avios.find(x => x.id === id)).filter(Boolean).map(x => x.nombre);
     const r = await fetch('/api/encargos', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        nombre: v('#m-nombre'), apellido: v('#m-apellido'), email: v('#m-email'), telefono: v('#m-tel'),
-        tipo: v('#m-tipo'), colores: v('#m-colores'),
-        medidas: { alto: v('#m-alto'), ancho: v('#m-ancho'), profundidad: v('#m-prof') },
-        accesorios: v('#m-acc'), descripcion: v('#m-desc'), otros: v('#m-otros'),
-        fechaDeseada: v('#m-fecha'), fotos, terminos: true
+        nombre: WIZ.datos.nombre, apellido: WIZ.datos.apellido, email: WIZ.datos.email, telefono: WIZ.datos.telefono,
+        tipo: tipo.nombre, cuero: cuero.nombre, accesorios: avios.join(', '), colores: WIZ.colores,
+        medidas: WIZ.medidas, descripcion: WIZ.idea, otros: '', fechaDeseada: '', fotos, terminos: true
       })
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
-    e.target.reset();
-    msg.textContent = '¡Listo! Te vamos a mandar el presupuesto por mail.';
+    Object.assign(WIZ, { paso: 0, tipo: null, cuero: null, avios: [], medidas: { alto: '', ancho: '', profundidad: '' }, colores: '', idea: '', fotos: [], datos: { nombre: '', apellido: '', email: '', telefono: '' }, acepto: false });
+    WIZ.msg = '¡Listo! Te vamos a mandar el presupuesto por mail.';
+    renderWiz();
   } catch (err) {
-    msg.textContent = err.message;
+    WIZ.msg = err.message;
+    renderWiz();
   } finally {
     btn.disabled = false;
   }
+}
+$('#wiz').addEventListener('click', e => {
+  const b = e.target.closest('[data-w]');
+  if (!b) return;
+  const act = b.dataset.w;
+  if (act === 'opt') {
+    const id = b.dataset.opt;
+    if (WIZ.paso === 1) WIZ.tipo = id;
+    else if (WIZ.paso === 2) WIZ.cuero = id;
+    else if (WIZ.paso === 3) WIZ.avios = WIZ.avios.includes(id) ? WIZ.avios.filter(x => x !== id) : [...WIZ.avios, id];
+    WIZ.msg = '';
+    renderWiz();
+    return;
+  }
+  if (act === 'back') { capturaPaso(); WIZ.paso = Math.max(0, WIZ.paso - 1); WIZ.msg = ''; renderWiz(); return; }
+  if (act === 'edit') { WIZ.paso = Number(b.dataset.edit); WIZ.msg = ''; renderWiz(); return; }
+  if (act === 'next') {
+    capturaPaso();
+    const err = validaPaso(WIZ.paso);
+    WIZ.msg = err;
+    if (!err) WIZ.paso++;
+    renderWiz();
+    if (!err) $('#wiz').scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (act === 'send') enviarWiz(b);
 });
 $('#contact-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1609,7 +1708,81 @@ function ordersHTML() {
   }).join('');
 }
 
+const OP_KINDS = [['piezas', 'Tipos de pieza'], ['cueros', 'Cueros'], ['avios', 'Avíos']];
+const OP_FILES = new Map();
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.opf) { if (t.files[0]) OP_FILES.set(t.dataset.opf, t.files[0]); else OP_FILES.delete(t.dataset.opf); renderTab(); }
+});
+function syncOpDOM() {
+  if (!ADMIN.opDraft) return;
+  document.querySelectorAll('.op-row').forEach(row => {
+    const item = ADMIN.opDraft[row.dataset.op].find(x => x.id === row.dataset.id);
+    const inp = row.querySelector('input[data-opn]');
+    if (item && inp) item.nombre = inp.value;
+  });
+}
+async function cargarOpcionesAdmin() {
+  const r = await fetch('/api/opciones');
+  const d = r.ok ? await r.json() : OPCIONES_VACIAS;
+  ADMIN.opDraft = { piezas: d.piezas || [], cueros: d.cueros || [], avios: d.avios || [] };
+  if (ADMIN.sec === 'encargos') renderTab();
+}
+function opcionesHTML() {
+  const d = ADMIN.opDraft;
+  if (!d) return '<div class="card-admin"><p class="lead">Cargando opciones…</p></div>';
+  return `<div class="card-admin"><b>Opciones del paso a paso</b>
+    <p class="kv">Subí cada opción como PNG sin fondo. Después apretá Guardar opciones.</p>
+    ${OP_KINDS.map(([k, t]) => `<div class="op-sec"><b>${t}</b>
+      ${d[k].map(o => `<div class="op-row" data-op="${k}" data-id="${esc(o.id)}">
+        ${o.img ? `<img src="${esc(o.img)}" alt="" class="op-thumb">` : '<span class="op-thumb"></span>'}
+        <input data-opn value="${esc(o.nombre)}" placeholder="Nombre">
+        <input type="file" accept="image/png,image/jpeg,image/webp" data-opf="${k}:${esc(o.id)}">
+        ${OP_FILES.has(k + ':' + o.id) ? '<small>Imagen lista para guardar</small>' : ''}
+        <button class="btn" data-opact="del" data-kind="${k}" data-id="${esc(o.id)}" type="button">Quitar</button>
+      </div>`).join('')}
+      <div class="pbtns"><button class="btn" data-opact="add" data-kind="${k}" type="button">+ Agregar</button></div>
+    </div>`).join('')}
+    <div class="pbtns"><button class="btn solid" data-opact="save" type="button">Guardar opciones</button></div>
+  </div>`;
+}
+async function guardarOpciones(btn) {
+  syncOpDOM();
+  btn.disabled = true;
+  amsg('Guardando opciones…');
+  try {
+    for (const [k] of OP_KINDS) {
+      for (const o of ADMIN.opDraft[k]) {
+        const f = OP_FILES.get(k + ':' + o.id);
+        if (!f) continue;
+        const fd = new FormData();
+        fd.append('file', f);
+        const r = await authFetch('/api/upload', { method: 'POST', body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'No se pudo subir una imagen');
+        o.img = d.url;
+        OP_FILES.delete(k + ':' + o.id);
+      }
+    }
+    const r = await authFetch('/api/opciones', {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ piezas: ADMIN.opDraft.piezas, cueros: ADMIN.opDraft.cueros, avios: ADMIN.opDraft.avios })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudieron guardar las opciones');
+    WIZ.opciones = null;
+    amsg('Opciones guardadas ✓');
+    cargarOpcionesAdmin();
+  } catch (err) {
+    amsg(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
 function encargosHTML() {
+  return opcionesHTML() + encargosListaHTML();
+}
+function encargosListaHTML() {
   if (!ADMIN.encargos) return '<p class="lead">Cargando encargos…</p>';
   if (!ADMIN.encargos.length) return '<p class="lead">Todavía no llegó ningún encargo a medida.</p>';
   return ADMIN.encargos.map(en => {
@@ -1619,7 +1792,7 @@ function encargosHTML() {
       <b>${esc(en.tipo)} · ${esc(en.nombre)} ${esc(en.apellido)}</b>
       <small> · ${esc(en.email)}${en.telefono ? ' · ' + esc(en.telefono) : ''} · ${new Date(en.fecha).toLocaleString('es-AR')}</small>
       <p>${esc(en.descripcion)}</p>
-      <p class="kv">Colores: ${esc(en.colores || '—')} · Medidas: ${esc(med)} cm · Accesorios: ${esc(en.accesorios || '—')}${en.fechaDeseada ? ' · Para: ' + esc(en.fechaDeseada) : ''}${en.otros ? ' · Otros: ' + esc(en.otros) : ''}</p>
+      <p class="kv">Cuero: ${esc(en.cuero || '—')} · Colores: ${esc(en.colores || '—')} · Medidas: ${esc(med)} cm · Accesorios: ${esc(en.accesorios || '—')}${en.fechaDeseada ? ' · Para: ' + esc(en.fechaDeseada) : ''}${en.otros ? ' · Otros: ' + esc(en.otros) : ''}</p>
       ${(en.fotos || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" style="width:90px;height:90px;object-fit:cover;margin:4px 4px 4px 0"></a>`).join('')}
       <div class="field"><label>Presupuesto (pesos)</label><input type="number" min="0" data-enc="${esc(en.id)}" data-fe="monto" value="${en.presupuesto || ''}"></div>
       <div class="field"><label>Detalle (opcional)</label><textarea data-enc="${esc(en.id)}" data-fe="detalle">${esc(en.detalle || '')}</textarea></div>
@@ -1764,7 +1937,7 @@ function renderTab() {
   const d = ADMIN.draft;
   if (ADMIN.sec === 'pedidos') { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
   if (ADMIN.sec === 'mensajes') { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
-  if (ADMIN.sec === 'encargos') { b.innerHTML = encargosHTML(); if (ADMIN.encargos === null) loadList('encargos'); return; }
+  if (ADMIN.sec === 'encargos') { if (!ADMIN.opDraft) cargarOpcionesAdmin(); b.innerHTML = encargosHTML(); if (ADMIN.encargos === null) loadList('encargos'); return; }
   if (ADMIN.sec === 'productos') { b.innerHTML = productsHTML(); return; }
   if (ADMIN.sec === 'apagar') { b.innerHTML = closedHTML(); return; }
   if (ADMIN.sec === 'clientes') { b.innerHTML = clientesHTML(); if (ADMIN.clientes === null) loadClientes(); return; }
@@ -1995,6 +2168,16 @@ adminRoot.addEventListener('click', e => {
   if (tab) { ADMIN.tab = tab.dataset.tab; renderAdmin(); return; }
   const bg = e.target.closest('[data-bg]');
   if (bg && ADMIN.draft) { ADMIN.draft.site.bg = bg.dataset.bg; renderTab(); return; }
+  const opb = e.target.closest('[data-opact]');
+  if (opb) {
+    if (opb.dataset.opact === 'save') { guardarOpciones(opb); return; }
+    syncOpDOM();
+    const k = opb.dataset.kind;
+    if (opb.dataset.opact === 'add') ADMIN.opDraft[k].push({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nombre: '', img: '' });
+    if (opb.dataset.opact === 'del') { ADMIN.opDraft[k] = ADMIN.opDraft[k].filter(x => x.id !== opb.dataset.id); OP_FILES.delete(k + ':' + opb.dataset.id); }
+    renderTab();
+    return;
+  }
   const eb = e.target.closest('[data-eact]');
   if (eb && ADMIN.encargos) {
     const id = eb.dataset.eid;
