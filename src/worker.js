@@ -257,14 +257,14 @@ const MAIL_BG = {
 };
 
 function mailShell(origin, title, body) {
-  // Mail sin fondo: blanco liso, texto oscuro y logo circular (el de texto es gris claro y no se lee sobre blanco)
-  const logo = `${origin}/assets/logo-circle.png`;
+  // Mail sin fondo: blanco liso, texto oscuro y encabezado de la marca (imagen tal cual)
+  const encabezado = `${origin}/assets/mail-encabezado.png`;
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${title}</title></head>
 <body bgcolor="#ffffff" style="margin:0;padding:0;background-color:#ffffff;color:${INK};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff;padding:36px 16px;font-family:'IBM Plex Mono',Menlo,Consolas,monospace;color:${INK};">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-<tr><td align="center" style="padding-bottom:28px;color:${INK};"><img src="${logo}" alt="ïnna" width="96" style="display:block;border:0;"></td></tr>
+<tr><td align="center" style="padding-bottom:28px;color:${INK};"><img src="${encabezado}" alt="ïnna · Piezas únicas hechas a mano" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0;"></td></tr>
 <tr><td style="color:${INK};border-top:1px solid ${RULE};padding-top:26px;font-size:14px;line-height:1.7;">
 <h1 style="color:${INK};font-weight:500;font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px;">${title}</h1>
 <font class="mail-txt" color="${INK}" style="color:${INK}">${body}</font>
@@ -587,7 +587,7 @@ ${e.fechaDeseada ? `<p><b>La necesita para:</b> ${escH(e.fechaDeseada)}</p>` : '
 <p><b>La idea:</b><br>${escH(e.descripcion).replace(/\n/g, '<br>')}</p>
 ${e.otros ? `<p><b>Otros detalles:</b><br>${escH(e.otros).replace(/\n/g, '<br>')}</p>` : ''}
 ${(e.fotos || []).map(u => `<p><a href="${escH(origin + u)}">Ver foto de referencia</a></p>`).join('')}
-<p>Para contactarla por WhatsApp y pasarle el presupuesto, entrá al admin → Crea tu ïnna.</p>`;
+<p>Para mandarle el presupuesto por mail, entrá al admin → Crea tu ïnna. Después avisale por WhatsApp para que lo revise.</p>`;
 
 const encargoClienteBody = (e, env) => `
 <p>Hola ${escH(e.nombre)}, recibimos tu pedido de <b>Crea tu ïnna</b>. Gracias por contarnos tu idea.</p>
@@ -601,7 +601,7 @@ const encargoClienteBody = (e, env) => `
 <p><b>Tu idea:</b><br>${escH(e.descripcion).replace(/\n/g, '<br>')}</p>
 ${(e.fotos || []).length ? `<p>Fotos de referencia que nos mandaste: ${e.fotos.length}.</p>` : ''}
 <p style="margin-top:18px;"><b>Qué sigue</b></p>
-<p>Dentro de las próximas 24 horas te vamos a contactar por <b>WhatsApp</b> al número que nos dejaste (${escH(e.telefono || 'sin número')}) para charlar tu idea, resolver dudas y pasarte el presupuesto.</p>
+<p>Dentro de las próximas 24 horas te vamos a contactar por <b>WhatsApp</b> al número que nos dejaste (${escH(e.telefono || 'sin número')}) para charlar tu idea y resolver dudas. Cuando tengamos el presupuesto, te lo mandamos por mail y te avisamos por WhatsApp para que lo revises.</p>
 <p>No te vamos a pedir datos de pago por mail. Cualquier duda, respondé este mail o escribinos a ${escH(storeMail(env))}.</p>
 <p>Antes de fabricar tu pieza te mandamos bocetos para que los revises. Nada se fabrica sin que lo apruebes.</p>
 <p>Con cariño,<br>Inés y Juana</p>`;
@@ -669,6 +669,15 @@ ${urls.map(u => `<p><img src="${escH(origin + u)}" alt="Boceto" width="480" styl
   return json({ ok: true });
 }
 
+const presupuestoBody = (e, origin) => `
+<p>Hola ${escH(e.nombre)}, gracias por tu encargo.</p>
+<p>Este es el presupuesto para tu ${escH(e.tipo.toLowerCase())}:</p>
+<p style="font-size:20px;margin:18px 0;"><b>${money(e.presupuesto)}</b></p>
+${e.detalle ? `<p>${escH(e.detalle).replace(/\n/g, '<br>')}</p>` : ''}
+${e.plazo ? `<p>Tiempo de entrega: ${escH(e.plazo)}.</p>` : ''}
+<p>Si te cierra, respondé este mail o escribinos por WhatsApp y te pasamos los datos para reservar tu pieza. Antes de fabricarla te mandamos bocetos o fotos previas para que los revises.</p>
+<p>Al confirmar, aceptás nuestros <a href="${escH(origin)}/#terminos">términos y condiciones</a>.</p>`;
+
 async function encargoPresupuesto(request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
   const b = await request.json().catch(() => ({}));
@@ -678,9 +687,12 @@ async function encargoPresupuesto(request, env) {
   const e = list.find(x => x.id === b.id);
   if (!e) return json({ error: 'No encontramos ese encargo' }, 404);
   e.presupuesto = monto; e.detalle = clean(b.detalle, 1000); e.plazo = clean(b.plazo, 120);
-  // El presupuesto se pasa por WhatsApp: no se manda mail a la clienta.
-  e.estado = 'presupuestado'; e.presupuestoFecha = new Date().toISOString();
+  e.estado = 'presupuestado'; e.enviado = new Date().toISOString();
   await env.INNA_KV.put('encargos', JSON.stringify(list));
+  if (emailOk(e.email)) {
+    await sendMail(env, e.email, 'Tu presupuesto · ïnna ' + e.id,
+      mailShell(new URL(request.url).origin, 'Tu presupuesto', presupuestoBody(e, new URL(request.url).origin), (await siteOf(env)).bg));
+  }
   return json({ ok: true });
 }
 

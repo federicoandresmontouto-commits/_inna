@@ -305,6 +305,9 @@ body.is-admin .announce,body.is-admin .burger,body.is-admin .cart-fab,body.is-ad
 .op-row input{flex:1 1 120px}
 .op-thumb{width:44px;height:44px;object-fit:contain;background:rgba(0,0,0,.18)}
 .terms-check{display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.6;margin-top:18px;cursor:pointer}
+#wiz .terms-check{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;line-height:1.7}
+#wiz .terms-check span{max-width:360px}
+#wiz .terms-check input{margin:0}
 .terms-check input{margin:0;width:16px;height:16px;flex:0 0 auto;accent-color:#f3e8cf;cursor:pointer}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) center/100% 100% no-repeat;pointer-events:none}
 @media (max-width:760px){body::before{background-size:cover}}
@@ -576,14 +579,14 @@ const DEFAULTS = {
   site: {
     heroLead: 'Piezas únicas\nhechas a mano',
     ctaText: 'Ver la colección',
-    crearIntro: 'Contanos qué pieza imaginás: colores, medidas, accesorios y fotos de referencia. Te contactamos por WhatsApp con el presupuesto.',
+    crearIntro: 'Contanos qué pieza imaginás: colores, medidas, accesorios y fotos de referencia. Te mandamos el presupuesto por mail y te avisamos por WhatsApp.',
     terminosMedida: `## 1. Qué es "Crea tu ïnna"
 
 Crea tu ïnna es un servicio de piezas de cuero hechas a medida, a partir de una idea, una descripción y, si querés, fotos de referencia. Enviar el formulario no es una compra: es un pedido de presupuesto. No estás obligado a aceptar el presupuesto que te enviemos.
 
 ## 2. Presupuesto
 
-El presupuesto se pasa por WhatsApp e indica el precio, el detalle del trabajo y el tiempo estimado de entrega. Tiene una validez de 15 días corridos desde su envío. Pasado ese plazo, puede cambiar el precio de los materiales y deberá volver a cotizarse.
+El presupuesto se envía por mail e indica el precio, el detalle del trabajo y el tiempo estimado de entrega. Tiene una validez de 15 días corridos desde su envío. Pasado ese plazo, puede cambiar el precio de los materiales y deberá volver a cotizarse.
 
 ## 3. Confirmación y seña
 
@@ -661,7 +664,7 @@ Estos términos se rigen por las leyes de la República Argentina. Ante cualquie
 ## 20. Aceptación
 
 Al marcar la casilla "Acepto los términos y condiciones" al enviar un pedido, declarás que leíste y aceptás estos términos. Guardamos la fecha y la versión de la aceptación.`,
-    terminosMedidaFecha: '2026-12-19T23:45:00.000-03:00',
+    terminosMedidaFecha: '2026-12-19T23:55:00.000-03:00',
     terminosCompra: `## 1. Quién vende
 La tienda ïnna vende piezas de cuero hechas a mano. Los datos de contacto de la tienda figuran en el mail de confirmación de tu pedido y en los datos de pago.
 
@@ -1265,7 +1268,7 @@ function renderWiz() {
     w.innerHTML = `<div class="wiz-ok">
       <h3>¡Pedido enviado!</h3>
       <p>Gracias${WIZ.enviadoNombre ? ', ' + esc(WIZ.enviadoNombre) : ''}. Ya tenemos tu idea.</p>
-      <p class="wiz-ok-mail">Te vamos a contactar por WhatsApp al <b>${esc(WIZ.enviadoTel)}</b> para pasarte el presupuesto.</p>
+      <p class="wiz-ok-mail">Te vamos a mandar el presupuesto por mail a <b>${esc(WIZ.enviadoA)}</b>, y te avisamos por WhatsApp al <b>${esc(WIZ.enviadoTel)}</b> para que lo revises.</p>
       <p>Dentro de las próximas 24 horas te vamos a contactar por WhatsApp. También te mandamos un mail con el resumen de tu pedido: si no lo ves en unos minutos, revisá spam o promociones.</p>
       <p>Antes de fabricar tu pieza te mandamos bocetos para que los revises y, si querés, pidas cambios.</p>
     </div>`;
@@ -1826,7 +1829,7 @@ function encargosListaHTML() {
       <div class="pbtns"><button class="btn" data-eact="bocetos" data-eid="${esc(en.id)}" type="button">Subir y enviar bocetos</button></div>
       ${(en.bocetos || []).length ? `<p class="kv">Bocetos enviados: ${en.bocetos.length}${en.bocetosEnviados ? ' · ' + new Date(en.bocetosEnviados).toLocaleString('es-AR') : ''}</p>` : ''}
       <div class="pbtns">
-        <button class="btn solid" data-eact="send" data-eid="${esc(en.id)}" type="button">${en.presupuesto ? 'Actualizar presupuesto' : 'Guardar presupuesto'}</button>
+        <button class="btn solid" data-eact="send" data-eid="${esc(en.id)}" type="button">${en.enviado ? 'Reenviar presupuesto' : 'Enviar presupuesto por mail'}</button>
         <button class="btn" data-eact="del" data-eid="${esc(en.id)}" type="button">${ADMIN.confirmId === en.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
       </div>
       ${en.enviado ? `<p class="kv">Presupuesto enviado el ${new Date(en.enviado).toLocaleString('es-AR')}</p>` : ''}
@@ -1868,7 +1871,7 @@ async function sendPresupuesto(id, btn) {
   const monto = Number(val('monto'));
   if (!monto) { amsg('Poné el monto del presupuesto'); return; }
   btn.disabled = true;
-  amsg('Guardando presupuesto…');
+  amsg('Enviando presupuesto…');
   try {
     const r = await authFetch('/api/encargos/presupuesto', {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1876,7 +1879,7 @@ async function sendPresupuesto(id, btn) {
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
-    amsg('Presupuesto guardado. Contactala por WhatsApp ✓');
+    amsg('Presupuesto enviado por mail. Avisale por WhatsApp para que lo revise ✓');
     loadList('encargos');
   } catch (err) {
     amsg(err.message);
