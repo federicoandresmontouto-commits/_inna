@@ -515,6 +515,17 @@ async function presencialMail(request, env) {
   return json({ ok: true });
 }
 
+// ---------- Resumen para el panel (contadores y avisos) ----------
+async function resumen(request, env) {
+  if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
+  const [orders, encargos, msgs] = await Promise.all([readList(env, 'orders'), readList(env, 'encargos'), readList(env, 'messages')]);
+  return json({
+    pedidos: orders.filter(o => o.estado === 'pendiente').length,
+    encargos: encargos.filter(x => x.estado === 'nuevo').length,
+    mensajes: msgs.filter(m => !m.leido).length
+  });
+}
+
 // ---------- Opciones del paso a paso (Crea tu ïnna) ----------
 const OPCIONES_VACIAS = { piezas: [], cueros: [], avios: [] };
 // Ejemplos iniciales: se muestran hasta que el admin guarde las opciones por primera vez.
@@ -757,6 +768,7 @@ export default {
     if (pathname === '/api/encargos/presupuesto' && m === 'POST') return encargoPresupuesto(request, env);
     if (pathname === '/api/encargos/bocetos' && m === 'POST') return encargoBocetos(request, env);
     if (pathname === '/api/arrepentimiento' && m === 'POST') return arrepentimiento(request, env);
+    if (pathname === '/api/admin/resumen' && m === 'GET') return resumen(request, env);
     if (pathname === '/api/opciones' && m === 'GET') return getOpciones(env);
     if (pathname === '/api/opciones' && m === 'PUT') return putOpciones(request, env);
     if (pathname === '/api/contact' && m === 'POST') return contact(request, env);

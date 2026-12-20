@@ -341,6 +341,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
   .tk-f{text-align:center;margin-top:8px}
   hr{border:0;border-top:1px dashed #000}
 }
+.adm-home{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;margin:8px auto 0}
+.adm-tile{position:relative;min-height:96px;display:flex;align-items:center;justify-content:center;padding:18px 12px;background:rgba(20,16,12,.45);border:1px solid var(--line);color:var(--cream);font:inherit;font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-align:center;cursor:pointer}
+.adm-tile:hover{border-color:var(--cream)}
+.adm-tile .tcount{position:absolute;top:8px;right:8px;background:var(--cream);color:var(--ink);font-size:11px;letter-spacing:.04em;padding:2px 8px}
+.adm-top{display:flex;align-items:center;gap:14px;max-width:700px;margin:6px auto 18px}
+.adm-back{background:none;border:1px solid var(--line);color:var(--cream);width:42px;height:42px;font-size:20px;cursor:pointer;line-height:1}
+.adm-title{font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.adm-seg{display:flex;gap:10px;justify-content:center;margin:0 0 18px;flex-wrap:wrap}
+.adm-toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;background:var(--cream);color:var(--ink);border:0;padding:12px 18px;font:inherit;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw}
 </style>
 </head>
 <body>
@@ -573,7 +582,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 <script>
 const BGS = {
   original: { label: 'Original (marrón)', src: 'assets/textura.jpg' },
-  rosa: { label: 'Rosa (del post)', src: 'assets/textura-rosa.jpg' }
+  rosa: { label: 'Rosa', src: 'assets/textura-rosa.png' }
 };
 const DEFAULTS = {
   site: {
@@ -784,7 +793,7 @@ const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','fidelidad','transfe
 const ADMIN_TABS = {
   inicio:        { label: 'Inicio', fields: [['heroLead','Texto debajo del logo',true],['ctaText','Botón "ver la colección"'],['productsTitle','Título de la colección'],['productsSub','Subtítulo de la colección'],['productsIntro','Frase de la marca en la colección',true]], images: [['wordmark','Logo ïnna'],['mono','Moño']] },
   anuncio:       { label: 'Anuncio', announce: true },
-  legal:         { label: 'Textos legales', fields: [['crearIntro','Texto de la página Crea tu ïnna',true],['terminosMedida','Términos de Crea tu ïnna (## al inicio marca un título; dejá una línea en blanco entre párrafos)',true],['terminosCompra','Términos de compra (mismo formato)',true]] },
+  legal:         { label: 'Textos legales', fields: [['terminosCompra','Términos de compra (mismo formato)',true]] },
   productos:     { label: 'Productos' },
   carrito:       { label: 'Carrito y envíos', fields: [['cartEmpty','Texto con el carrito vacío'],['cartNote','Nota antes de comprar',true],['envioRetiroLabel','Opción: retiro en CABA'],['envioCabaLabel','Opción: envío a CABA'],['envioCoordinarLabel','Opción: envío a coordinar']], envioPrice: true },
   cupones: { label: 'Cupones', coupons: true },
@@ -819,7 +828,7 @@ let TOKEN = null;
 let CLI_TOKEN = null;
 try { CLI_TOKEN = localStorage.getItem('inna-cliente'); } catch (e) {}
 try { TOKEN = sessionStorage.getItem('inna-token'); } catch (e) {}
-const ADMIN = { sec: 'tienda', tab: 'inicio', draft: null, confirmId: null, encargos: null, msgs: null, orders: null, sel: null, clientes: null, presencial: null, pv: null };
+const ADMIN = { sec: 'home', tab: null, encSub: 'pedidos', counts: null, draft: null, confirmId: null, encargos: null, msgs: null, orders: null, sel: null, clientes: null, presencial: null, pv: null };
 let compraDone = false;
 let catFilter = '';
 
@@ -1569,28 +1578,95 @@ async function authFetch(url, opts = {}) {
   return r;
 }
 
+function needsSave() {
+  const sec = ADMIN.sec;
+  if (sec === 'tienda') return !!ADMIN.tab;
+  if (sec === 'encargos') return ADMIN.encSub === 'config';
+  return ['productos', 'apagar', 'presencial'].includes(sec);
+}
+function adminCount(k) { return ADMIN.counts ? ADMIN.counts[k] : 0; }
+function homeHTML() {
+  const tile = (k, label, n) => `<button class="adm-tile" data-sec="${k}" type="button">${n ? `<span class="tcount">${n}</span>` : ''}<span>${label}</span></button>`;
+  return `<div class="adm-home">
+    ${tile('tienda', 'Tienda')}
+    ${tile('productos', 'Productos')}
+    ${tile('pedidos', 'Compras', adminCount('pedidos'))}
+    ${tile('encargos', 'Crea tu ïnna', adminCount('encargos'))}
+    ${tile('mensajes', 'Mensajes', adminCount('mensajes'))}
+    ${tile('clientes', 'Clientes')}
+    ${tile('estadisticas', 'Estadísticas')}
+    ${tile('presencial', 'Presencial')}
+    ${tile('apagar', 'Apagar tienda')}
+  </div>
+  <div style="text-align:center;margin-top:26px"><button class="btn" data-act="logout" type="button">Salir</button></div>`;
+}
+function tiendaListHTML() {
+  return `<div class="adm-home">${TIENDA_TABS.map(k => `<button class="adm-tile" data-tab="${k}" type="button"><span>${ADMIN_TABS[k].label}</span></button>`).join('')}</div>`;
+}
+function currentTitle() {
+  if (ADMIN.sec === 'tienda' && ADMIN.tab) return ADMIN_TABS[ADMIN.tab].label;
+  const s = ADMIN_SECS.find(x => x.k === ADMIN.sec);
+  return s ? s.label : '';
+}
+function goBack() {
+  if (ADMIN.sec === 'tienda' && ADMIN.tab) ADMIN.tab = null;
+  else ADMIN.sec = 'home';
+  renderAdmin();
+}
 function renderAdmin() {
   const root = $('#adm-root');
   if (!TOKEN) { renderGate(); return; }
   if (!ADMIN.draft) resetDraft();
-  const pendingOrders = ADMIN.orders ? ADMIN.orders.filter(o => o.estado === 'pendiente').length : 0;
-  const unread = ADMIN.msgs ? ADMIN.msgs.filter(m => !m.leido).length : 0;
-  const pendingEnc = ADMIN.encargos ? ADMIN.encargos.filter(x => x.estado === 'nuevo').length : 0;
-  const badge = { pedidos: pendingOrders, mensajes: unread, encargos: pendingEnc };
   const sec = ADMIN.sec;
+  const top = sec === 'home' ? '' : `<div class="adm-top"><button class="adm-back" data-act="back" type="button" aria-label="Volver">←</button><span class="adm-title">${esc(currentTitle())}</span></div>`;
   root.innerHTML = `
-    <div class="secnav">
-      ${ADMIN_SECS.map(s => `<button class="btn ${sec === s.k ? 'on' : ''}" data-sec="${s.k}" type="button">${s.label}${badge[s.k] ? ` (${badge[s.k]})` : ''}</button>`).join('')}
-      <button class="btn" data-act="logout" type="button">Salir</button>
-    </div>
-    ${sec === 'tienda' ? `<div class="tabs">${TIENDA_TABS.map(k => `<button class="btn ${ADMIN.tab === k ? 'on' : ''}" data-tab="${k}" type="button">${ADMIN_TABS[k].label}</button>`).join('')}</div>` : ''}
-    <div id="tabbody"></div>
-    ${['tienda', 'productos', 'apagar', 'presencial'].includes(sec) ? `<div class="sticky-save">
+    ${top}
+    ${sec === 'home' ? homeHTML() : ''}
+    ${sec !== 'home' ? '<div id="tabbody"></div>' : ''}
+    ${needsSave() ? `<div class="sticky-save">
       <button class="btn solid" data-act="save" type="button">Guardar cambios</button>
       <button class="btn" data-act="discard" type="button">Descartar</button>
       <span class="msg" id="adm-msg"></span>
     </div>` : ''}`;
   renderTab();
+  if (!POLL && TOKEN) { POLL = setInterval(pollResumen, 30000); pollResumen(); }
+}
+
+// Avisos: contadores del panel y notificación cuando llega algo nuevo
+let POLL = null;
+const SEC_KIND = { pedidos: 'orders', mensajes: 'messages', encargos: 'encargos' };
+const SEC_KEY = { pedidos: 'orders', mensajes: 'msgs', encargos: 'encargos' };
+function toast(msg, sec) {
+  document.querySelectorAll('.adm-toast').forEach(x => x.remove());
+  const t = document.createElement('button');
+  t.type = 'button';
+  t.className = 'adm-toast';
+  t.textContent = msg;
+  t.onclick = () => { ADMIN.sec = sec; if (sec === 'tienda') ADMIN.tab = null; t.remove(); renderAdmin(); };
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 12000);
+}
+async function pollResumen() {
+  if (!TOKEN) return;
+  try {
+    const r = await authFetch('/api/admin/resumen');
+    if (!r.ok) return;
+    const n = await r.json();
+    const prev = ADMIN.counts;
+    ADMIN.counts = n;
+    const adminOpen = !$('#view-admin').hidden;
+    const changed = [];
+    if (prev) {
+      if (n.pedidos > prev.pedidos && adminOpen) toast('Nuevo pedido en Compras', 'pedidos');
+      if (n.encargos > prev.encargos && adminOpen) toast('Nueva solicitud de Crea tu ïnna', 'encargos');
+      if (n.mensajes > prev.mensajes && adminOpen) toast('Nuevo mensaje', 'mensajes');
+      for (const k of Object.keys(SEC_KIND)) if (prev[k] !== n[k]) changed.push(k);
+    }
+    if (ADMIN.sec === 'home') { renderAdmin(); return; }
+    const sec = ADMIN.sec;
+    if (changed.includes(sec)) { ADMIN[SEC_KEY[sec]] = null; loadList(SEC_KIND[sec]); }
+    else if (changed.length) { changed.forEach(k => { ADMIN[SEC_KEY[k]] = null; }); }
+  } catch (err) { /* sin red: se reintenta en el próximo ciclo */ }
 }
 
 function textField([k, l, multi], value) {
@@ -1808,7 +1884,16 @@ async function guardarOpciones(btn) {
   }
 }
 function encargosHTML() {
-  return opcionesHTML() + encargosListaHTML();
+  const sub = ADMIN.encSub || 'pedidos';
+  const n = adminCount('encargos');
+  const seg = `<div class="adm-seg"><button class="btn ${sub === 'pedidos' ? 'on' : ''}" data-encsub="pedidos" type="button">Pedidos${n ? ` (${n})` : ''}</button><button class="btn ${sub === 'config' ? 'on' : ''}" data-encsub="config" type="button">Configuración</button></div>`;
+  return seg + (sub === 'config' ? encargosConfigHTML() : encargosListaHTML());
+}
+function encargosConfigHTML() {
+  const d = ADMIN.draft;
+  return opcionesHTML()
+    + textField(['crearIntro', 'Texto de la página Crea tu ïnna', true], getPath(d.site, 'crearIntro'))
+    + textField(['terminosMedida', 'Términos de Crea tu ïnna (## al inicio marca un título; dejá una línea en blanco entre párrafos)', true], getPath(d.site, 'terminosMedida'));
 }
 function encargosListaHTML() {
   if (!ADMIN.encargos) return '<p class="lead">Cargando encargos…</p>';
@@ -1963,6 +2048,7 @@ function renderTab() {
   const b = $('#tabbody');
   if (!b) return;
   const d = ADMIN.draft;
+  if (ADMIN.sec === 'tienda' && !ADMIN.tab) { b.innerHTML = tiendaListHTML(); return; }
   if (ADMIN.sec === 'pedidos') { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
   if (ADMIN.sec === 'mensajes') { b.innerHTML = messagesHTML(); if (ADMIN.msgs === null) loadList('messages'); return; }
   if (ADMIN.sec === 'encargos') { if (!ADMIN.opDraft) cargarOpcionesAdmin(); b.innerHTML = encargosHTML(); if (ADMIN.encargos === null) loadList('encargos'); return; }
@@ -2191,7 +2277,9 @@ function fidelidadHTML() {
 const adminRoot = $('#adm-root');
 adminRoot.addEventListener('click', e => {
   const sc = e.target.closest('[data-sec]');
-  if (sc) { ADMIN.sec = sc.dataset.sec; renderAdmin(); return; }
+  if (sc) { ADMIN.sec = sc.dataset.sec; if (ADMIN.sec === 'tienda') ADMIN.tab = null; renderAdmin(); return; }
+  const es = e.target.closest('[data-encsub]');
+  if (es) { ADMIN.encSub = es.dataset.encsub; renderAdmin(); return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) { ADMIN.tab = tab.dataset.tab; renderAdmin(); return; }
   const bg = e.target.closest('[data-bg]');
@@ -2278,6 +2366,7 @@ adminRoot.addEventListener('click', e => {
   if (act === 'clearreopen') { ADMIN.draft.site.reopenAt = ''; renderTab(); return; }
   if (act === 'login') return login();
   if (act === 'logout') return logout();
+  if (act === 'back') { goBack(); return; }
   if (act === 'discard') { resetDraft(); renderAdmin(); return; }
   if (act === 'save') return saveAll();
   if (act === 'restore') {
