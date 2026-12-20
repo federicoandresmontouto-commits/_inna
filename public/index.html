@@ -344,6 +344,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .adm-home{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;margin:8px auto 0}
 .adm-tile{position:relative;min-height:96px;display:flex;align-items:center;justify-content:center;padding:18px 12px;background:rgba(20,16,12,.45);border:1px solid var(--line);color:var(--cream);font:inherit;font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-align:center;cursor:pointer}
 .adm-tile:hover{border-color:var(--cream)}
+.adm-zone{margin-top:22px}
+.adm-zone-t{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .adm-tile .tcount{position:absolute;top:8px;right:8px;background:var(--cream);color:var(--ink);font-size:11px;letter-spacing:.04em;padding:2px 8px}
 .adm-top{display:flex;align-items:center;gap:14px;max-width:700px;margin:6px auto 18px}
 .adm-back{background:none;border:1px solid var(--line);color:var(--cream);width:42px;height:42px;font-size:20px;cursor:pointer;line-height:1}
@@ -1606,40 +1608,36 @@ const GROUPS = {
   tienda: { label: 'Tienda y más', items: ['tienda', 'productos', 'clientes', 'estadisticas', 'apagar'] }
 };
 const SECTION_GROUP = {};
-Object.entries(GROUPS).forEach(([g, v]) => v.items.forEach(s => { SECTION_GROUP[s] = 'grupo-' + g; }));
+Object.entries(GROUPS).forEach(([g, v]) => v.items.forEach(s => { SECTION_GROUP[s] = g; }));
 function tileHTML(k, label, n) {
   return `<button class="adm-tile" data-sec="${k}" type="button">${n ? `<span class="tcount">${n}</span>` : ''}<span>${label}</span></button>`;
 }
-function homeHTML() {
-  const ventas = adminCount('pedidos') + adminCount('encargos') + adminCount('mensajes');
-  return `<div class="adm-home">
-    ${tileHTML('grupo-ventas', GROUPS.ventas.label, ventas)}
-    ${tileHTML('soporte', 'Soporte')}
-    ${tileHTML('grupo-tienda', GROUPS.tienda.label)}
-  </div>
-  <div style="text-align:center;margin-top:26px"><button class="btn" data-act="logout" type="button">Salir</button></div>`;
-}
-function groupHTML(g) {
+function zoneHTML(g) {
   const G = GROUPS[g];
-  return `<div class="adm-home">${G.items.map(k => {
+  const tiles = G.items.map(k => {
     const s = ADMIN_SECS.find(x => x.k === k);
     const n = ['pedidos', 'encargos', 'mensajes'].includes(k) ? adminCount(k) : 0;
     return tileHTML(k, s ? s.label : k, n);
-  }).join('')}</div>`;
+  }).join('');
+  return `<div class="adm-zone"><div class="adm-zone-t">${G.label}</div><div class="adm-home">${tiles}</div></div>`;
+}
+function homeHTML() {
+  return `${zoneHTML('ventas')}
+  <div class="adm-zone"><div class="adm-home">${tileHTML('soporte', 'Soporte')}</div></div>
+  ${zoneHTML('tienda')}
+  <div style="text-align:center;margin-top:26px"><button class="btn" data-act="logout" type="button">Salir</button></div>`;
 }
 function tiendaListHTML() {
   return `<div class="adm-home">${TIENDA_TABS.map(k => `<button class="adm-tile" data-tab="${k}" type="button"><span>${ADMIN_TABS[k].label}</span></button>`).join('')}</div>`;
 }
 function currentTitle() {
-  if (ADMIN.sec.startsWith('grupo-')) return GROUPS[ADMIN.sec.slice(6)].label;
   if (ADMIN.sec === 'tienda' && ADMIN.tab) return ADMIN_TABS[ADMIN.tab].label;
   const s = ADMIN_SECS.find(x => x.k === ADMIN.sec);
   return s ? s.label : '';
 }
 function goBack() {
   if (ADMIN.sec === 'tienda' && ADMIN.tab) ADMIN.tab = null;
-  else if (ADMIN.sec.startsWith('grupo-')) ADMIN.sec = 'home';
-  else ADMIN.sec = SECTION_GROUP[ADMIN.sec] || 'home';
+  else ADMIN.sec = 'home';
   renderAdmin();
 }
 
@@ -1768,7 +1766,7 @@ async function pollResumen() {
       if (n.mensajes > prev.mensajes && adminOpen) toast('Nuevo mensaje', 'mensajes');
       for (const k of Object.keys(SEC_KIND)) if (prev[k] !== n[k]) changed.push(k);
     }
-    if (ADMIN.sec === 'home' || ADMIN.sec.startsWith('grupo-')) { renderAdmin(); return; }
+    if (ADMIN.sec === 'home') { renderAdmin(); return; }
     const sec = ADMIN.sec;
     if (changed.includes(sec)) { ADMIN[SEC_KEY[sec]] = null; loadList(SEC_KIND[sec]); }
     else if (changed.length) { changed.forEach(k => { ADMIN[SEC_KEY[k]] = null; }); }
@@ -2154,7 +2152,6 @@ function renderTab() {
   const b = $('#tabbody');
   if (!b) return;
   const d = ADMIN.draft;
-  if (ADMIN.sec.startsWith('grupo-')) { b.innerHTML = groupHTML(ADMIN.sec.slice(6)); return; }
   if (ADMIN.sec === 'tienda' && !ADMIN.tab) { b.innerHTML = tiendaListHTML(); return; }
   if (ADMIN.sec === 'soporte') { b.innerHTML = soporteHTML(); const log = $('#sop-log'); if (log) log.scrollTop = log.scrollHeight; return; }
   if (ADMIN.sec === 'pedidos') { b.innerHTML = ordersHTML(); if (ADMIN.orders === null) loadList('orders'); return; }
