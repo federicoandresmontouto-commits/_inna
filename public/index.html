@@ -72,6 +72,8 @@ body.menu-open .cart-fab{display:none}
 .hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(90px + var(--bar-h)) 20px 50px}
 .mono{width:clamp(120px,15vw,180px);display:block;margin:0 auto 14px}
 .wordmark{width:clamp(250px,46vw,500px);display:block;margin:0 auto}
+.medida-title{display:flex;align-items:center;justify-content:center;gap:.35em;margin:0 0 14px;flex-wrap:wrap}
+.medida-logo{width:clamp(130px,38vw,210px);height:auto;display:block}
 .lead{max-width:560px;margin:22px auto 0;font-size:13px;line-height:1.85;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .hero .lead{white-space:pre-line;color:var(--cream);font-size:12px;letter-spacing:.16em;line-height:1.8;margin-top:22px}
 .cta{display:inline-block;margin-top:34px;padding:14px 26px;border:1px solid var(--cream);color:var(--cream);text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:none;cursor:pointer}
@@ -422,7 +424,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 
 <section class="view" id="view-medida" hidden>
   <div class="coll-head">
-    <h2>Crea tu ïnna</h2>
+    <h2 class="medida-title"><span>Creá tu</span><img class="medida-logo" data-img="wordmark" src="assets/wordmark.png" alt="ïnna"></h2>
     <p class="intro" id="t-crearintro"></p>
     <p class="terms-note">Las piezas a medida no se pueden devolver ni cambiar por gusto. Antes de fabricarla te mandamos bocetos para que los revises.</p>
   </div>

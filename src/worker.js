@@ -517,9 +517,32 @@ async function presencialMail(request, env) {
 
 // ---------- Opciones del paso a paso (Crea tu ïnna) ----------
 const OPCIONES_VACIAS = { piezas: [], cueros: [], avios: [] };
+// Ejemplos iniciales: se muestran hasta que el admin guarde las opciones por primera vez.
+const OPCIONES_EJEMPLO = {
+  piezas: [
+    { id: 'tipo-clutch', nombre: 'Clutch', img: '' },
+    { id: 'tipo-cartera', nombre: 'Cartera', img: '' },
+    { id: 'tipo-billetera', nombre: 'Billetera', img: '' },
+    { id: 'tipo-tarjetero', nombre: 'Tarjetero', img: '' },
+    { id: 'tipo-sobre', nombre: 'Sobre', img: '' },
+    { id: 'tipo-cinturon', nombre: 'Cinturón', img: '' }
+  ],
+  cueros: [
+    { id: 'cuero-gamuza-camel', nombre: 'Gamuza camel', img: 'assets/opciones/cuero-gamuza-camel.png' },
+    { id: 'cuero-gamuza-chocolate', nombre: 'Gamuza chocolate', img: 'assets/opciones/cuero-gamuza-chocolate.png' },
+    { id: 'cuero-ladrillo', nombre: 'Cuero ladrillo', img: 'assets/opciones/cuero-ladrillo.png' },
+    { id: 'cuero-marron-envejecido', nombre: 'Cuero marrón envejecido', img: 'assets/opciones/cuero-marron-envejecido.png' },
+    { id: 'cuero-gamuza-bordo', nombre: 'Gamuza bordó', img: 'assets/opciones/cuero-gamuza-bordo.png' },
+    { id: 'cuero-negro-relieve', nombre: 'Cuero negro con relieve', img: 'assets/opciones/cuero-negro-relieve.png' },
+    { id: 'cuero-marron-granulado', nombre: 'Cuero marrón granulado', img: 'assets/opciones/cuero-marron-granulado.png' }
+  ],
+  avios: [
+    { id: 'avio-tachuelas-bronce', nombre: 'Tachuelas de bronce', img: 'assets/opciones/avio-tachuelas-bronce.png' }
+  ]
+};
 async function getOpciones(env) {
-  const data = JSON.parse((await env.INNA_KV.get('opciones')) || 'null') || OPCIONES_VACIAS;
-  return json(data);
+  const stored = await env.INNA_KV.get('opciones');
+  return json(stored ? JSON.parse(stored) : OPCIONES_EJEMPLO);
 }
 async function putOpciones(request, env) {
   if (!(await verify(bearer(request), env.SESSION_SECRET))) return json({ error: 'No autorizado' }, 401);
@@ -528,7 +551,7 @@ async function putOpciones(request, env) {
   const norm = (list, kind) => (Array.isArray(list) ? list : []).slice(0, 60).map((o, i) => ({
     id: clean(String((o && o.id) || ''), 40) || (kind + i + Date.now().toString(36)),
     nombre: clean(o && o.nombre, 60),
-    img: o && typeof o.img === 'string' && o.img.startsWith('/img/') ? o.img.slice(0, 200) : ''
+    img: o && typeof o.img === 'string' && (o.img.startsWith('/img/') || o.img.startsWith('assets/opciones/')) ? o.img.slice(0, 200) : ''
   })).filter(o => o.nombre);
   await env.INNA_KV.put('opciones', JSON.stringify({ piezas: norm(b.piezas, 'p'), cueros: norm(b.cueros, 'c'), avios: norm(b.avios, 'a') }));
   return json({ ok: true });
