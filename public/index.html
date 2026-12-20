@@ -350,15 +350,17 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .adm-title{font-size:13px;letter-spacing:.16em;text-transform:uppercase}
 .adm-seg{display:flex;gap:10px;justify-content:center;margin:0 0 18px;flex-wrap:wrap}
 .adm-toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;background:var(--cream);color:var(--ink);border:0;padding:12px 18px;font:inherit;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw}
-.sop-log{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding:4px 2px 14px}
-.sop-msg{max-width:88%;padding:10px 13px;font-size:13px;line-height:1.6;border:1px solid var(--line);background:rgba(20,16,12,.5);white-space:pre-line}
-.sop-msg.me{align-self:flex-end;background:rgba(243,232,207,.14)}
-.sop-msg .btn{margin-top:10px;display:inline-block}
-.sop-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.sop-chips .btn{padding:7px 10px;font-size:10px;letter-spacing:.12em}
-.sop-form{display:flex;gap:8px;align-items:center}
-.sop-form input{flex:1}
-.sop-foot{margin-top:18px;text-align:center}
+.sop{display:flex;flex-direction:column;gap:14px;max-width:620px;margin:0 auto}
+.sop-log{display:flex;flex-direction:column;gap:16px;padding:22px 6px 12px;min-height:46vh;max-height:56vh;overflow-y:auto}
+.sop-msg{max-width:82%;padding:13px 17px;font-size:14px;line-height:1.65;background:rgba(20,16,12,.55);border:1px solid var(--line);border-radius:20px;border-bottom-left-radius:6px;align-self:flex-start}
+.sop-msg span{white-space:pre-line}
+.sop-msg.me{align-self:flex-end;background:var(--cream);color:var(--ink);border-color:var(--cream);border-radius:20px;border-bottom-right-radius:6px}
+.sop-msg .btn{margin-top:12px;display:inline-block}
+.sop-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none}
+.sop-chips .btn{flex:0 0 auto;border-radius:30px;padding:8px 14px;font-size:10px;letter-spacing:.12em}
+.sop-form{display:flex;gap:10px;align-items:center;background:rgba(20,16,12,.55);border:1px solid var(--line);border-radius:30px;padding:6px 6px 6px 20px}
+.adm .sop-form input.sop-in{flex:1;width:auto;border:0 !important;background:transparent !important;padding:10px 0;margin:0;color:var(--cream);font:inherit;outline:none;box-shadow:none}
+.sop-form .btn{border-radius:30px;padding:11px 20px}
 </style>
 </head>
 <body>
@@ -795,7 +797,7 @@ Al marcar la casilla "Acepto los términos y condiciones de compra" al confirmar
 /* Admin: two groups, each with its own tabs */
 const ADMIN_SECS = [
   { k: 'tienda', label: 'Tienda' }, { k: 'productos', label: 'Productos' }, { k: 'pedidos', label: 'Compras' },
-  { k: 'clientes', label: 'Clientes' }, { k: 'estadisticas', label: 'Estadísticas' }, { k: 'presencial', label:'Presencial' },
+  { k: 'clientes', label: 'Clientes' }, { k: 'estadisticas', label: 'Estadísticas' }, { k: 'presencial', label: 'Venta presencial' },
   { k: 'encargos', label: 'Crea tu ïnna' }, { k: 'mensajes', label: 'Mensajes' }, { k: 'soporte', label: 'Soporte' }, { k: 'apagar', label: 'Apagar tienda' }
 ];
 const TIENDA_TABS = ['inicio','anuncio','carrito','cupones','fidelidad','transferencia','about','contacto','legal','generales'];
@@ -1605,7 +1607,7 @@ function homeHTML() {
     ${tile('soporte', 'Soporte')}
     ${tile('clientes', 'Clientes')}
     ${tile('estadisticas', 'Estadísticas')}
-    ${tile('presencial', 'Presencial')}
+    ${tile('presencial', 'Venta presencial')}
     ${tile('apagar', 'Apagar tienda')}
   </div>
   <div style="text-align:center;margin-top:26px"><button class="btn" data-act="logout" type="button">Salir</button></div>`;
@@ -1660,12 +1662,10 @@ function sopAnswer(pregunta) {
   if (deriva && score < 2) best = null;
   const out = [];
   if (best) out.push({ who: 'bot', text: best.answer });
-  if (deriva || !best) {
-    const texto = best
-      ? 'Si además necesitás un cambio en el código o en la página, eso lo ve Federico por WhatsApp.'
-      : deriva
-        ? 'Eso es un problema o un cambio que hay que revisar en el código, así que lo ve Federico. Escribile por WhatsApp y te ayuda.'
-        : 'No encontré una respuesta para eso. Probá con uno de los temas de arriba, o escribile a Federico por WhatsApp: él te ayuda con lo que haga falta.';
+  else {
+    const texto = deriva
+      ? 'Eso es un problema o un cambio que hay que revisar en el código, así que lo ve Federico. Escribile por WhatsApp y te ayuda.'
+      : 'No tengo una respuesta para eso. Escribile a Federico por WhatsApp y te ayuda.';
     out.push({ who: 'bot', text: texto, link: sopLink(pregunta) });
   }
   return out;
@@ -1680,13 +1680,11 @@ function sopAsk(texto) {
 }
 function soporteHTML() {
   if (!ADMIN.chat) ADMIN.chat = [{ who: 'bot', text: 'Hola, soy el asistente de soporte del panel. Te ayudo con cómo usar cada sección. Tocá un tema o escribí tu duda.' }];
-  const msgs = ADMIN.chat.map(m => `<div class="sop-msg ${m.who === 'me' ? 'me' : ''}">${esc(m.text)}${m.link ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">Escribir a Federico por WhatsApp</a></div>` : ''}</div>`).join('');
-  return `<div class="card-admin">
+  const msgs = ADMIN.chat.map(m => `<div class="sop-msg ${m.who === 'me' ? 'me' : 'bot'}"><span>${esc(m.text)}</span>${m.link ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">Escribir a Federico por WhatsApp</a></div>` : ''}</div>`).join('');
+  return `<div class="sop">
     <div class="sop-log" id="sop-log">${msgs}</div>
     <div class="sop-chips">${SOP_CHIPS.map(c => `<button class="btn" data-sopq="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>
-    <div class="sop-form"><input id="sop-in" placeholder="Escribí tu duda…"><button class="btn solid" data-sopact="send" type="button">Enviar</button></div>
-    <div class="sop-foot"><a class="btn" href="${SOP_WA}" target="_blank" rel="noopener">Hablar con Federico por WhatsApp</a></div>
-    <p class="kv">Para cambios de código o de la página, escribile a Federico por WhatsApp.</p>
+    <div class="sop-form"><input class="sop-in" id="sop-in" placeholder="Escribí tu mensaje…" autocomplete="off"><button class="btn solid" data-sopact="send" type="button">Enviar</button></div>
   </div>`;
 }
 
@@ -2265,10 +2263,25 @@ function metodosHTML() {
       <div class="pbtns" style="margin:0"><button class="btn" data-act="mpdel" data-i="${i}" type="button">${ADMIN.confirmId === 'mp' + m.id ? 'Confirmar' : 'Quitar'}</button></div></div>`).join('')}
     <div class="pbtns"><button class="btn" data-act="mpadd" type="button">+ Agregar medio de pago</button></div></div>`;
 }
+const PV_TABS = [['cargar', 'Cargar venta'], ['metodos', 'Métodos de pago'], ['ventas', 'Ventas cargadas']];
+const fechaEv = f => (f ? String(f).split('-').reverse().join('/') : '');
+function pvSeg() {
+  const t = ADMIN.pvTab || 'cargar';
+  return `<div class="adm-seg">${PV_TABS.map(([k, l]) => `<button class="btn ${t === k ? 'on' : ''}" data-pvtab="${k}" type="button">${l}</button>`).join('')}</div>`;
+}
+function eventosLista() { return ADMIN.draft.site.eventos || []; }
 function presencialHTML() {
-  const pv = ADMIN.pv || (ADMIN.pv = { evento: '', metodo: 'efectivo', nombre: '', email: '', nota: '', lineas: {} });
+  const t = ADMIN.pvTab || 'cargar';
+  if (t === 'metodos') return pvSeg() + metodosHTML();
+  if (t === 'ventas') return pvSeg() + ventasHTML();
+  return pvSeg() + cargarVentaHTML();
+}
+function cargarVentaHTML() {
+  const pv = ADMIN.pv || (ADMIN.pv = { eventoId: '', metodo: 'efectivo', nombre: '', email: '', nota: '', lineas: {} });
   const M = ADMIN.draft.site.metodosPresencial || [];
   if (M.length && !M.some(m => m.id === pv.metodo)) pv.metodo = M[0].id;
+  const EV = eventosLista();
+  if (pv.eventoId && !EV.some(x => x.id === pv.eventoId)) pv.eventoId = '';
   const P = ADMIN.draft.products;
   const rows = P.map(p => {
     const l = pv.lineas[p.id] || { qty: 0, unit: defaultUnit(p.id) };
@@ -2276,10 +2289,19 @@ function presencialHTML() {
       <input type="number" min="0" data-pv="qty" data-pid="${esc(p.id)}" value="${l.qty}" aria-label="Cantidad">
       <input type="number" min="0" data-pv="unit" data-pid="${esc(p.id)}" value="${l.unit}" aria-label="Precio unitario"></div>`;
   }).join('');
-  const sales = (ADMIN.presencial || []).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  return `${metodosHTML()}
-  <div class="box"><p class="kv">Cargá las piezas vendidas. El precio sale de cada pieza y lo podés cambiar para esta venta.</p>
-    <label>Feria o evento</label><input data-pvf="evento" value="${esc(pv.evento)}" placeholder="Ej: Feria de diseño, octubre">
+  const nuevo = ADMIN.pvNuevoEv
+    ? `<div class="box"><b>Nuevo evento</b>
+        <label for="ev-nombre">Nombre</label><input id="ev-nombre" placeholder="Ej: Feria de diseño">
+        <label for="ev-fecha">Fecha (opcional)</label><input id="ev-fecha" type="date">
+        <div class="pbtns"><button class="btn solid" data-pvact="evcrear" type="button">Crear evento</button><button class="btn" data-pvact="evcancel" type="button">Cancelar</button></div></div>` : '';
+  const lista = EV.length
+    ? EV.map(ev => `<div class="pvsale"><span>${esc(ev.nombre)}${ev.fecha ? ' · ' + fechaEv(ev.fecha) : ''}</span> <button class="btn" data-pvact="evdel" data-id="${esc(ev.id)}" type="button">${ADMIN.confirmId === 'ev' + ev.id ? 'Confirmar quitar' : 'Quitar'}</button></div>`).join('')
+    : '<p class="kv">Todavía no hay eventos. Creá uno para separar las ventas por feria.</p>';
+  return `<div class="box"><p class="kv">Elegí el evento y cargá las piezas vendidas. El precio sale de cada pieza y lo podés cambiar para esta venta.</p>
+    <label>Evento</label>
+    <select data-pvf="eventoId"><option value="">Sin evento</option>${EV.map(ev => `<option value="${esc(ev.id)}" ${pv.eventoId === ev.id ? 'selected' : ''}>${esc(ev.nombre)}${ev.fecha ? ' · ' + fechaEv(ev.fecha) : ''}</option>`).join('')}</select>
+    <div class="pbtns"><button class="btn" data-pvact="evnuevo" type="button">+ Nuevo evento</button></div>
+    ${nuevo}
     <div class="pvrow" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)"><span>Pieza</span><span>Cant.</span><span>Precio</span></div>
     ${rows || '<p class="kv">No hay piezas cargadas.</p>'}
     <p style="margin-top:14px">Subtotal: <b id="pv-sub">${money(pvSubtotal())}</b> · Descuento: <b id="pv-desc">${money(pvDescuento())}</b></p>
@@ -2291,9 +2313,25 @@ function presencialHTML() {
     <label>Nota (opcional)</label><input data-pvf="nota" value="${esc(pv.nota)}">
     <div class="pbtns"><button class="btn solid" data-pvact="registrar" type="button">Registrar venta</button><button class="btn" data-pvact="limpiar" type="button">Limpiar</button></div>
   </div>
-  <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:26px">Ventas cargadas</h3>
-  ${sales.length ? sales.slice(0, 60).map(s => `<div class="pvsale"><b>${esc(s.id)}</b> · ${fechaC(s.fecha)} · ${money(s.total)} · ${esc(s.metodo)}${s.evento ? ' · ' + esc(s.evento) : ''}${s.cliente && s.cliente.email ? ' · ' + esc(s.cliente.email) : ''}
-    <div class="pbtns"><button class="btn" data-pvact="imprimir" data-id="${esc(s.id)}" type="button">Imprimir ticket</button><button class="btn" data-pvact="del" data-id="${esc(s.id)}" type="button">${ADMIN.confirmId === 'pv' + s.id ? 'Confirmar eliminar' : 'Eliminar venta'}</button>${s.cliente && s.cliente.email ? `<button class="btn" data-pvact="mail" data-id="${esc(s.id)}" type="button">Enviar al mail</button>` : ''}</div></div>`).join('') : '<p class="kv">Todavía no hay ventas cargadas.</p>'}`;
+  <h3 style="font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:26px">Eventos</h3>
+  ${lista}`;
+}
+function ventasHTML() {
+  const EV = eventosLista();
+  const F = ADMIN.pvFiltro || '';
+  const evNombre = F && F !== '__sin' ? (EV.find(x => x.id === F) || {}).nombre : null;
+  const todas = (ADMIN.presencial || []).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  const sales = todas.filter(s => {
+    if (!F) return true;
+    if (F === '__sin') return !s.evento;
+    return evNombre ? s.evento === evNombre : false;
+  });
+  const total = sales.reduce((a, s) => a + (Number(s.total) || 0), 0);
+  return `<div class="box"><label for="pv-filtro">Ver ventas de</label>
+    <select id="pv-filtro" data-pvfiltro="1"><option value="">Todas</option><option value="__sin" ${F === '__sin' ? 'selected' : ''}>Sin evento</option>${EV.map(ev => `<option value="${esc(ev.id)}" ${F === ev.id ? 'selected' : ''}>${esc(ev.nombre)}${ev.fecha ? ' · ' + fechaEv(ev.fecha) : ''}</option>`).join('')}</select>
+    <p style="margin-top:12px">Ventas: <b>${sales.length}</b> · Total: <b>${money(total)}</b></p></div>
+  ${sales.length ? sales.slice(0, 80).map(s => `<div class="pvsale"><b>${esc(s.id)}</b> · ${fechaC(s.fecha)} · ${money(s.total)} · ${esc(s.metodo)}${s.evento ? ' · ' + esc(s.evento) : ''}${s.cliente && s.cliente.email ? ' · ' + esc(s.cliente.email) : ''}
+    <div class="pbtns"><button class="btn" data-pvact="imprimir" data-id="${esc(s.id)}" type="button">Imprimir ticket</button><button class="btn" data-pvact="del" data-id="${esc(s.id)}" type="button">${ADMIN.confirmId === 'pv' + s.id ? 'Confirmar eliminar' : 'Eliminar venta'}</button>${s.cliente && s.cliente.email ? `<button class="btn" data-pvact="mail" data-id="${esc(s.id)}" type="button">Enviar al mail</button>` : ''}</div></div>`).join('') : '<p class="kv">Todavía no hay ventas para mostrar.</p>'}`;
 }
 function ticketHTML(s) {
   return `<div class="tk"><div class="tk-h">ïnna</div>${s.evento ? `<div style="text-align:center">${esc(s.evento)}</div>` : ''}
@@ -2318,7 +2356,7 @@ async function registrarVenta() {
   const email = String(pv.email || '').trim().toLowerCase();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Revisá el mail de la clienta'); return; }
   const sale = {
-    id: 'P' + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), evento: pv.evento.trim(), items,
+    id: 'P' + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), evento: ((eventosLista().find(x => x.id === pv.eventoId) || {}).nombre || ''), eventoId: pv.eventoId || '', items,
     subtotal: pvSubtotal(), descuento: pvDescuento(), descuentoPct: Number(pvMetodo().descuento) || 0,
     total: pvTotal(), metodo: pvMetodo().nombre || pv.metodo, metodoId: pvMetodo().id || pv.metodo,
     cliente: { nombre: pv.nombre.trim(), email }, nota: pv.nota.trim()
@@ -2403,9 +2441,33 @@ adminRoot.addEventListener('click', e => {
     }
     return;
   }
+  const pvt = e.target.closest('[data-pvtab]');
+  if (pvt) { ADMIN.pvTab = pvt.dataset.pvtab; renderAdmin(); return; }
   const pvb = e.target.closest('[data-pvact]');
   if (pvb) {
     const a = pvb.dataset.pvact;
+    if (a === 'evnuevo') { ADMIN.pvNuevoEv = true; renderTab(); return; }
+    if (a === 'evcancel') { ADMIN.pvNuevoEv = false; renderTab(); return; }
+    if (a === 'evcrear') {
+      const nombre = ($('#ev-nombre') ? $('#ev-nombre').value : '').trim();
+      const fecha = $('#ev-fecha') ? $('#ev-fecha').value : '';
+      if (!nombre) { alert('Ponele un nombre al evento'); return; }
+      const id = 'E' + Date.now().toString(36);
+      ADMIN.draft.site.eventos = [...eventosLista(), { id, nombre, fecha }];
+      ADMIN.pv.eventoId = id;
+      ADMIN.pvNuevoEv = false;
+      return saveAll();
+    }
+    if (a === 'evdel') {
+      const id = pvb.dataset.id;
+      if (ADMIN.confirmId === 'ev' + id) {
+        ADMIN.confirmId = null;
+        ADMIN.draft.site.eventos = eventosLista().filter(x => x.id !== id);
+        if (ADMIN.pv && ADMIN.pv.eventoId === id) ADMIN.pv.eventoId = '';
+        return saveAll();
+      }
+      ADMIN.confirmId = 'ev' + id; renderTab(); return;
+    }
     if (a === 'registrar') return registrarVenta();
     if (a === 'limpiar') { ADMIN.pv.lineas = {}; renderTab(); return; }
     const s = (ADMIN.presencial || []).find(x => x.id === pvb.dataset.id);
@@ -2472,6 +2534,9 @@ adminRoot.addEventListener('click', e => {
   }
 });
 
+adminRoot.addEventListener('change', e => {
+  if (e.target && e.target.dataset && e.target.dataset.pvfiltro !== undefined) { ADMIN.pvFiltro = e.target.value; renderTab(); }
+});
 adminRoot.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'sop-in') { e.preventDefault(); sopAsk(e.target.value); }
 });
