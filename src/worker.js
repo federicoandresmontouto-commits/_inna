@@ -589,13 +589,31 @@ ${e.otros ? `<p><b>Otros detalles:</b><br>${escH(e.otros).replace(/\n/g, '<br>')
 ${(e.fotos || []).map(u => `<p><a href="${escH(origin + u)}">Ver foto de referencia</a></p>`).join('')}
 <p>Para mandarle el presupuesto, entrá al admin → A medida.</p>`;
 
+const encargoClienteBody = (e, env) => `
+<p>Hola ${escH(e.nombre)}, recibimos tu pedido de <b>Crea tu ïnna</b>. Gracias por contarnos tu idea.</p>
+<p><b>Tu número de pedido:</b> ${escH(e.id)}</p>
+<p style="margin-top:18px;"><b>Lo que pediste</b></p>
+<p><b>Pieza:</b> ${escH(e.tipo)}<br>
+<b>Cuero:</b> ${escH(e.cuero || '—')}<br>
+<b>Accesorios:</b> ${escH(e.accesorios || '—')}<br>
+<b>Colores:</b> ${escH(e.colores || '—')}<br>
+<b>Medidas (cm):</b> alto ${escH(e.medidas.alto || '?')} · ancho ${escH(e.medidas.ancho || '?')} · profundidad ${escH(e.medidas.profundidad || '?')}${e.fechaDeseada ? `<br><b>La necesitás para:</b> ${escH(e.fechaDeseada)}` : ''}</p>
+<p><b>Tu idea:</b><br>${escH(e.descripcion).replace(/\n/g, '<br>')}</p>
+${(e.fotos || []).length ? `<p>Fotos de referencia que nos mandaste: ${e.fotos.length}.</p>` : ''}
+<p style="margin-top:18px;"><b>Qué sigue</b></p>
+<p>Dentro de las próximas 24 horas te vamos a contactar por <b>WhatsApp</b> al número que nos dejaste (${escH(e.telefono || 'sin número')}) para charlar tu idea, resolver dudas y pasarte el presupuesto.</p>
+<p>No te vamos a pedir datos de pago por mail. Cualquier duda, respondé este mail o escribinos a ${escH(storeMail(env))}.</p>
+<p>Antes de fabricar tu pieza te mandamos bocetos para que los revises. Nada se fabrica sin que lo apruebes.</p>
+<p>Con cariño,<br>Inés y Juana</p>`;
+
 async function createEncargo(request, env) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b !== 'object') return json({ error: 'Datos inválidos' }, 400);
   const nombre = clean(b.nombre, 80), apellido = clean(b.apellido, 80), email = normEmail(b.email);
   const tipo = clean(b.tipo, 80), descripcion = clean(b.descripcion, 2000);
-  if (!nombre || !apellido || !emailOk(email) || !tipo || !descripcion) {
-    return json({ error: 'Completá nombre, mail, tipo de pieza y contanos la idea' }, 400);
+  const telefono = clean(b.telefono, 40);
+  if (!nombre || !apellido || !emailOk(email) || !tipo || !descripcion || !telefono) {
+    return json({ error: 'Completá nombre, mail, teléfono (para WhatsApp), tipo de pieza y contanos la idea' }, 400);
   }
   if (b.terminos !== true) return json({ error: 'Tenés que aceptar los términos y condiciones' }, 400);
   const m = b.medidas && typeof b.medidas === 'object' ? b.medidas : {};
@@ -603,7 +621,7 @@ async function createEncargo(request, env) {
   const encargo = {
     id: 'EN' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(),
     fecha: new Date().toISOString(), estado: 'nuevo',
-    nombre, apellido, email, telefono: clean(b.telefono, 40), tipo,
+    nombre, apellido, email, telefono, tipo,
     colores: clean(b.colores, 300),
     medidas: { alto: clean(m.alto, 20), ancho: clean(m.ancho, 20), profundidad: clean(m.profundidad, 20) },
     cuero: clean(b.cuero, 120), accesorios: clean(b.accesorios, 300), iniciales: '',
@@ -615,8 +633,14 @@ async function createEncargo(request, env) {
   const list = await readList(env, 'encargos');
   list.unshift(encargo);
   await env.INNA_KV.put('encargos', JSON.stringify(list.slice(0, 300)));
+  const origin = new URL(request.url).origin;
+  const bg = (await siteOf(env)).bg;
   await sendMail(env, storeMail(env), 'Nuevo encargo a medida · ' + encargo.id,
-    mailShell(new URL(request.url).origin, 'Nuevo encargo a medida', encargoStoreBody(encargo, new URL(request.url).origin), (await siteOf(env)).bg));
+    mailShell(origin, 'Nuevo encargo a medida', encargoStoreBody(encargo, origin), bg));
+  try {
+    await sendMail(env, encargo.email, 'Recibimos tu pedido · ' + encargo.id,
+      mailShell(origin, 'Recibimos tu pedido', encargoClienteBody(encargo, env), bg));
+  } catch (err) { /* el pedido ya quedó guardado; el mail al cliente es un extra */ }
   return json({ ok: true, id: encargo.id });
 }
 
