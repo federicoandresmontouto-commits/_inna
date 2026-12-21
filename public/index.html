@@ -384,7 +384,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 @keyframes sopDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
 .cw-fab{position:fixed;right:16px;bottom:16px;z-index:70;width:54px;height:54px;border:1px solid var(--cream);background:var(--ink);color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .cw-fab:hover{background:var(--cream);color:var(--ink)}
-.cw-panel{position:fixed;right:16px;bottom:80px;z-index:70;width:min(360px,calc(100vw - 32px));height:min(500px,70vh);display:flex;flex-direction:column;background:var(--ink);border:1px solid var(--cream);color:var(--cream)}
+.cw-panel{position:fixed;right:16px;bottom:80px;z-index:70;width:min(360px,calc(100vw - 32px));height:min(500px,70vh);display:flex;flex-direction:column;background:rgba(28,25,21,.38);-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%);border:1px solid var(--line);border-radius:6px;color:var(--cream);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.cw-bar,.sop-bar{display:flex;gap:8px;overflow-x:auto;padding:8px 10px;scrollbar-width:none;border-top:1px solid var(--line)}
+.cw-bar .btn,.sop-bar .btn{flex:0 0 auto;font-size:10px;letter-spacing:.12em;padding:7px 12px;border-radius:30px;white-space:nowrap}
 .cw-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
 .cw-head button{background:none;border:0;color:var(--cream);font-size:22px;cursor:pointer;line-height:1}
 .cw-log{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px;overflow-y:auto}
@@ -1742,6 +1744,8 @@ const SOP_TOPICS = [
     answer: 'Los mails automáticos salen cuando se confirma un pago, se registra una venta presencial o se envía un presupuesto. Si la clienta no lo recibe, pedile que revise spam. Si no llega igual, escribile a Federico.', wa: true },
   { id: 'cambios_codigo', menu: 'Cambios de diseño o de la web', keys: ['diseno', 'colores', 'cambiar la pagina', 'nueva seccion', 'nueva funcion', 'dominio', 'cloudflare', 'github', 'codigo', 'programa', 'emailjs', 'worker', 'web nueva', 'rediseno'],
     answer: 'Los cambios de diseño, de código o de la web los hace Federico. Escribile por WhatsApp y te ayuda.', wa: true },
+  { id: 'wa_federico', menu: 'Escribirle a Federico', keys: ['whatsapp', 'wsp', 'wassap', 'federico', 'escribirle', 'escribirle a', 'hablar con', 'hablar con federico', 'persona', 'humano', 'comunicarme', 'contactarme', 'que me atienda'],
+    answer: 'Dale, acá tenés el enlace para escribirle a Federico por WhatsApp. Se abre con tu consulta ya cargada.', wa: true },
   { id: 'saludo', menu: '', keys: ['hola', 'buenas', 'buen dia', 'buenas tardes', 'buenas noches', 'gracias', 'chau', 'todo bien', 'como estas'],
     answer: 'Hola, ¿en qué te ayudo? Tocá un tema o escribí tu duda con tus palabras.' }
 ];
@@ -1758,12 +1762,18 @@ function sopLev(a, b) {
   }
   return prev[n];
 }
+const SOP_STOP = new Set(['de','la','el','los','las','un','una','unos','unas','que','como','en','y','a','por','para','con','mi','mis','me','se','no','si','es','lo','del','al','quiero','quisiera','puedo','podria','hay','tengo','hola','buenas','saber','queria','necesito','sobre','pregunta','consulta','donde','mas','muy','pero','ya','te','nos','le','les','su','sus','este','esta','eso','tiene','tienen','algo','vos','tu','tus','yo','alguien','hacer','ser','estar','ir']);
+function sopTokHit(tok, k) {
+  if (tok.length < 4 || SOP_STOP.has(tok)) return false;
+  if (k.length >= 5 && tok.startsWith(k)) return true;
+  return sopLev(tok, k) <= (Math.max(tok.length, k.length) >= 7 ? 2 : 1);
+}
 function sopHits(t, words, topic) {
   let s = 0;
   for (const k of topic.keys) {
     if (t.includes(k)) { s += 2; continue; }
-    if (k.includes(' ') || k.length < 5) continue;
-    if (words.some(w => w.length >= 5 && sopLev(w, k) <= 1)) s += 1;
+    if (k.includes(' ') || k.length < 4) continue;
+    if (words.some(w => sopTokHit(w, k))) s += 1;
   }
   return s;
 }
@@ -1777,19 +1787,25 @@ function sopAnswer(pregunta) {
   const scored = SOP_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s > 0)
     .sort((a, b) => b.s - a.s || a.i - b.i);
   if (!scored.length) {
-    return [{ who: 'bot', text: 'No encontré esa duda puntual, pero estos temas te pueden servir. Tocá uno o escribí de otra forma.', chips: SOP_MENU, link: sopLink(pregunta), linkText: 'Escribir a Federico por WhatsApp' }];
+    return [{ who: 'bot', text: 'No llegué a entender del todo. Probá con otras palabras o elegí un tema de abajo. Si preferís hablar con Federico, acá tenés el WhatsApp.', chips: SOP_MENU, link: sopLink(pregunta), linkText: 'Escribir a Federico por WhatsApp' }];
   }
   const best = scored[0].tp;
   const out = [{ who: 'bot', text: best.answer, link: best.wa ? sopLink(pregunta) : null, linkText: 'Escribir a Federico por WhatsApp' }];
   const otros = scored.slice(1, 4).map(x => x.tp.menu).filter(Boolean);
-  if (otros.length) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
+  if (otros.length >= 2) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
   return out;
 }
 function sopMsgHTML(m, attr) {
   const body = m.typing ? '<span class="dots" aria-label="Escribiendo"><i></i><i></i><i></i></span>' : `<span>${esc(m.text)}</span>`;
-  const chips = m.chips ? `<div class="sop-chips">${m.chips.map(c => `<button class="btn" data-${attr}="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>` : '';
   const link = m.link ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkText || 'Escribir por WhatsApp')}</a></div>` : '';
-  return `<div class="sop-msg ${m.who === 'me' ? 'me' : 'bot'}${m.typing ? ' typing' : ''}">${body}${chips}${link}</div>`;
+  return `<div class="sop-msg ${m.who === 'me' ? 'me' : 'bot'}${m.typing ? ' typing' : ''}">${body}${link}</div>`;
+}
+function chipBar(list, attr) {
+  return list.map(c => `<button class="btn" data-${attr}="${esc(c)}" type="button">${esc(c)}</button>`).join('');
+}
+function barFor(chat, fallback) {
+  const last = (chat || [])[(chat || []).length - 1];
+  return last && last.who === 'bot' && last.chips ? last.chips : fallback;
 }
 function sopDelay(answers) {
   const len = answers.reduce((n, m) => n + (m.text || '').length, 0);
@@ -1813,13 +1829,15 @@ function sopAsk(texto) {
   }, sopDelay(answers));
 }
 function sopHello() {
-  return { who: 'bot', text: 'Hola, soy el asistente de soporte del panel. Te ayudo con cada sección. Tocá un tema o escribí tu duda.', chips: SOP_MENU };
+  return { who: 'bot', text: 'Hola, soy el asistente de soporte del panel. ¿Qué necesitás?' };
 }
 function soporteHTML() {
   if (!ADMIN.chat) ADMIN.chat = [sopHello()];
   const msgs = ADMIN.chat.map(m => sopMsgHTML(m, 'sopq')).join('');
+  const bar = chipBar(barFor(ADMIN.chat, SOP_MENU), 'sopq');
   return `<div class="sop">
     <div class="sop-log" id="sop-log">${msgs}</div>
+    <div class="sop-bar">${bar}</div>
     <div class="sop-form"><input class="sop-in" id="sop-in" placeholder="Escribí tu duda…" autocomplete="off"><button class="btn solid" data-sopact="send" type="button">Enviar</button></div>
   </div>`;
 }
@@ -1832,8 +1850,10 @@ const CUST_TOPICS = [
     answer: 'Los pagos son por transferencia. Al confirmar el pedido vas a ver los datos y el total. Si hay una promo por transferencia, se aplica al pagar así.' },
   { id: 'confirmacion', menu: 'Confirmación de pago', keys: ['comprobante', 'ya pague', 'ya transferi', 'transferi', 'confirmacion', 'no me confirmaron', 'cuando confirman', 'confirmaron', 'esperando'],
     answer: 'Tu compra se confirma cuando recibimos el pago, y te avisamos por mail. Si ya transferiste y pasó bastante tiempo, escribinos por WhatsApp con el comprobante.', wa: true },
-  { id: 'envios', menu: 'Envíos', keys: ['envio', 'envios', 'enviar', 'correo', 'cuanto sale el envio', 'codigo postal', 'caba', 'provincia', 'interior', 'a domicilio'],
+  { id: 'envios', menu: 'Envíos', keys: ['envio', 'envios', 'enviar', 'correo', 'mandan', 'envian', 'llegan a', 'mandan a', 'envian a', 'cuanto sale el envio', 'codigo postal', 'caba', 'provincia', 'interior', 'a domicilio'],
     answer: 'Hacemos envío a CABA y envío a coordinar. El de CABA aparece en el carrito. El envío a coordinar depende del código postal, así que lo vemos por WhatsApp.' },
+  { id: 'ubicacion', menu: 'Dónde estamos', keys: ['ubicado', 'ubicados', 'ubicacion', 'donde estan', 'donde queda', 'donde estas', 'direccion', 'local', 'taller', 'dónde'],
+    answer: 'Estamos en CABA. La dirección para retirar te la pasamos al confirmar el pedido. Si querés saber más antes, escribinos por WhatsApp.', wa: true },
   { id: 'retiro', menu: 'Retiro', keys: ['retiro', 'retirar', 'donde retiro', 'punto de retiro', 'pasar a buscar', 'paso a buscar'],
     answer: 'El retiro es en CABA y es gratis. Al confirmar el pedido te pasamos los datos para retirar.' },
   { id: 'demoras', menu: 'Tiempos de entrega', keys: ['demora', 'tarda', 'cuando llega', 'cuanto tarda', 'tiempo de entrega', 'tiempos de entrega', 'tiempo de envio', 'cuando me llega', 'llega cuando', 'plazo'],
@@ -1842,7 +1862,7 @@ const CUST_TOPICS = [
     answer: 'Si querés arrepentirte de una compra, usá el Botón de arrepentimiento del pie de página y completá el formulario. Las piezas a medida no se pueden devolver, como se indica al pedirlas.' },
   { id: 'terminos', menu: 'Términos y condiciones', keys: ['terminos', 'condiciones', 'legal', 'politica', 'reglas', 'letra chica'],
     answer: 'Los términos y condiciones están en el pie de página. Ahí figura la fecha de la última modificación.' },
-  { id: 'medida', menu: 'Piezas a medida (Crea tu ïnna)', keys: ['a medida', 'crea tu', 'personalizada', 'personalizado', 'encargo', 'hacer una pieza', 'diseno propio', 'mi propio diseno', 'pieza especial', 'bocetos', 'boceto'],
+  { id: 'medida', menu: 'Piezas a medida (Crea tu ïnna)', keys: ['a medida', 'especial', 'algo especial', 'personalizar', 'personalizada', 'personalizado', 'a mi gusto', 'crea tu', 'encargo', 'hacer una pieza', 'diseno propio', 'mi propio diseno', 'pieza especial', 'bocetos', 'boceto'],
     answer: 'En Crea tu ïnna armás tu pieza paso a paso: elegís tipo, cuero, avíos, medidas y tus datos. Te llega un mail con el resumen y, dentro de las próximas 24 horas, te contactamos por WhatsApp.' },
   { id: 'presupuesto', menu: 'Presupuesto', keys: ['presupuesto', 'cuanto sale', 'cuanto cuesta', 'precio a medida', 'cotizacion', 'cuanto me sale'],
     answer: 'El presupuesto te llega por mail. Te avisamos también por WhatsApp para que lo revises. Si tenés dudas, escribinos.', wa: true },
@@ -1860,6 +1880,8 @@ const CUST_TOPICS = [
     answer: 'Cuando la tienda está de vacaciones no se puede comprar por un rato. Te avisa un mensaje en la tienda. Si querés saber cuándo vuelve, escribinos por WhatsApp.', wa: true },
   { id: 'factura', menu: 'Factura', keys: ['factura', 'facturar', 'afip', 'cuit', 'comprobante fiscal', 'nota de credito'],
     answer: 'Para pedir factura, escribinos por WhatsApp con tus datos y lo vemos.', wa: true },
+  { id: 'wa_tienda', menu: 'Escribir por WhatsApp', keys: ['whatsapp', 'wsp', 'wassap', 'escribirles', 'escribirle', 'escribir por', 'hablar con', 'hablar con alguien', 'persona', 'humano', 'que me atiendan', 'quiero hablar', 'comunicarme'],
+    answer: 'Dale, acá tenés el botón para escribirnos por WhatsApp. Se abre con tu consulta ya cargada.', wa: true },
   { id: 'contacto', menu: 'Contacto', keys: ['contacto', 'escribir', 'hablar', 'whatsapp', 'instagram', 'humano', 'persona', 'hablar con', 'comunicarme', 'mail de contacto'],
     answer: 'Podés escribirnos por WhatsApp o por Instagram, o usar el formulario de Contacto del sitio.', wa: true },
   { id: 'nosotras', menu: 'Sobre ïnna', keys: ['nosotras', 'quienes son', 'quien hace', 'historia', 'de donde', 'marca', 'sobre inna', 'que es inna'],
@@ -1871,6 +1893,7 @@ const CUST_TOPICS = [
   { id: 'saludo', menu: '', keys: ['hola', 'buenas', 'buen dia', 'buenas tardes', 'buenas noches', 'gracias', 'chau', 'como estas'],
     answer: 'Hola, ¿en qué te ayudamos? Tocá un tema o escribí tu consulta.' }
 ];
+const CUST_QUICK = ['Cómo comprar', 'Formas de pago', 'Envíos', 'Piezas a medida (Crea tu ïnna)', 'Escribir por WhatsApp'];
 const CUST_MENU = ['Cómo comprar', 'Formas de pago', 'Envíos', 'Retiro', 'Cambios y arrepentimiento', 'Piezas a medida (Crea tu ïnna)', 'Presupuesto', 'Disponibilidad', 'Cupones y descuentos', 'Contacto'];
 function storeWa() {
   const d = String((typeof S !== 'undefined' && S && S.whatsapp) || '').replace(/\D/g, '');
@@ -1885,17 +1908,17 @@ function custAnswer(pregunta) {
   const scored = CUST_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s > 0)
     .sort((a, b) => b.s - a.s || a.i - b.i);
   if (!scored.length) {
-    return [{ who: 'bot', text: 'No encontré esa respuesta, pero te ayudamos por WhatsApp. Mientras tanto, estos temas pueden servirte.', chips: CUST_MENU, link: custLink(pregunta), linkText: 'Escribir por WhatsApp' }];
+    return [{ who: 'bot', text: 'No llegué a entender del todo. Probá con otras palabras o elegí un tema de abajo. Si preferís, te ayudamos por WhatsApp.', chips: CUST_MENU, link: custLink(pregunta), linkText: 'Escribir por WhatsApp' }];
   }
   const best = scored[0].tp;
   const out = [{ who: 'bot', text: best.answer, link: best.wa ? custLink(pregunta) : null, linkText: 'Escribir por WhatsApp' }];
   const otros = scored.slice(1, 4).map(x => x.tp.menu).filter(Boolean);
-  if (otros.length) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
+  if (otros.length >= 2) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
   return out;
 }
 const CW = { chat: null, busy: false };
 function cwHello() {
-  return { who: 'bot', text: 'Hola, soy el asistente de ïnna. Te ayudo con compras, pagos, envíos y piezas a medida. Tocá un tema o escribí tu consulta.', chips: CUST_MENU };
+  return { who: 'bot', text: 'Hola, soy el asistente de ïnna. ¿En qué te ayudamos?' };
 }
 function cwRender() {
   const log = document.getElementById('cw-log');
@@ -1903,6 +1926,8 @@ function cwRender() {
   if (!CW.chat) CW.chat = [cwHello()];
   log.innerHTML = CW.chat.map(m => sopMsgHTML(m, 'cwq')).join('');
   log.scrollTop = log.scrollHeight;
+  const bar = document.getElementById('cw-bar');
+  if (bar) bar.innerHTML = chipBar(barFor(CW.chat, CUST_QUICK), 'cwq');
 }
 function cwSend(texto) {
   const q = String(texto || '').trim();
@@ -3056,6 +3081,7 @@ setInterval(() => {
 <div class="cw-panel" id="cw-panel" hidden>
   <div class="cw-head"><span>Ayuda de ïnna</span><button id="cw-close" type="button" aria-label="Cerrar">×</button></div>
   <div class="cw-log" id="cw-log"></div>
+  <div class="cw-bar" id="cw-bar"></div>
   <div class="cw-form"><input id="cw-in" placeholder="Escribí tu consulta…" autocomplete="off"><button id="cw-send" type="button">Enviar</button></div>
 </div>
 <div id="ticket-print"></div>
