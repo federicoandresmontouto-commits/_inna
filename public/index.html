@@ -1670,7 +1670,7 @@ const SOP_WA = 'https://wa.me/5491155878715';
 const SOP_TOPICS = [
   { id: 'ingreso', menu: 'Entrar y salir', keys: ['entrar', 'ingresar', 'login', 'clave', 'contrasena', 'password', 'salir', 'cerrar sesion', 'sesion', 'codigo'],
     answer: 'Entrás con la clave de administrador. Para salir tocá Salir abajo de todo. La clave la cambia Federico: escribile y te ayuda.', wa: true },
-  { id: 'guardar', menu: 'Guardar cambios', keys: ['guardar', 'guarde', 'guardo', 'se guarda', 'no se guardo', 'descartar', 'perdi', 'perder', 'cambios'],
+  { id: 'guardar', menu: 'Guardar cambios', keys: ['guardar', 'guarda', 'no me guarda', 'guarde', 'guardo', 'se guarda', 'no se guardo', 'descartar', 'perdi', 'perder', 'cambios'],
     answer: 'Cuando cambiás algo aparece abajo el botón Guardar cambios. Tocalo para que quede publicado. Si preferís volver a lo último guardado, tocá Descartar.' },
   { id: 'navegar', menu: 'Moverse por el panel', keys: ['moverse', 'panel', 'volver', 'atras', 'navegar', 'como llego', 'donde esta', 'no encuentro', 'buscar', 'menu', 'inicio del panel'],
     answer: 'El inicio tiene dos zonas: Ventas y pedidos, y Tienda y más. Tocá una sección para entrar y la flecha ← de arriba para volver. Arriba a la derecha están Soporte, Apagar tienda y la campanita.' },
@@ -1722,7 +1722,7 @@ const SOP_TOPICS = [
     answer: 'En Ventas y pedidos → Venta presencial, en Cargar venta, elegí primero el evento. Después sumá las piezas, elegí el medio de pago y tocá Registrar venta. Si cargás el mail de la clienta, le llega el ticket con lo que compró y la compra suma a su fidelización.' },
   { id: 'presencial_ticket', menu: 'Ticket de la venta', keys: ['ticket', 'comprobante presencial', 'mail del ticket', 'reenviar ticket', 'no llego el ticket', 'ticket no llega'],
     answer: 'El ticket se manda solo al mail de la clienta cuando registrás la venta. Si no llegó, entrá a Eventos anteriores, abrí el evento, buscá la venta y tocá Reenviar ticket. Revisá también la carpeta de spam.' },
-  { id: 'presencial_eventos', menu: 'Eventos anteriores', keys: ['evento anterior', 'eventos anteriores', 'como fue', 'resultado del evento', 'cuanto vendi en', 'historial', 'quitar evento', 'nuevo evento', 'crear evento', 'eliminar evento'],
+  { id: 'presencial_eventos', menu: 'Eventos anteriores', keys: ['evento anterior', 'eventos anteriores', 'cuanto vendi en', 'como fue la feria', 'como fue el evento', 'como fue', 'vendi en la', 'como fue', 'resultado del evento', 'cuanto vendi en', 'historial', 'quitar evento', 'nuevo evento', 'crear evento', 'eliminar evento'],
     answer: 'En Eventos anteriores ves una tarjeta por evento, con cuántas ventas hubo y el total. Tocá una para ver sus ventas. Para crear un evento, usá + Nuevo evento en Cargar venta. Quitar evento no borra las ventas.' },
   { id: 'presencial_eliminar', menu: 'Eliminar una venta presencial', keys: ['eliminar venta', 'eliminar una venta', 'borrar venta', 'venta cargada mal', 'me equivoque', 'error en la venta', 'anular venta'],
     answer: 'En Eventos anteriores, abrí el evento, buscá la venta y tocá Eliminar venta. Te pide confirmar. Si la venta se cargó mal, también podés eliminarla y cargarla de nuevo.' },
@@ -1768,15 +1768,17 @@ function sopTokHit(tok, k) {
   if (k.length >= 5 && tok.startsWith(k)) return true;
   return sopLev(tok, k) <= (Math.max(tok.length, k.length) >= 7 ? 2 : 1);
 }
+const SOP_GENERIC = new Set(['pedido', 'compra', 'pieza', 'producto', 'cuenta', 'pago', 'envio', 'cliente', 'venta', 'mensaje', 'carrito', 'cambios', 'guardar', 'panel', 'tienda', 'mail', 'correo']);
 function sopHits(t, words, topic) {
   let s = 0;
   for (const k of topic.keys) {
-    if (t.includes(k)) { s += 2; continue; }
+    if (t.includes(k)) { s += k.includes(' ') ? 3 : (SOP_GENERIC.has(k) ? 1 : 2); continue; }
     if (k.includes(' ') || k.length < 4) continue;
     if (words.some(w => sopTokHit(w, k))) s += 1;
   }
   return s;
 }
+const SOP_MIN = 2;
 function sopLink(pregunta) {
   const txt = 'Hola Federico, soy la administradora de ïnna. Tengo esta consulta desde el panel: ' + pregunta;
   return `${SOP_WA}?text=${encodeURIComponent(txt)}`;
@@ -1784,7 +1786,7 @@ function sopLink(pregunta) {
 function sopAnswer(pregunta) {
   const t = sopNorm(pregunta);
   const words = t.split(' ');
-  const scored = SOP_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s > 0)
+  const scored = SOP_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s >= SOP_MIN)
     .sort((a, b) => b.s - a.s || a.i - b.i);
   if (!scored.length) {
     return [{ who: 'bot', text: 'No llegué a entender del todo. Probá con otras palabras o elegí un tema de abajo. Si preferís hablar con Federico, acá tenés el WhatsApp.', chips: SOP_MENU, link: sopLink(pregunta), linkText: 'Escribir a Federico por WhatsApp' }];
@@ -1795,9 +1797,28 @@ function sopAnswer(pregunta) {
   if (otros.length >= 2) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
   return out;
 }
+function sopReveal(msgs, rerender, done) {
+  msgs.forEach(m => { m.shown = 0; m.total = (m.text || '').split(' ').filter(Boolean).length; });
+  rerender();
+  let mi = 0;
+  const t = setInterval(() => {
+    const m = msgs[mi];
+    if (!m) {
+      clearInterval(t);
+      msgs.forEach(x => { delete x.shown; delete x.total; });
+      rerender();
+      if (done) done();
+      return;
+    }
+    if (m.shown < m.total) m.shown += 1; else mi += 1;
+    rerender();
+  }, 85);
+}
 function sopMsgHTML(m, attr) {
-  const body = m.typing ? '<span class="dots" aria-label="Escribiendo"><i></i><i></i><i></i></span>' : `<span>${esc(m.text)}</span>`;
-  const link = m.link ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkText || 'Escribir por WhatsApp')}</a></div>` : '';
+  const shownText = m.shown !== undefined ? (m.text || '').split(' ').slice(0, m.shown).join(' ') : (m.text || '');
+  const body = m.typing ? '<span class="dots" aria-label="Escribiendo"><i></i><i></i><i></i></span>' : `<span>${esc(shownText)}</span>`;
+  const complete = m.shown === undefined || m.shown >= m.total;
+  const link = m.link && complete ? `<div><a class="btn solid" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkText || 'Escribir por WhatsApp')}</a></div>` : '';
   return `<div class="sop-msg ${m.who === 'me' ? 'me' : 'bot'}${m.typing ? ' typing' : ''}">${body}${link}</div>`;
 }
 function chipBar(list, attr) {
@@ -1822,10 +1843,9 @@ function sopAsk(texto) {
   ADMIN.sopBusy = true;
   renderTab();
   setTimeout(() => {
-    ADMIN.sopBusy = false;
     const i = ADMIN.chat.indexOf(pend);
     if (i >= 0) ADMIN.chat.splice(i, 1, ...answers);
-    if (ADMIN.sec === 'soporte') renderTab();
+    sopReveal(answers, () => { if (ADMIN.sec === 'soporte') renderTab(); }, () => { ADMIN.sopBusy = false; });
   }, sopDelay(answers));
 }
 function sopHello() {
@@ -1856,7 +1876,9 @@ const CUST_TOPICS = [
     answer: 'Estamos en CABA. La dirección para retirar te la pasamos al confirmar el pedido. Si querés saber más antes, escribinos por WhatsApp.', wa: true },
   { id: 'retiro', menu: 'Retiro', keys: ['retiro', 'retirar', 'donde retiro', 'punto de retiro', 'pasar a buscar', 'paso a buscar'],
     answer: 'El retiro es en CABA y es gratis. Al confirmar el pedido te pasamos los datos para retirar.' },
-  { id: 'demoras', menu: 'Tiempos de entrega', keys: ['demora', 'tarda', 'cuando llega', 'cuanto tarda', 'tiempo de entrega', 'tiempos de entrega', 'tiempo de envio', 'cuando me llega', 'llega cuando', 'plazo'],
+  { id: 'mail', menu: 'Mails y avisos', keys: ['mail', 'correo', 'email', 'spam', 'no veo el mail', 'no me llego el mail', 'no llego el mail', 'no me llega el mail', 'no recibi el mail', 'no recibi', 'mail de confirmacion', 'no encuentro el mail', 'mail no llega'],
+    answer: 'Los mails salen cuando confirmamos tu pago y cuando te mandamos un presupuesto. Revisá la carpeta de spam o de no deseados. Si no lo encontrás, escribinos por WhatsApp con el mail que usaste y lo revisamos.', wa: true },
+  { id: 'demoras', menu: 'Tiempos de entrega', keys: ['pedido no llega', 'no llega mi pedido', 'no me llego el pedido', 'no llego el pedido', 'mi pedido no llega', 'todavia no llego', 'todavia no me llego', 'no me llego mi pedido', 'no llego mi compra', 'compra no llega', 'demora', 'tarda', 'cuando llega', 'cuanto tarda', 'tiempo de entrega', 'tiempos de entrega', 'tiempo de envio', 'cuando me llega', 'llega cuando', 'plazo'],
     answer: 'Cada pedido se prepara a mano. Te confirmamos el plazo al confirmar el pedido, y cuando sale te avisamos.', wa: true },
   { id: 'cambios', menu: 'Cambios y arrepentimiento', keys: ['cambio', 'cambiar', 'devolucion', 'devolver', 'arrepentimiento', 'arrepentirme', 'arrepiento', 'reembolso', 'no me gusta', 'me arrepiento', 'devuelvo'],
     answer: 'Si querés arrepentirte de una compra, usá el Botón de arrepentimiento del pie de página y completá el formulario. Las piezas a medida no se pueden devolver, como se indica al pedirlas.' },
@@ -1905,7 +1927,7 @@ function custLink(pregunta) {
 function custAnswer(pregunta) {
   const t = sopNorm(pregunta);
   const words = t.split(' ');
-  const scored = CUST_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s > 0)
+  const scored = CUST_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s >= SOP_MIN)
     .sort((a, b) => b.s - a.s || a.i - b.i);
   if (!scored.length) {
     return [{ who: 'bot', text: 'No llegué a entender del todo. Probá con otras palabras o elegí un tema de abajo. Si preferís, te ayudamos por WhatsApp.', chips: CUST_MENU, link: custLink(pregunta), linkText: 'Escribir por WhatsApp' }];
@@ -1940,10 +1962,9 @@ function cwSend(texto) {
   CW.busy = true;
   cwRender();
   setTimeout(() => {
-    CW.busy = false;
     const i = CW.chat.indexOf(pend);
     if (i >= 0) CW.chat.splice(i, 1, ...answers);
-    cwRender();
+    sopReveal(answers, cwRender, () => { CW.busy = false; });
   }, sopDelay(answers));
   return true;
 }
