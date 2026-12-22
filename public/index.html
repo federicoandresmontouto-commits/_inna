@@ -352,7 +352,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .adm-title{font-size:13px;letter-spacing:.16em;text-transform:uppercase}
 .adm-seg{display:flex;gap:10px;justify-content:center;margin:0 0 18px;flex-wrap:wrap}
 .adm-toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;background:var(--cream);color:var(--ink);border:0;padding:12px 18px;font:inherit;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw}
-.sop{display:flex;flex-direction:column;gap:14px;max-width:620px;margin:0 auto}
+.sop{display:flex;flex-direction:column;gap:14px;max-width:620px;margin:0 auto;background:rgba(28,25,21,.38);-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%);border:1px solid var(--line);border-radius:6px;padding:0 12px 12px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .sop-log{display:flex;flex-direction:column;gap:16px;padding:22px 6px 12px;min-height:46vh;max-height:56vh;overflow-y:auto}
 .sop-msg{max-width:82%;padding:13px 17px;font-size:14px;line-height:1.65;background:rgba(20,16,12,.55);border:1px solid var(--line);border-radius:20px;border-bottom-left-radius:6px;align-self:flex-start}
 .sop-msg span{white-space:pre-line}
@@ -397,6 +397,25 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .cw-form input{flex:1;min-width:0;background:transparent;border:1px solid var(--line);color:var(--cream);padding:10px 12px;font:inherit;font-size:14px;outline:none}
 .cw-form button{background:var(--cream);color:var(--ink);border:0;padding:0 14px;font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .on-admin .cw-fab,.on-admin .cw-panel{display:none !important}
+
+#lbl-over{position:fixed;inset:0;z-index:300;background:rgba(10,8,6,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:16px}
+#lbl-over[hidden]{display:none}
+.lbl-bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;width:100%;max-width:520px;margin-bottom:14px}
+.lbl-seg{display:flex;gap:6px}
+.lbl-seg button{background:none;border:1px solid var(--cream);color:var(--cream);padding:9px 12px;font:inherit;font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.lbl-seg button.on{background:var(--cream);color:var(--ink)}
+.lbl-stage{width:100%;display:flex;justify-content:center;padding-bottom:30px}
+.lbl-sheet{background:#fff;color:#111;border:1px solid #ccc;box-sizing:border-box;padding:6mm;display:flex;flex-direction:column;gap:2.5mm;width:min(100mm,88vw);aspect-ratio:2/3;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+.lbl-sheet.cuad{aspect-ratio:1/1}
+.lbl-top{display:flex;justify-content:space-between;font-size:3.6mm;border-bottom:.5mm solid #111;padding-bottom:2mm}
+.lbl-para{font-size:3mm;text-transform:uppercase;letter-spacing:.3em;margin-top:2mm}
+.lbl-name{font-size:6.5mm;font-weight:700;line-height:1.15}
+.lbl-addr{font-size:4.6mm;line-height:1.35}
+.lbl-tel{font-size:3.8mm}
+.lbl-notas{font-size:3.6mm;border:.3mm solid #111;padding:1.5mm}
+.lbl-items{font-size:3.4mm;margin-top:auto;line-height:1.35}
+.lbl-foot{font-size:3mm;border-top:.3mm solid #111;padding-top:1.5mm;color:#333}
+@media print{body *{visibility:hidden !important}#lbl-over,#lbl-over *{visibility:visible !important}#lbl-over{position:absolute;left:0;top:0;width:100%;background:#fff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;padding:0;display:block}.lbl-no-print,.lbl-bar{display:none !important}.lbl-stage{padding:0;display:block}.lbl-sheet{width:100mm !important;height:150mm !important;aspect-ratio:auto;border:0;padding:6mm}.lbl-sheet.cuad{height:100mm !important}@page{size:auto;margin:0}}
 </style>
 </head>
 <body>
@@ -1672,7 +1691,7 @@ const SOP_TOPICS = [
     answer: 'Entrás con la clave de administrador. Para salir tocá Salir abajo de todo. La clave la cambia Federico: escribile y te ayuda.', wa: true },
   { id: 'guardar', menu: 'Guardar cambios', keys: ['guardar', 'guarda', 'no me guarda', 'guarde', 'guardo', 'se guarda', 'no se guardo', 'descartar', 'perdi', 'perder', 'cambios'],
     answer: 'Cuando cambiás algo aparece abajo el botón Guardar cambios. Tocalo para que quede publicado. Si preferís volver a lo último guardado, tocá Descartar.' },
-  { id: 'navegar', menu: 'Moverse por el panel', keys: ['moverse', 'panel', 'volver', 'atras', 'navegar', 'como llego', 'donde esta', 'no encuentro', 'buscar', 'menu', 'inicio del panel'],
+  { id: 'navegar', menu: 'Moverse por el panel', keys: ['moverse', 'panel', 'volver', 'atras', 'navegar', 'no se como', 'no entiendo', 'como llego', 'donde esta', 'no encuentro', 'buscar', 'menu', 'inicio del panel'],
     answer: 'El inicio tiene dos zonas: Ventas y pedidos, y Tienda y más. Tocá una sección para entrar y la flecha ← de arriba para volver. Arriba a la derecha están Soporte, Apagar tienda y la campanita.' },
   { id: 'campanita', menu: 'Notificaciones (campanita)', keys: ['campanita', 'notificacion', 'aviso', 'alerta', 'campana', 'numero rojo', 'bolita'],
     answer: 'La campanita muestra lo pendiente: compras sin resolver, encargos nuevos y mensajes sin leer. Tocala y después tocá un aviso para ir a esa sección. Se actualiza cada 30 segundos mientras tenés el panel abierto.' },
@@ -1744,6 +1763,20 @@ const SOP_TOPICS = [
     answer: 'Los mails automáticos salen cuando se confirma un pago, se registra una venta presencial o se envía un presupuesto. Si la clienta no lo recibe, pedile que revise spam. Si no llega igual, escribile a Federico.', wa: true },
   { id: 'cambios_codigo', menu: 'Cambios de diseño o de la web', keys: ['diseno', 'colores', 'cambiar la pagina', 'nueva seccion', 'nueva funcion', 'dominio', 'cloudflare', 'github', 'codigo', 'programa', 'emailjs', 'worker', 'web nueva', 'rediseno'],
     answer: 'Los cambios de diseño, de código o de la web los hace Federico. Escribile por WhatsApp y te ayuda.', wa: true },
+  { id: 'estados', menu: 'Estados de los pedidos', keys: ['estado', 'estados', 'pendiente', 'pagado', 'enviado', 'entregado', 'en que estado', 'cambiar estado', 'que estado'],
+    answer: 'Los pedidos pasan por pendiente (todavía no pagó), pagado (tocás Confirmar pago), empaquetado (Marcar empaquetado), enviado y entregado. Los cambiás desde cada pedido, en Compras.' },
+  { id: 'sin_pagar', menu: 'Pedidos sin pagar', keys: ['sin pagar', 'no pagaron', 'no pago', 'no pagó', 'no llego la transferencia', 'no me llego la transferencia', 'transferencia no llego', 'reserva', 'aviso de pago'],
+    answer: 'Mirá en Compras los pedidos en estado pendiente. Si la transferencia todavía no llegó, contactá a la clienta. Cuando la recibas, abrí el pedido y tocá Confirmar pago.' },
+  { id: 'fotos', menu: 'Fotos de las piezas', keys: ['foto', 'fotos', 'imagen', 'imagenes', 'subir foto', 'cambiar foto', 'quitar foto', 'png', 'jpg', 'peso de la foto', 'foto pesada'],
+    answer: 'En cada pieza tocá la foto para subir una nueva desde el celular o la compu. Después tocá Guardar cambios. Si la foto no sube, probá con una más liviana; si sigue sin subir, es un error del sistema.' },
+  { id: 'orden', menu: 'Orden de piezas y categorías', keys: ['orden', 'ordenar', 'posicion', 'primero', 'subir de lugar', 'bajar', 'mover', 'flechas', 'que aparezca primero'],
+    answer: 'Usá las flechas de cada pieza o categoría para cambiar su lugar. Después tocá Guardar cambios para que quede publicado.' },
+  { id: 'responder', menu: 'Responder mensajes', keys: ['responder', 'contestar', 'respuesta', 'responderle', 'contestarle', 'como contesto'],
+    answer: 'En Mensajes leés la consulta y la contestás por el medio que dejó la clienta, por WhatsApp o por mail. Después tocá Marcar leído para sacarla de pendientes.' },
+  { id: 'eliminar', menu: 'Eliminar algo', keys: ['eliminar', 'borrar', 'quitar', 'sacar', 'tirar', 'eliminar algo'],
+    answer: 'Eliminar sirve para pedidos, ventas presenciales, cupones, categorías y piezas. Cada uno te pide confirmar antes de borrarlo. Si no estás seguro, mejor ocultá la pieza o archivalo en lugar de borrarlo.' },
+  { id: 'secciones', menu: 'Dónde está cada cosa', keys: ['donde esta', 'donde encuentro', 'que hay', 'que puedo hacer', 'como empiezo', 'secciones', 'menu principal', 'ayuda general', 'por donde empiezo'],
+    answer: 'Ventas y pedidos: Venta presencial, Compras, Crea tu ïnna y Mensajes. Tienda y más: Tienda, Productos, Clientes y Estadísticas. Arriba a la derecha: Soporte, Apagar tienda y la campanita de avisos.' },
   { id: 'wa_federico', menu: 'Escribirle a Federico', keys: ['whatsapp', 'wsp', 'wassap', 'federico', 'escribirle', 'escribirle a', 'hablar con', 'hablar con federico', 'persona', 'humano', 'comunicarme', 'contactarme', 'que me atienda'],
     answer: 'Dale, acá tenés el enlace para escribirle a Federico por WhatsApp. Se abre con tu consulta ya cargada.', wa: true },
   { id: 'saludo', menu: '', keys: ['hola', 'buenas', 'buen dia', 'buenas tardes', 'buenas noches', 'gracias', 'chau', 'todo bien', 'como estas'],
@@ -1772,24 +1805,33 @@ const SOP_GENERIC = new Set(['pedido', 'compra', 'pieza', 'producto', 'cuenta', 
 function sopHits(t, words, topic) {
   let s = 0;
   for (const k of topic.keys) {
-    if (t.includes(k)) { s += k.includes(' ') ? 3 : (SOP_GENERIC.has(k) ? 1 : 2); continue; }
+    if (t.includes(k)) { s += k.includes(' ') ? 1 + k.split(' ').length : (SOP_GENERIC.has(k) ? 1 : 2); continue; }
     if (k.includes(' ') || k.length < 4) continue;
     if (words.some(w => sopTokHit(w, k))) s += 1;
   }
   return s;
 }
 const SOP_MIN = 2;
+const SOP_ERR = { keys: ['no funciona', 'no anda', 'error', 'bug', 'falla', 'se rompio', 'se cayo', 'pantalla en blanco', 'pagina en blanco', 'no carga', 'no abre', 'no me deja', 'da error', 'anda mal', 'no se guarda', 'no me guarda', 'no guarda', 'no guardo', 'no se guardo', 'no se actualiza', 'no aparece', 'no se ve', 'no me aparece', 'no salen los mails', 'no funcionan los mails', 'no funciona el mail', 'no funciona el sistema', 'sistema de mails', 'mails no', 'no llegan los mails', 'no se envian', 'no se envia', 'no envia', 'emailjs', 'no sincroniza', 'se traba', 'no responde'],
+  answer: 'Eso parece un error del sistema, no algo que puedas arreglar desde el panel. Escribile a Federico por WhatsApp con el botón de abajo y contale qué estabas haciendo y en qué sección.' };
 function sopLink(pregunta) {
   const txt = 'Hola Federico, soy la administradora de ïnna. Tengo esta consulta desde el panel: ' + pregunta;
   return `${SOP_WA}?text=${encodeURIComponent(txt)}`;
 }
+function sopPick(topics, t, words) {
+  return topics.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s > 0 && x.tp.menu !== undefined)
+    .sort((a, b) => b.s - a.s || a.i - b.i);
+}
 function sopAnswer(pregunta) {
   const t = sopNorm(pregunta);
   const words = t.split(' ');
-  const scored = SOP_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s >= SOP_MIN)
-    .sort((a, b) => b.s - a.s || a.i - b.i);
+  if (sopHits(t, words, SOP_ERR) >= 2) return [{ who: 'bot', text: SOP_ERR.answer, link: sopLink(pregunta), linkText: 'Escribir a Federico por WhatsApp' }];
+  const scored = sopPick(SOP_TOPICS, t, words);
   if (!scored.length) {
-    return [{ who: 'bot', text: 'No llegué a entender del todo. Probá con otras palabras o elegí un tema de abajo. Si preferís hablar con Federico, acá tenés el WhatsApp.', chips: SOP_MENU, link: sopLink(pregunta), linkText: 'Escribir a Federico por WhatsApp' }];
+    return [{ who: 'bot', text: 'No llegué a entender tu duda. Contame con otras palabras qué estabas haciendo, o elegí un tema de abajo. Si preferís hablar con Federico, acá tenés el WhatsApp.', chips: SOP_MENU, link: sopLink(pregunta), linkText: 'Escribir a Federico por WhatsApp' }];
+  }
+  if (scored[0].s < 2) {
+    return [{ who: 'bot', text: 'Creo que es algo de esto. ¿Cuál es?', chips: scored.slice(0, 4).map(x => x.tp.menu).concat(['Escribirle a Federico']) }];
   }
   const best = scored[0].tp;
   const out = [{ who: 'bot', text: best.answer, link: best.wa ? sopLink(pregunta) : null, linkText: 'Escribir a Federico por WhatsApp' }];
@@ -1797,6 +1839,7 @@ function sopAnswer(pregunta) {
   if (otros.length >= 2) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
   return out;
 }
+
 function sopReveal(msgs, rerender, done) {
   msgs.forEach(m => { m.shown = 0; m.total = (m.text || '').split(' ').filter(Boolean).length; });
   rerender();
@@ -1837,17 +1880,26 @@ function sopAsk(texto) {
   if (!q || ADMIN.sopBusy) return;
   if (!ADMIN.chat) ADMIN.chat = [sopHello()];
   ADMIN.chat.push({ who: 'me', text: q });
-  const answers = sopAnswer(q);
   const pend = { who: 'bot', typing: true };
   ADMIN.chat.push(pend);
   ADMIN.sopBusy = true;
   renderTab();
-  setTimeout(() => {
+  const finish = (answers, delay) => setTimeout(() => {
     const i = ADMIN.chat.indexOf(pend);
     if (i >= 0) ADMIN.chat.splice(i, 1, ...answers);
     sopReveal(answers, () => { if (ADMIN.sec === 'soporte') renderTab(); }, () => { ADMIN.sopBusy = false; });
-  }, sopDelay(answers));
+  }, delay);
+  const dt = SOP_DATA.find(d => d.test(sopNorm(q)));
+  if (dt) {
+    dt.run()
+      .then(text => finish([{ who: 'bot', text }], 500))
+      .catch(() => finish([{ who: 'bot', text: 'No pude leer los datos ahora. Probá de nuevo en un momento. Si sigue igual, escribile a Federico.', link: sopLink(q), linkText: 'Escribir a Federico por WhatsApp' }], 300));
+    return;
+  }
+  const answers = sopAnswer(q);
+  finish(answers, sopDelay(answers));
 }
+
 function sopHello() {
   return { who: 'bot', text: 'Hola, soy el asistente de soporte del panel. ¿Qué necesitás?' };
 }
@@ -1861,6 +1913,108 @@ function soporteHTML() {
     <div class="sop-form"><input class="sop-in" id="sop-in" placeholder="Escribí tu duda…" autocomplete="off"><button class="btn solid" data-sopact="send" type="button">Enviar</button></div>
   </div>`;
 }
+
+
+/* ---------- Etiquetas de envío ---------- */
+function openLabel(id) {
+  let ov = document.getElementById('lbl-over');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'lbl-over'; ov.hidden = true; document.body.appendChild(ov); }
+  if (!ov.dataset.shape) ov.dataset.shape = 'rect';
+  ov.dataset.oid = id;
+  ov.hidden = false;
+  renderLabel();
+}
+function renderLabel() {
+  const ov = document.getElementById('lbl-over');
+  if (!ov || ov.hidden) return;
+  const o = (ADMIN.orders || []).find(x => x.id === ov.dataset.oid);
+  if (!o) return;
+  const sh = ov.dataset.shape === 'cuad' ? 'cuad' : 'rect';
+  const b = o.buyer || {};
+  const retiro = o.envio === 'retiro';
+  ov.innerHTML = `<div class="lbl-bar lbl-no-print">
+      <div class="lbl-seg"><button type="button" data-lbl="rect" class="${sh === 'rect' ? 'on' : ''}">Rectangular</button><button type="button" data-lbl="cuad" class="${sh === 'cuad' ? 'on' : ''}">Cuadrada</button></div>
+      <div class="lbl-seg"><button type="button" data-lbl="print">Imprimir</button><button type="button" data-lbl="close">Cerrar</button></div>
+    </div>
+    <div class="lbl-stage"><div class="lbl-sheet ${sh}">
+      <div class="lbl-top"><span>ïnna</span><span>${esc(o.id)}</span></div>
+      <div class="lbl-para">Para</div>
+      <div class="lbl-name">${esc(b.nombre)} ${esc(b.apellido)}</div>
+      ${retiro ? '<div class="lbl-addr"><b>RETIRA EN CABA</b></div>' : `<div class="lbl-addr">${esc(b.direccion)}<br>CP ${esc(b.cp)} · ${esc(b.provincia)}</div>`}
+      <div class="lbl-tel">Tel: ${esc(b.telefono)}</div>
+      ${b.notas ? `<div class="lbl-notas">Nota: ${esc(b.notas)}</div>` : ''}
+      <div class="lbl-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join('<br>')}</div>
+      <div class="lbl-foot">${esc(o.envioLabel || '')} · ${new Date(o.fecha).toLocaleDateString('es-AR')}</div>
+    </div></div>`;
+}
+document.addEventListener('click', e => {
+  const ov = document.getElementById('lbl-over');
+  if (!ov || ov.hidden) return;
+  const bt = e.target.closest('[data-lbl]');
+  if (!bt) return;
+  const k = bt.dataset.lbl;
+  if (k === 'rect' || k === 'cuad') { ov.dataset.shape = k; renderLabel(); }
+  else if (k === 'print') window.print();
+  else if (k === 'close') { ov.hidden = true; ov.innerHTML = ''; }
+});
+
+/* ---------- Consultas con datos reales (panel) ---------- */
+const CONFIRMADO = o => ['pagado', 'empaquetado', 'enviado', 'entregado'].includes(o.estado);
+const montoO = o => Number(o.total) || ((Number(o.subtotal) || 0) - (Number(o.descuento) || 0) - (Number(o.fidelidadMonto) || 0));
+const mismoDia = (f, d) => !!f && new Date(f).toDateString() === d.toDateString();
+const mismoMes = (f, d) => { if (!f) return false; const x = new Date(f); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); };
+async function sopLoad() {
+  const get = async kind => { const r = await authFetch(KIND[kind][0]); if (!r.ok) throw new Error('lista'); return r.json(); };
+  const [orders, msgs, pres] = await Promise.all([get('orders'), get('messages'), get('presencial')]);
+  return { orders: orders || [], msgs: msgs || [], pres: pres || [] };
+}
+function sopVentas(d, pred, titulo) {
+  const on = d.orders.filter(o => CONFIRMADO(o) && pred(o.fecha));
+  const pr = d.pres.filter(p => pred(p.fecha));
+  const n = on.length + pr.length;
+  if (!n) return `${titulo}: todavía no hay ventas registradas.`;
+  const total = on.reduce((s, o) => s + montoO(o), 0) + pr.reduce((s, p) => s + (Number(p.total) || 0), 0);
+  return `${titulo}: ${n} venta${n > 1 ? 's' : ''} por ${money(total)}. ${on.length} online y ${pr.length} presencial${pr.length === 1 ? '' : 'es'}.`;
+}
+const SOP_DATA = [
+  { id: 'transf', test: t => /transferenc|me pagaron|alguien (me )?pago|me pago|pagaron|me dio un pago|pagos? pendiente|pendientes? de pago|depositaron|me deposit/.test(t),
+    run: async () => {
+      const d = await sopLoad();
+      const pend = d.orders.filter(o => o.estado === 'pendiente');
+      if (!pend.length) return 'No hay pagos pendientes de confirmar. Todos los pedidos ya tienen el pago confirmado.';
+      return `Tenés ${pend.length} pedido${pend.length > 1 ? 's' : ''} esperando el pago: ${pend.slice(0, 8).map(o => `${o.buyer.nombre} ${o.buyer.apellido} (${money(montoO(o))})`).join(', ')}${pend.length > 8 ? ' y más' : ''}. Cuando te llegue la transferencia, abrí el pedido y tocá Confirmar pago.`;
+    } },
+  { id: 'empaquetar', test: t => /empaquet|paquete|despach|preparar (el )?envio|para enviar|para mandar|pendientes? de envio|pendientes? de enviar/.test(t),
+    run: async () => {
+      const d = await sopLoad();
+      const pag = d.orders.filter(o => o.estado === 'pagado');
+      if (!pag.length) return 'No hay pedidos pagados esperando para empaquetar.';
+      return `Tenés ${pag.length} pedido${pag.length > 1 ? 's' : ''} para empaquetar: ${pag.slice(0, 8).map(o => `${o.buyer.nombre} ${o.buyer.apellido} (${o.id})`).join(', ')}${pag.length > 8 ? ' y más' : ''}. Cuando estén listos, tocá Marcar empaquetado en cada uno.`;
+    } },
+  { id: 'mensajes', test: t => /mensaje|consulta|escribieron|me escribi/.test(t) && /pendient|sin leer|nuevo|tengo|hay|tiene/.test(t),
+    run: async () => {
+      const d = await sopLoad();
+      const sin = d.msgs.filter(m => !m.leido);
+      if (!sin.length) return 'No tenés mensajes pendientes. Todo está leído.';
+      return `Tenés ${sin.length} mensaje${sin.length > 1 ? 's' : ''} sin leer: ${sin.slice(0, 6).map(m => `${m.nombre} ${m.apellido}`).join(', ')}${sin.length > 6 ? ' y más' : ''}. Los leés en Mensajes.`;
+    } },
+  { id: 'masvendido', test: t => /mas vend|mas vendid|mejor vend|lo que mas|mas pedid|mas se vende|vendio mas|producto estrella/.test(t),
+    run: async () => {
+      const d = await sopLoad();
+      const cuenta = new Map();
+      const sumar = items => (items || []).forEach(i => cuenta.set(i.name, (cuenta.get(i.name) || 0) + (Number(i.qty) || 0)));
+      d.orders.filter(CONFIRMADO).forEach(o => sumar(o.items));
+      d.pres.forEach(p => sumar(p.items));
+      const top = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!top.length) return 'Todavía no hay ventas para calcular la pieza más vendida.';
+      const resto = top.slice(1).map(([n, q]) => `${n} (${q})`);
+      return `La pieza más vendida es ${top[0][0]}, con ${top[0][1]} unidades${resto.length ? '. Después siguen ' + resto.join(' y ') : ''}.`;
+    } },
+  { id: 'mes', test: t => /\bmes\b/.test(t) && /vent|vend|factur|ingres/.test(t),
+    run: async () => { const d = await sopLoad(); return sopVentas(d, f => mismoMes(f, new Date()), 'En lo que va de este mes'); } },
+  { id: 'hoy', test: t => /\bhoy\b/.test(t) && /vent|vend|factur|ingres/.test(t),
+    run: async () => { const d = await sopLoad(); return sopVentas(d, f => mismoDia(f, new Date()), 'Hoy'); } }
+];
 
 /* ---------- Ayuda para clientas (web) ---------- */
 const CUST_TOPICS = [
@@ -1915,6 +2069,8 @@ const CUST_TOPICS = [
   { id: 'saludo', menu: '', keys: ['hola', 'buenas', 'buen dia', 'buenas tardes', 'buenas noches', 'gracias', 'chau', 'como estas'],
     answer: 'Hola, ¿en qué te ayudamos? Tocá un tema o escribí tu consulta.' }
 ];
+const CUST_ERR = { keys: ['no funciona', 'no anda', 'error', 'bug', 'no carga', 'no abre', 'pantalla en blanco', 'pagina en blanco', 'no me deja pagar', 'error al pagar', 'da error', 'se traba', 'no llegan los mails', 'no me llega ningun mail', 'no llega ningun mail', 'no funciona el mail', 'no funcionan los mails', 'mails no', 'no se envian los mails', 'no funciona la pagina', 'no carga la pagina', 'no me deja agregar'],
+  answer: 'Eso parece un problema técnico de la página, no algo que puedas resolver vos. Escribinos por WhatsApp con el botón de abajo y te ayudamos a resolverlo.' };
 const CUST_QUICK = ['Cómo comprar', 'Formas de pago', 'Envíos', 'Piezas a medida (Crea tu ïnna)', 'Escribir por WhatsApp'];
 const CUST_MENU = ['Cómo comprar', 'Formas de pago', 'Envíos', 'Retiro', 'Cambios y arrepentimiento', 'Piezas a medida (Crea tu ïnna)', 'Presupuesto', 'Disponibilidad', 'Cupones y descuentos', 'Contacto'];
 function storeWa() {
@@ -1927,10 +2083,13 @@ function custLink(pregunta) {
 function custAnswer(pregunta) {
   const t = sopNorm(pregunta);
   const words = t.split(' ');
-  const scored = CUST_TOPICS.map((tp, i) => ({ tp, s: sopHits(t, words, tp), i })).filter(x => x.s >= SOP_MIN)
-    .sort((a, b) => b.s - a.s || a.i - b.i);
+  if (sopHits(t, words, CUST_ERR) >= 2) return [{ who: 'bot', text: CUST_ERR.answer, link: custLink(pregunta), linkText: 'Escribir por WhatsApp' }];
+  const scored = sopPick(CUST_TOPICS, t, words);
   if (!scored.length) {
-    return [{ who: 'bot', text: 'No llegué a entender del todo. Probá con otras palabras o elegí un tema de abajo. Si preferís, te ayudamos por WhatsApp.', chips: CUST_MENU, link: custLink(pregunta), linkText: 'Escribir por WhatsApp' }];
+    return [{ who: 'bot', text: 'No llegué a entender tu consulta. Probá con otras palabras o elegí un tema de abajo. Si preferís, te ayudamos por WhatsApp.', chips: CUST_MENU, link: custLink(pregunta), linkText: 'Escribir por WhatsApp' }];
+  }
+  if (scored[0].s < 2) {
+    return [{ who: 'bot', text: 'Creo que tu consulta es sobre alguno de estos temas. ¿Cuál es?', chips: scored.slice(0, 4).map(x => x.tp.menu).concat(['Escribir por WhatsApp']) }];
   }
   const best = scored[0].tp;
   const out = [{ who: 'bot', text: best.answer, link: best.wa ? custLink(pregunta) : null, linkText: 'Escribir por WhatsApp' }];
@@ -1938,6 +2097,7 @@ function custAnswer(pregunta) {
   if (otros.length >= 2) out.push({ who: 'bot', text: '¿Era otra cosa? Estos temas también pueden ayudarte:', chips: otros });
   return out;
 }
+
 const CW = { chat: null, busy: false };
 function cwHello() {
   return { who: 'bot', text: 'Hola, soy el asistente de ïnna. ¿En qué te ayudamos?' };
@@ -2173,7 +2333,7 @@ function productsHTML() {
     <div class="pedit">${i >= 0 ? productEditorHTML(P[i], i) : '<p class="kv">Tocá una pieza para editarla.</p>'}</div>`;
 }
 
-const ESTADO = { pendiente: 'Pendiente de pago', pagado: 'Pago confirmado', enviado: 'Enviado' };
+const ESTADO = { pendiente: 'Pendiente de pago', pagado: 'Pago confirmado', empaquetado: 'Empaquetado', enviado: 'Enviado', entregado: 'Entregado' };
 function ordersHTML() {
   if (!ADMIN.orders) return '<p class="lead">Cargando pedidos…</p>';
   if (!ADMIN.orders.length) return '<p class="lead">Todavía no llegó ningún pedido.</p>';
@@ -2197,7 +2357,9 @@ function ordersHTML() {
       <div class="kv">Total: <b>${o.envioPendiente ? money(o.subtotal - (o.descuento || 0) - (o.fidelidadMonto || 0)) + ' + envío' : money(o.total)}</b></div>
       <div class="pbtns">
         ${o.estado === 'pendiente' ? `<button class="btn solid" data-oact="pagar" data-oid="${esc(o.id)}" type="button">Confirmar pago</button>` : ''}
-        ${o.estado === 'pagado' ? `<button class="btn" data-oact="enviar" data-oid="${esc(o.id)}" type="button">${o.envio === 'retiro' ? 'Marcar entregado' : 'Marcar enviado'}</button>` : ''}
+        ${o.estado === 'pagado' ? `<button class="btn" data-oact="empaquetar" data-oid="${esc(o.id)}" type="button">Marcar empaquetado</button>` : ''}
+        ${o.estado === 'pagado' || o.estado === 'empaquetado' ? `<button class="btn" data-oact="enviar" data-oid="${esc(o.id)}" type="button">${o.envio === 'retiro' ? 'Marcar entregado' : 'Marcar enviado'}</button>` : ''}
+        ${o.estado !== 'pendiente' ? `<button class="btn" data-oact="etiqueta" data-oid="${esc(o.id)}" type="button">Generar etiqueta</button>` : ''}
         <button class="btn" data-oact="del" data-oid="${esc(o.id)}" type="button">${ADMIN.confirmId === o.id ? 'Confirmar eliminar' : 'Eliminar'}</button>
       </div>
     </div>`;
@@ -2687,7 +2849,6 @@ async function registrarVenta() {
   await saveList('presencial', [sale, ...(ADMIN.presencial || [])]);
   ADMIN.pv = { ...pv, lineas: {}, nombre: '', email: '', nota: '' };
   renderAdmin();
-  imprimirTicket(sale);
 }
 async function mailTicket(id) {
   try {
@@ -2761,6 +2922,8 @@ adminRoot.addEventListener('click', e => {
   if (ob && ADMIN.orders) {
     const id = ob.dataset.oid, act = ob.dataset.oact;
     if (act === 'pagar') saveList('orders', ADMIN.orders.map(o => o.id === id ? { ...o, estado: 'pagado' } : o));
+    if (act === 'empaquetar') saveList('orders', ADMIN.orders.map(o => o.id === id ? { ...o, estado: 'empaquetado' } : o));
+    if (act === 'etiqueta') { openLabel(id); return; }
     if (act === 'enviar') saveList('orders', ADMIN.orders.map(o => o.id === id ? { ...o, estado: 'enviado' } : o));
     if (act === 'del') {
       if (ADMIN.confirmId === id) { ADMIN.confirmId = null; saveList('orders', ADMIN.orders.filter(o => o.id !== id)); }
