@@ -360,7 +360,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tex) 
 .sop-msg .btn{margin-top:12px;display:inline-block}
 .sop-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none}
 .sop-chips .btn{flex:0 0 auto;border-radius:30px;padding:8px 14px;font-size:10px;letter-spacing:.12em}
-.sop-clip{background:none;border:0;color:var(--cream);font-size:18px;cursor:pointer;padding:0 4px;flex-shrink:0}
+.sop-clip{background:none;border:0;padding:0 4px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;opacity:.9}
+.sop-clip:hover{opacity:1}
 .sop-form{display:flex;gap:10px;align-items:center;background:rgba(20,16,12,.55);border:1px solid var(--line);border-radius:30px;padding:6px 6px 6px 20px}
 .adm .sop-form input.sop-in{flex:1;width:auto;border:0 !important;background:transparent !important;padding:10px 0;margin:0;color:var(--cream);font:inherit;outline:none;box-shadow:none}
 .sop-form .btn{border-radius:30px;padding:11px 20px}
@@ -1865,14 +1866,14 @@ function sopDelay(answers) {
 const SOP_KIND = { cueros: 'cuero', avios: 'avío', piezas: 'tipo de pieza' };
 const sopBot = (text, chips) => (chips ? { who: 'bot', text, chips } : { who: 'bot', text });
 const SOP_CMDS = [
-  { id: 'tienda_off', test: t => /(apag|cerr|paus|cierr|desactiv)\w* (la |mi )?tienda/.test(t) },
+  { id: 'tienda_off', test: t => /(apag|cerr|paus|cierr|desactiv)\w* (la |mi )?tienda|tienda (en )?vacacion|pon\w* (la )?tienda (en )?(off|vacacion|pausa)/.test(t) },
   { id: 'tienda_on', test: t => /(abr|prend|reabr|activ|volv)\w* (a abrir )?(la |mi )?tienda/.test(t) },
   { id: 'cuero', test: t => /(agreg|nuev|cargar|carg|sum)\w* .*(cuero|avio|tachuela|herraje|tipo de pieza|tipo de producto)|nuevo cuero|nuevo avio|nuevo tipo/.test(t) },
   { id: 'prod', test: t => /(agreg|cargar|carg|subi|sub|crear|nueva|nuevo)\w* .*(producto|pieza|clutch|billetera|cintur|bolso|cartera|mochila|llavero|cinto)|nuevo producto|nueva pieza|agregar pieza|cargar pieza/.test(t) }
 ];
 function sopCmdStart(cmd, q) {
   const t = sopNorm(q);
-  if (cmd.id === 'tienda_off') { ADMIN.sopFlow = { type: 'tienda', open: false, step: 'confirm', d: {} }; return Promise.resolve([sopBot('¿Querés apagar la tienda? Las clientas no van a poder comprar hasta que la vuelvas a abrir.', ['Sí, apagar', 'Cancelar'])]); }
+  if (cmd.id === 'tienda_off') { ADMIN.sopFlow = { type: 'tienda', open: false, step: 'modo', d: {} }; return Promise.resolve([sopBot('Vamos a apagar la tienda. ¿Cómo querés hacerlo?', ['Con temporizador', 'Cambiar mensaje', 'Solo apagar', 'Cancelar'])]); }
   if (cmd.id === 'tienda_on') { ADMIN.sopFlow = { type: 'tienda', open: true, step: 'confirm', d: {} }; return Promise.resolve([sopBot('¿Querés abrir la tienda para que vuelvan a comprar?', ['Sí, abrir', 'Cancelar'])]); }
   if (cmd.id === 'prod') { ADMIN.sopFlow = { type: 'prod', step: 'nombre', d: {} }; return Promise.resolve([sopBot('Dale, vamos a cargar una pieza. ¿Cómo se llama?', ['Cancelar'])]); }
   const kind = /cuero/.test(t) ? 'cueros' : /avio|tachuela|herraje/.test(t) ? 'avios' : /tipo/.test(t) ? 'piezas' : '';
@@ -1894,7 +1895,15 @@ function sopFlowAsk(f) {
     if (f.step === 'nombre') return sopBot(`¿Cómo se llama el ${SOP_KIND[f.kind]}?`, ['Cancelar']);
     if (f.step === 'foto') return sopBot('Adjuntá la foto con el clip de abajo, o tocá Sin foto.', ['Sin foto', 'Cancelar']);
   }
-  if (f.type === 'tienda') return sopBot(f.open ? '¿Confirmás abrir la tienda?' : '¿Confirmás apagar la tienda?', [f.open ? 'Sí, abrir' : 'Sí, apagar', 'Cancelar']);
+  if (f.type === 'tienda') {
+    if (f.open) return sopBot('¿Confirmás abrir la tienda?', ['Sí, abrir', 'Cancelar']);
+    if (f.step === 'modo') return sopBot('¿Cómo querés apagarla?', ['Con temporizador', 'Cambiar mensaje', 'Solo apagar', 'Cancelar']);
+    if (f.step === 'fecha') return sopBot('¿Hasta qué día y hora? Escribilo así: 15/01 10:00. Después se vuelve a abrir sola (hora de Argentina).', ['Cancelar']);
+    if (f.step === 'mensaje') return sopBot('¿Qué mensaje querés que vea la clienta mientras esté apagada?', ['Cancelar']);
+    const cuando = f.d.reopenAt ? ' hasta el ' + sopFechaCorta(f.d.reopenAt) : ' hasta que la abras vos';
+    const msg = f.d.msg ? ' Mensaje: «' + f.d.msg + '».' : '';
+    return sopBot(`Voy a apagar la tienda${cuando}.${msg} ¿Confirmás?`, ['Sí, apagar', 'Cancelar']);
+  }
   if (f.step === 'confirm') {
     const d = f.d;
     if (f.type === 'prod') {
@@ -1911,8 +1920,14 @@ async function sopFlowSave(f) {
     if (!ADMIN.draft) return sopBot('Antes abrí la sección Tienda una vez y volvé a intentarlo.');
     ADMIN.draft.site.storeOpen = f.open;
     if (f.open) ADMIN.draft.site.reopenAt = '';
+    else {
+      ADMIN.draft.site.reopenAt = f.d.reopenAt || '';
+      if (f.d.msg) ADMIN.draft.site.closedMsg = f.d.msg;
+    }
     const ok = await saveAll();
-    return sopBot(ok ? (f.open ? 'Listo, la tienda está abierta de nuevo.' : 'Listo, la tienda quedó apagada.') : 'No pude guardar el cambio. Revisá el mensaje de arriba en Tienda.');
+    if (!ok) return sopBot('No pude guardar el cambio. Revisá el mensaje de arriba en Tienda.');
+    if (f.open) return sopBot('Listo, la tienda está abierta de nuevo.');
+    return sopBot(f.d.reopenAt ? `Listo, la tienda quedó apagada hasta el ${sopFechaCorta(f.d.reopenAt)}. Se vuelve a abrir sola.` : 'Listo, la tienda quedó apagada hasta que la abras vos.');
   }
   if (f.type === 'prod') {
     if (!ADMIN.draft) return sopBot('Antes abrí la sección Productos una vez y volvé a intentarlo.');
@@ -1943,10 +1958,7 @@ async function sopFlowInput(q) {
     ADMIN.sopFlow = null;
     return [sopBot('Listo, cancelé la carga. No se guardó nada.')];
   }
-  if (f.type === 'tienda') {
-    if (/^(si|sí|dale|confirm|guardar|ok|listo|va|apag|abr)/.test(t)) return [await sopFlowSave(f)];
-    return [sopFlowAsk(f)];
-  }
+  if (f.type === 'tienda') return [await sopTiendaInput(f, q, t)];
   if (f.step === 'confirm') {
     if (/^(si|sí|dale|confirm|guardar|ok|listo|va)/.test(t)) return [await sopFlowSave(f)];
     return [sopFlowAsk(f)];
@@ -1979,6 +1991,44 @@ async function sopFlowInput(q) {
     }
   }
   return [sopFlowAsk(f)];
+}
+function sopFechaCorta(iso) {
+  return new Date(iso).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+function sopParseFecha(q) {
+  const m = q.match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);
+  if (!m) return '';
+  const dd = +m[1], mm = +m[2];
+  if (dd < 1 || dd > 31 || mm < 1 || mm > 12) return '';
+  const rest = q.slice(m.index + m[0].length);
+  const tm = rest.match(/(\d{1,2})(?:\s*[:h.]\s*(\d{2}))?/);
+  const hh = tm ? +tm[1] : 10;
+  const mi = tm && tm[2] ? +tm[2] : 0;
+  if (hh > 23 || mi > 59) return '';
+  const pad = n => String(n).padStart(2, '0');
+  let year = new Date().getFullYear();
+  let iso = `${year}-${pad(mm)}-${pad(dd)}T${pad(hh)}:${pad(mi)}:00-03:00`;
+  if (Date.parse(iso) < Date.now()) { year += 1; iso = `${year}-${pad(mm)}-${pad(dd)}T${pad(hh)}:${pad(mi)}:00-03:00`; }
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toISOString();
+}
+async function sopTiendaInput(f, q, t) {
+  if (f.open) { if (/^(si|sí|dale|confirm|guardar|ok|listo|va|abr)/.test(t)) return sopFlowSave(f); return sopFlowAsk(f); }
+  if (f.step === 'modo') {
+    if (/tempor|fecha|hora|cuando|hasta/.test(t)) f.step = 'fecha';
+    else if (/mensaj|texto|cartel/.test(t)) f.step = 'mensaje';
+    else if (/solo|apagar|sin|nada|dejalo|directo/.test(t)) f.step = 'confirm';
+    else return sopFlowAsk(f);
+    return sopFlowAsk(f);
+  }
+  if (f.step === 'fecha') {
+    const iso = sopParseFecha(q);
+    if (!iso) return sopBot('No entendí la fecha. Escribila así: 15/01 10:00.', ['Cancelar']);
+    f.d.reopenAt = iso; f.step = 'confirm'; return sopFlowAsk(f);
+  }
+  if (f.step === 'mensaje') { if (q.length < 2) return sopFlowAsk(f); f.d.msg = q.slice(0, 300); f.step = 'confirm'; return sopFlowAsk(f); }
+  if (/^(si|sí|dale|confirm|guardar|ok|listo|va|apag)/.test(t)) return sopFlowSave(f);
+  return sopFlowAsk(f);
 }
 async function sopFlowNextCat(f) {
   const cats = (ADMIN.draft && ADMIN.draft.site && ADMIN.draft.site.categorias) || [];
@@ -2033,7 +2083,7 @@ function soporteHTML() {
   return `<div class="sop">
     <div class="sop-log" id="sop-log">${msgs}</div>
     <div class="sop-bar">${bar}</div>
-    <div class="sop-form"><button class="sop-clip" data-sopact="clip" type="button" aria-label="Adjuntar foto">📎</button><input class="sop-in" id="sop-in" placeholder="Escribí tu duda…" autocomplete="off"><button class="btn solid" data-sopact="send" type="button">Enviar</button><input type="file" id="sop-file" accept="image/*" hidden></div>
+    <div class="sop-form"><button class="sop-clip" data-sopact="clip" type="button" aria-label="Adjuntar foto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><input class="sop-in" id="sop-in" placeholder="Escribí tu duda…" autocomplete="off"><button class="btn solid" data-sopact="send" type="button">Enviar</button><input type="file" id="sop-file" accept="image/*" hidden></div>
   </div>`;
 }
 
@@ -2195,6 +2245,36 @@ function imprimirEtiqueta() {
   if (img && !img.complete) { img.onload = go; img.onerror = go; } else go();
 }
 
+
+/* ---------- Sonido de notificaciones ---------- */
+let NOTIF_AC = null;
+function notifAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!NOTIF_AC) NOTIF_AC = new AC();
+    if (NOTIF_AC.state === 'suspended') NOTIF_AC.resume();
+    return NOTIF_AC;
+  } catch (e) { return null; }
+}
+document.addEventListener('pointerdown', () => { notifAudio(); }, { passive: true });
+function notifChime() {
+  const ctx = notifAudio();
+  if (ctx) {
+    const t0 = ctx.currentTime;
+    [[880, 0], [1175, 0.2]].forEach(([f, dt]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + dt + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.45);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0 + dt); o.stop(t0 + dt + 0.5);
+    });
+  }
+  if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+}
+
 /* ---------- Ayuda para clientas (web) ---------- */
 const CUST_TOPICS = [
   { id: 'comprar', menu: 'Cómo comprar', keys: ['comprar', 'compra', 'carrito', 'agregar', 'pedido', 'finalizar', 'confirmar pedido', 'como pido', 'quiero pedir'],
@@ -2330,7 +2410,7 @@ document.addEventListener('change', async e => {
   e.target.value = '';
   if (!file || ADMIN.sopBusy) return;
   if (!ADMIN.chat) ADMIN.chat = [sopHello()];
-  ADMIN.chat.push({ who: 'me', text: '📎 Foto: ' + file.name });
+  ADMIN.chat.push({ who: 'me', text: 'Foto: ' + file.name });
   const pend = { who: 'bot', typing: true };
   ADMIN.chat.push(pend);
   ADMIN.sopBusy = true;
@@ -2350,12 +2430,33 @@ document.addEventListener('keydown', e => {
 
 
 const NOTIF_LABEL = { pedido: 'Compra', encargo: 'Crea tu ïnna', mensaje: 'Mensaje' };
+const NOTIF_SEEN_KEY = 'inna_notif_seen';
+function notifKey(i) { return i.tipo + ':' + i.id; }
+function notifSeen() {
+  try { return new Set(JSON.parse(localStorage.getItem(NOTIF_SEEN_KEY) || '[]')); } catch (e) { return new Set(); }
+}
+function notifMarkSeen(keys) {
+  const s = notifSeen();
+  keys.forEach(k => s.add(k));
+  const vigentes = new Set((ADMIN.notifs || []).map(notifKey));
+  const guardar = [...s].filter(k => vigentes.has(k));
+  try { localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(guardar)); } catch (e) { /* sin almacenamiento */ }
+}
+function notifUnseen() {
+  const s = notifSeen();
+  return (ADMIN.notifs || []).filter(i => !s.has(notifKey(i)));
+}
+function notifMarkSection(sec) {
+  const keys = (ADMIN.notifs || []).filter(i => i.sec === sec).map(notifKey);
+  if (keys.length) notifMarkSeen(keys);
+}
 function bellHTML() {
-  const items = ADMIN.notifs || [];
+  const items = notifUnseen();
   const svg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
-  const panel = ADMIN.bellOpen ? `<div class="adm-notifs">${items.length ? items.map(i => `<button class="adm-notif" data-notif="${esc(i.sec)}" type="button"><small>${esc(NOTIF_LABEL[i.tipo] || 'Aviso')}${i.fecha ? ' · ' + fechaC(i.fecha) : ''}</small>${esc(i.texto || '')}</button>`).join('') : '<p class="kv" style="padding:12px 8px;margin:0">No tenés notificaciones nuevas.</p>'}</div>` : '';
+  const panel = ADMIN.bellOpen ? `<div class="adm-notifs">${items.length ? items.map(i => `<button class="adm-notif" data-notif="${esc(i.sec)}" data-nkey="${esc(notifKey(i))}" type="button"><small>${esc(NOTIF_LABEL[i.tipo] || 'Aviso')}${i.fecha ? ' · ' + fechaC(i.fecha) : ''}</small>${esc(i.texto || '')}</button>`).join('') : '<p class="kv" style="padding:12px 8px;margin:0">No tenés notificaciones nuevas.</p>'}</div>` : '';
   return `<button class="adm-bell" data-act="bell" type="button" aria-label="Notificaciones">${svg}${items.length ? `<span class="bcount">${items.length}</span>` : ''}</button>${panel}`;
 }
+
 function renderBell() {
   const w = $('#adm-bellwrap');
   if (w) w.innerHTML = bellHTML();
@@ -2365,6 +2466,7 @@ function renderAdmin() {
   if (!TOKEN) { renderGate(); return; }
   if (!ADMIN.draft) resetDraft();
   const sec = ADMIN.sec;
+  if (sec !== 'home') notifMarkSection(sec);
   const left = sec === 'home' ? '' : `<button class="adm-back" data-act="back" type="button" aria-label="Volver">←</button><span class="adm-title">${esc(currentTitle())}</span>`;
   root.innerHTML = `
     <div class="adm-head"><div class="adm-left">${left}</div><div class="adm-right"><button class="adm-cbtn" data-go="soporte" type="button">Soporte</button><button class="adm-cbtn" data-go="apagar" type="button">Apagar tienda</button><div class="adm-bellwrap" id="adm-bellwrap">${bellHTML()}</div></div></div>
@@ -2402,7 +2504,12 @@ async function pollResumen() {
     const prev = ADMIN.counts;
     ADMIN.counts = n;
     ADMIN.notifs = n.items || [];
+    const prevKeys = ADMIN.notifKeys;
+    const nowKeys = new Set(ADMIN.notifs.map(notifKey));
+    ADMIN.notifKeys = nowKeys;
+    const nuevaNoVista = prevKeys && notifUnseen().some(i => !prevKeys.has(notifKey(i)));
     renderBell();
+    if (nuevaNoVista) notifChime();
     const adminOpen = !$('#view-admin').hidden;
     const changed = [];
     if (prev) {
@@ -3078,7 +3185,7 @@ adminRoot.addEventListener('click', e => {
   const go = e.target.closest('[data-go]');
   if (go) { ADMIN.sec = go.dataset.go; ADMIN.bellOpen = false; ADMIN.tab = null; renderAdmin(); return; }
   const nt = e.target.closest('[data-notif]');
-  if (nt) { ADMIN.sec = nt.dataset.notif; ADMIN.bellOpen = false; renderAdmin(); return; }
+  if (nt) { notifMarkSeen([nt.dataset.nkey]); ADMIN.sec = nt.dataset.notif; ADMIN.bellOpen = false; renderAdmin(); return; }
   const es = e.target.closest('[data-encsub]');
   if (es) { ADMIN.encSub = es.dataset.encsub; renderAdmin(); return; }
   const sq = e.target.closest('[data-sopq]');
